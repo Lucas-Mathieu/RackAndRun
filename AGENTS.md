@@ -8,6 +8,7 @@ Répondre à l'utilisateur en français.
 
 - Unity `6000.3.25f1` (Unity 6), à installer via Unity Hub. La version exacte fait foi dans `ProjectSettings/ProjectVersion.txt`.
 - Rendu : URP 17 avec le renderer 2D (`Assets/Settings/Renderer2D.asset`), caméra orthographique.
+- Le « 2D » désigne la perspective (vue latérale) : personnages et décors peuvent être des modèles 3D. Dans le renderer 2D, un mesh 3D s'affiche avec le shader `Universal Render Pipeline/Unlit`.
 - Entrées : **Input System uniquement** (`activeInputHandler: 1`). L'ancienne API `UnityEngine.Input` lève une exception à l'exécution, ne jamais l'utiliser.
 - Actions d'entrée : `Assets/Settings/InputSystem_Actions.inputactions` (maps `Player` et `UI`).
 - Packages 2D disponibles : Tilemap (+ extras), Sprite Shape, 2D Animation, importeurs Aseprite et PSD, Timeline, Test Framework.
