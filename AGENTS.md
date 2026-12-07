@@ -106,6 +106,10 @@ Types prévus : infanterie (distance), assaillants (pression au corps à corps),
 - Commentaires et messages de commit en français.
 - Champs sérialisés privés (`[SerializeField] private`), pas de champs publics.
 
+## Workflow Git
+
+- **Squash avant push** : sur une branche destinée à une pull request, regrouper les commits en un seul avant de pousser. La PR ne doit contenir qu'un commit propre.
+
 ## Vérification
 
 Il n'y a pas de compilation ni de tests possibles sans l'éditeur Unity.
