@@ -109,6 +109,13 @@ Types prévus : infanterie (distance), assaillants (pression au corps à corps),
 
 ## Workflow Git
 
+- **Nom des commits** : format `type: description`, description en français, courte, à l'infinitif ou au nom (`feat: ajout du saut avec contrôle aérien`). Un domaine peut être précisé entre parenthèses : `fix(arme): le clic dans la zone arme ne tire plus`. Types :
+  - `feat` : nouvelle fonctionnalité ou nouveau contenu (script de jeu, modèle, scène, niveau)
+  - `fix` : correction de bug
+  - `refactor` : réorganisation du code sans changement de comportement
+  - `docs` : documentation (`AGENTS.md`, README, commentaires)
+  - `test` : ajout ou modification de tests
+  - `chore` : maintenance (packages, réglages du projet, `.gitignore`, outils)
 - **Squash avant push** : sur une branche destinée à une pull request, regrouper les commits en un seul avant de pousser. La PR ne doit contenir qu'un commit propre.
 
 ## Vérification
