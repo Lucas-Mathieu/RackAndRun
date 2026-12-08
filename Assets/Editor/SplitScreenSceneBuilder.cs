@@ -282,7 +282,7 @@ namespace RackAndRun.EditorTools
                 WeaponStagePosition + new Vector3(previewCenter.x, previewCenter.y, -1.15f), Quaternion.identity);
 
             // --- Zone de jeu : croquis placeholder
-            PlaceholderShooter shooter = CreateGameZonePlaceholder(spriteMaterial);
+            SplitScreenShooter shooter = CreateGameZonePlaceholder(spriteMaterial);
 
             // --- Câblage des champs sérialisés
             Edit(layout, so =>
@@ -424,7 +424,7 @@ namespace RackAndRun.EditorTools
             return slots;
         }
 
-        static PlaceholderShooter CreateGameZonePlaceholder(Material spriteMaterial)
+        static SplitScreenShooter CreateGameZonePlaceholder(Material spriteMaterial)
         {
             Sprite background = ImportSketchSprite(BackgroundSpritePath);
             Sprite player = ImportSketchSprite(PlayerSpritePath);
@@ -455,7 +455,7 @@ namespace RackAndRun.EditorTools
 
             LineRenderer tracer = CreateLine("Tracer", playerGo.transform, spriteMaterial, new Color(1.0f, 0.62f, 0.10f, 0.95f), 0.06f, 3);
 
-            var shooter = playerGo.AddComponent<PlaceholderShooter>();
+            var shooter = playerGo.AddComponent<SplitScreenShooter>();
             Edit(shooter, so =>
             {
                 Prop(so, "_muzzle").objectReferenceValue = muzzle;
