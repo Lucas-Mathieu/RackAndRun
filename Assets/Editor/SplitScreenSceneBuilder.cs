@@ -36,7 +36,7 @@ namespace RackAndRun.EditorTools
         const string UpgradeSessionKey = "RackAndRun.SplitScreenSceneBuilder.UpgradeAsked.v";
 
         // À incrémenter quand le contenu généré change : les scènes produites par une version antérieure sont à régénérer
-        const int BuilderVersion = 8;
+        const int BuilderVersion = 9;
 
         // Mise en page par défaut (cible 1920x1080) : proportions du croquis, environ deux tiers / un tiers
         const float WeaponZoneFraction = 0.36f;
@@ -62,9 +62,9 @@ namespace RackAndRun.EditorTools
         static readonly WeaponDef[] Weapons =
         {
             // Carcasse du M16 : de la course du levier d'armement (arrière) à la chambre et au début du garde-main,
-            // poignée de transport entière, et la place du chargeur de rechange sous la poignée pistolet
-            new WeaponDef { Prefab = "M16A3", ShortName = "M16A3", FocusCenter = new Vector2(-0.080f, -0.095f), FocusSize = new Vector2(0.35f, 0.47f) },
-            new WeaponDef { Prefab = "M16A2", ShortName = "M16A2", FocusCenter = new Vector2(-0.080f, -0.095f), FocusSize = new Vector2(0.35f, 0.47f) },
+            // poignée de transport entière (dégagée sous le bandeau d'incident), et la place du chargeur sous le puits
+            new WeaponDef { Prefab = "M16A3", ShortName = "M16A3", FocusCenter = new Vector2(-0.080f, -0.060f), FocusSize = new Vector2(0.35f, 0.47f) },
+            new WeaponDef { Prefab = "M16A2", ShortName = "M16A2", FocusCenter = new Vector2(-0.080f, -0.060f), FocusSize = new Vector2(0.35f, 0.47f) },
             // Glock entier, centré plus bas vers le milieu de la fenêtre (il va de -124 mm à +15 mm en Y, -92 à +109 mm en Z),
             // tout en gardant la place sous la crosse pour le chargeur sorti et le chargeur de rechange.
             new WeaponDef { Prefab = "Glock17", ShortName = "Glock 17", FocusCenter = new Vector2(0.005f, -0.070f), FocusSize = new Vector2(0.30f, 0.40f) },

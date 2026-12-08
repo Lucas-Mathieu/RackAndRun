@@ -41,6 +41,112 @@ namespace RackRun.Weapons
     }
 
     /// <summary>
+    /// Réglages de l'effort requis pour verrouiller un chargeur contre une culasse fermée :
+    /// le joueur peut pousser loin, pousser vite, ou combiner les deux.
+    /// </summary>
+    [Serializable]
+    public struct ClosedBoltInsertSettings
+    {
+        [Tooltip("Course supplémentaire (mm, repère de l'arme) à pousser après la butée culasse fermée pour verrouiller lentement.")]
+        [Min(5f)] public float PushDistanceMm;
+
+        [Tooltip("Vitesse de poussée vers le haut (m/s, repère de l'arme) qui suffit à verrouiller d'un geste vif.")]
+        [Min(0.1f)] public float SlamSpeedMps;
+
+        [Tooltip("Dépassement minimal (mm) au-delà de la butée même lors d'un geste très rapide, pour sentir le contact.")]
+        [Min(1f)] public float MinOverTravelMm;
+
+        [Tooltip("Durée (secondes) pendant laquelle l'élan d'une poussée rapide reste conservé au contact de la culasse.")]
+        [Range(0.02f, 0.30f)] public float MomentumDecaySeconds;
+
+        public static ClosedBoltInsertSettings Default => new ClosedBoltInsertSettings
+        {
+            PushDistanceMm = 260f,
+            SlamSpeedMps = 4.20f,
+            MinOverTravelMm = 32f,
+            MomentumDecaySeconds = 0.07f
+        };
+
+        /// <summary>Repli sûr si un prefab ancien a désérialisé la struct à zéro.</summary>
+        public ClosedBoltInsertSettings Sanitized()
+        {
+            if (PushDistanceMm <= 0f || SlamSpeedMps <= 0f || MinOverTravelMm <= 0f || MomentumDecaySeconds <= 0f)
+                return Default;
+            return this;
+        }
+    }
+
+    /// <summary>
+    /// Suit l'élan vertical du curseur pendant l'insertion d'un chargeur et calcule l'effort cumulé
+    /// (distance poussée au-delà de la butée + vitesse soutenue) contre une culasse fermée.
+    /// </summary>
+    public struct ClosedBoltPushTracker
+    {
+        const float SpeedSmoothSeconds = 0.045f; // lisse les pics sur une seule frame à haut FPS
+
+        float _prevUp;
+        bool _hasPrev;
+        float _smoothSpeedUp;
+        float _peakSpeedUp;
+
+        public void Reset()
+        {
+            _prevUp = 0f;
+            _hasPrev = false;
+            _smoothSpeedUp = 0f;
+            _peakSpeedUp = 0f;
+        }
+
+        public void Sample(float totalMetersUp, float dt, in ClosedBoltInsertSettings rawSettings)
+        {
+            if (!_hasPrev)
+            {
+                _prevUp = totalMetersUp;
+                _hasPrev = true;
+                return;
+            }
+            float delta = totalMetersUp - _prevUp;
+            _prevUp = totalMetersUp;
+            if (dt <= 1e-5f) return;
+
+            if (delta < -0.0005f)
+            {
+                // Redescendre casse l'élan accumulé vers le haut
+                _smoothSpeedUp = 0f;
+                _peakSpeedUp = 0f;
+                return;
+            }
+
+            var s = rawSettings.Sanitized();
+            float instSpeed = Mathf.Max(0f, delta / dt);
+            // Vitesse lissée sur ~45 ms : évite qu'un simple pic souris sur 1 frame ne suffise
+            float alpha = 1f - Mathf.Exp(-dt / SpeedSmoothSeconds);
+            _smoothSpeedUp = Mathf.Lerp(_smoothSpeedUp, instSpeed, alpha);
+
+            float decaySec = Mathf.Clamp(s.MomentumDecaySeconds, 0.02f, 0.30f);
+            _peakSpeedUp = Mathf.Max(_peakSpeedUp * Mathf.Exp(-dt / decaySec), _smoothSpeedUp);
+        }
+
+        /// <summary>
+        /// Effort cumulé (0..1+) à partir du dépassement <paramref name="overMeters"/> au-delà de la butée
+        /// et de l'élan accumulé. Atteint 1 en poussant loin, vite, ou en combinant les deux.
+        /// </summary>
+        public float EvaluateEffort(float overMeters, in ClosedBoltInsertSettings rawSettings)
+        {
+            var s = rawSettings.Sanitized();
+            float distReq = Mathf.Max(0.005f, s.PushDistanceMm * 0.001f);
+            float slamSpeed = Mathf.Max(0.1f, s.SlamSpeedMps);
+            float minOver = Mathf.Max(0.001f, s.MinOverTravelMm * 0.001f);
+            float over = Mathf.Max(0f, overMeters);
+
+            float distPart = over / distReq;
+            float speedGate = Mathf.Clamp01(over / minOver);
+            float speedPart = (_peakSpeedUp / slamSpeed) * speedGate;
+            return distPart + speedPart;
+        }
+    }
+
+    /// <summary>
     /// Emplacements d'un chargeur libre dans la vue, exprimés comme <see cref="LooseMagazine.Offset"/> :
     /// décalage par rapport à la position « sorti, à l'entrée du puits ».
     /// </summary>
