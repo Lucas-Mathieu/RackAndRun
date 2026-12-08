@@ -1,0 +1,3472 @@
+{
+ "source": {
+  "file": "Glock17.blend",
+  "sha256": "f685d00439739ce6c56008849fea587108fcaf222e8b20afed435c4a9089c84c"
+ },
+ "frames": "pivot_blender_mm: model world (X forward, Y gun-left, Z up; TRUE mm, bore axis Z 0, breech face X -4.20). pivot_unity_m: the FBX in Unity, root at identity (X gun-right, Y up, Z forward). Every object's rest rotation is identity except the axis-scale springs (local Z along the coil).",
+ "angle_rule": "Spec angles are Blender angles, + about the Blender axis. Unity: transform.localRotation = Quaternion.AngleAxis(spec_deg - scene_angle_deg, axis_unity). Rest pose = the scene pose.",
+ "budget": {
+  "pistol_lod0": 100000
+ },
+ "triangles": {
+  "pistol_lod0": 96577
+ },
+ "lod": {
+  "lod0_renderers": [
+   "TriggerSpringRod",
+   "TriggerSpringBearing",
+   "TriggerSpring",
+   "TriggerSafety",
+   "TriggerPin",
+   "TriggerHousingPin",
+   "TriggerHousing",
+   "TriggerBar",
+   "Trigger",
+   "SpringLoadedBearing",
+   "SpringCupRight",
+   "SpringCupLeft",
+   "SpacerSleeve",
+   "SlideStopLeverSpring",
+   "SlideStopLever",
+   "SlideLockSpring",
+   "SlideLock",
+   "SlideCoverPlate",
+   "Slide",
+   "SerialPlate",
+   "RSA_Tube",
+   "RSA_OuterSpring",
+   "RSA_InnerSpring",
+   "RSA_GuideRod",
+   "RearSight",
+   "Primer",
+   "MagTube",
+   "MagSpring",
+   "MagInsert",
+   "MagFollower",
+   "MagFloorPlate",
+   "MagCatchSpring",
+   "MagCatch",
+   "LockingBlock",
+   "FrontSightScrew",
+   "FrontSight",
+   "FrameRails",
+   "Frame",
+   "FiringPinSpring",
+   "FiringPinSafetySpring",
+   "FiringPinSafety",
+   "FiringPin",
+   "ExtractorDepressorPlunger",
+   "Extractor",
+   "Ejector",
+   "EDPSpring",
+   "Connector",
+   "ChannelLiner",
+   "Case",
+   "Bullet",
+   "Barrel"
+  ],
+  "lod1_renderers": [],
+  "note": "Root LODGroup with these lists. *_L1 renderers are children of the moving parts, so they follow them."
+ },
+ "internals_hidden_when_closed": [],
+ "control": {
+  "physics": {},
+  "follows_carrier": "",
+  "animated": [],
+  "open_calls": {},
+  "handover": "the game's G17 module (G17Action, G17Geometry) drives every joint; no clips"
+ },
+ "grab_point_blender_mm": [
+  -59.27,
+  -0.05,
+  -116.66
+ ],
+ "grab_point_unity_m": [
+  4.9e-05,
+  -0.116663,
+  -0.059273
+ ],
+ "clips": {
+  "fps": 24,
+  "timing_note": "no clips: the G17 module's action model moves the parts",
+  "list": [],
+  "poses": {}
+ },
+ "couplings": {
+  "note": "",
+  "shrink_mm": 0.05,
+  "rows": []
+ },
+ "disassembly": {
+  "captive": {},
+  "note": "The G17's strip (quest/DISASSEMBLY_SCOPE.md, ARM2018). Gates are only what is physically in the way or holds a part in (work/export20261204/strip_check.py). Pins come out with their parts (the game animates them, left to right).",
+  "steps": [
+   {
+    "step": 1,
+    "unit": "MagCatch",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "action": "press the magazine catch"
+   },
+   {
+    "step": 2,
+    "unit": "MagTube",
+    "parts": [
+     "MagTube",
+     "MagFloorPlate",
+     "MagInsert",
+     "MagSpring",
+     "MagFollower"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "drawn down out of the well, along the magazine's 17.4 deg lean",
+    "vec_blender": [
+     -0.29904079225608665,
+     0.0,
+     -0.9542403285162769
+    ],
+    "vec_unity": [
+     0.0,
+     -0.9542,
+     -0.299
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 3,
+    "unit": "Slide",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "action": "draw the slide back and let it go: the extractor draws the chambered round out and the ejector throws it out of the port"
+   },
+   {
+    "step": 4,
+    "unit": "Round",
+    "parts": [
+     "Case",
+     "Primer",
+     "Bullet"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "thrown out of the port, right and up",
+    "vec_blender": [
+     0,
+     -0.7071,
+     0.7071
+    ],
+    "vec_unity": [
+     0.7071,
+     0.7071,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 5,
+    "unit": "Trigger",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "Trigger": "pulled"
+    },
+    "action": "pull the trigger: the striker goes forward off the trigger bar"
+   },
+   {
+    "step": 6,
+    "unit": "SlideLock",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "SlideLock": "down"
+    },
+    "action": "pull the slide lock down on both sides, the slide drawn back about 3 mm"
+   },
+   {
+    "step": 7,
+    "unit": "Slide",
+    "parts": [
+     "Slide",
+     "ChannelLiner",
+     "SlideCoverPlate",
+     "RearSight",
+     "FrontSight",
+     "FrontSightScrew",
+     "FiringPin",
+     "SpacerSleeve",
+     "FiringPinSpring",
+     "SpringCupLeft",
+     "SpringCupRight",
+     "FiringPinSafety",
+     "FiringPinSafetySpring",
+     "Extractor",
+     "ExtractorDepressorPlunger",
+     "EDPSpring",
+     "SpringLoadedBearing",
+     "Barrel",
+     "RSA_GuideRod",
+     "RSA_Tube",
+     "RSA_InnerSpring",
+     "RSA_OuterSpring"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "forward off the frame's four rails, with the barrel and the recoil spring assembly in it",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 8,
+    "unit": "RSA_GuideRod",
+    "parts": [
+     "RSA_GuideRod",
+     "RSA_Tube",
+     "RSA_InnerSpring",
+     "RSA_OuterSpring"
+    ],
+    "motion": "path",
+    "gate": [],
+    "on_the_bench": "Slide",
+    "note": "pressed forward off the barrel's lug, its rear lifted out and drawn back out of the slide's nose",
+    "on_the_bench_of": "Slide",
+    "path": {
+     "centre_blender_mm": [
+      105.9,
+      0.0,
+      -14.65
+     ],
+     "centre_unity_m": [
+      -0.0,
+      -0.01465,
+      0.1059
+     ],
+     "seated_against": [],
+     "seat_mm": null,
+     "blender": [
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        -6.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -9.945218953682733,
+        0.0,
+        -1.0452846326765348
+       ],
+       "r_deg": [
+        0.0,
+        -6.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -9.945218953682733,
+        0.0,
+        -46.045284632676534
+       ],
+       "r_deg": [
+        0.0,
+        -6.0,
+        0.0
+       ]
+      }
+     ],
+     "unity": [
+      {
+       "t_m": [
+        -0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        -6.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.001045,
+        -0.009945
+       ],
+       "r_deg": [
+        -6.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.046045,
+        -0.009945
+       ],
+       "r_deg": [
+        -6.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "action": "follow the path"
+   },
+   {
+    "step": 9,
+    "unit": "Barrel",
+    "parts": [
+     "Barrel"
+    ],
+    "motion": "path",
+    "gate": [
+     "RSA_GuideRod"
+    ],
+    "on_the_bench": "Slide",
+    "note": "lifted by its lug: forward off the firing pin's tip, tilted 9.5 deg until the hood is under the breech face, then back out of the slide's nose",
+    "on_the_bench_of": "Slide",
+    "path": {
+     "centre_blender_mm": [
+      106.8,
+      0.0,
+      0.0
+     ],
+     "centre_unity_m": [
+      -0.0,
+      0.0,
+      0.1068
+     ],
+     "seated_against": [],
+     "seat_mm": null,
+     "blender": [
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        -0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.25,
+        0.0,
+        -0.0989
+       ],
+       "r_deg": [
+        0.0,
+        -0.25,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.25,
+        0.0,
+        -0.1978
+       ],
+       "r_deg": [
+        0.0,
+        -0.5,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.25,
+        0.0,
+        -0.1967
+       ],
+       "r_deg": [
+        0.0,
+        -0.75,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.4999,
+        0.0,
+        -0.1913
+       ],
+       "r_deg": [
+        0.0,
+        -1.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.7498,
+        0.0,
+        -0.1836
+       ],
+       "r_deg": [
+        0.0,
+        -1.25,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.9997,
+        0.0,
+        -0.1738
+       ],
+       "r_deg": [
+        0.0,
+        -1.5,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        1.2494,
+        0.0,
+        -0.1618
+       ],
+       "r_deg": [
+        0.0,
+        -1.75,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        1.4991,
+        0.0,
+        -0.1477
+       ],
+       "r_deg": [
+        0.0,
+        -2.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        1.7487,
+        0.0,
+        -0.1313
+       ],
+       "r_deg": [
+        0.0,
+        -2.25,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        1.9981,
+        0.0,
+        -0.1128
+       ],
+       "r_deg": [
+        0.0,
+        -2.5,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        1.9977,
+        0.0,
+        -0.204
+       ],
+       "r_deg": [
+        0.0,
+        -2.75,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        1.9861,
+        0.0,
+        -0.0649
+       ],
+       "r_deg": [
+        0.0,
+        -6.75,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        1.737,
+        0.0,
+        -0.0867
+       ],
+       "r_deg": [
+        0.0,
+        -7.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        1.488,
+        0.0,
+        -0.1107
+       ],
+       "r_deg": [
+        0.0,
+        -7.25,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        1.2393,
+        0.0,
+        -0.1368
+       ],
+       "r_deg": [
+        0.0,
+        -7.5,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.9909,
+        0.0,
+        -0.1651
+       ],
+       "r_deg": [
+        0.0,
+        -7.75,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.7427,
+        0.0,
+        -0.1956
+       ],
+       "r_deg": [
+        0.0,
+        -8.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.4948,
+        0.0,
+        -0.2283
+       ],
+       "r_deg": [
+        0.0,
+        -8.25,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.2473,
+        0.0,
+        -0.263
+       ],
+       "r_deg": [
+        0.0,
+        -8.5,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        -0.3
+       ],
+       "r_deg": [
+        0.0,
+        -8.75,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.1235,
+        0.0,
+        -0.2809
+       ],
+       "r_deg": [
+        0.0,
+        -8.7812,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.1235,
+        0.0,
+        -0.2808
+       ],
+       "r_deg": [
+        0.0,
+        -8.8438,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.1235,
+        0.0,
+        -0.2806
+       ],
+       "r_deg": [
+        0.0,
+        -8.9063,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -0.4938,
+        0.0,
+        -0.3782
+       ],
+       "r_deg": [
+        0.0,
+        -9.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -0.7402,
+        0.0,
+        -0.4206
+       ],
+       "r_deg": [
+        0.0,
+        -9.25,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -0.9863,
+        0.0,
+        -0.465
+       ],
+       "r_deg": [
+        0.0,
+        -9.5,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -4.9314,
+        0.0,
+        -1.1252
+       ],
+       "r_deg": [
+        0.0,
+        -9.5,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -5.1742,
+        0.0,
+        -1.1891
+       ],
+       "r_deg": [
+        0.0,
+        -9.75,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -5.4164,
+        0.0,
+        -1.2551
+       ],
+       "r_deg": [
+        0.0,
+        -10.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -7.8785,
+        0.0,
+        -1.6892
+       ],
+       "r_deg": [
+        0.0,
+        -10.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -7.8785,
+        0.0,
+        -61.6892
+       ],
+       "r_deg": [
+        0.0,
+        -10.0,
+        0.0
+       ]
+      }
+     ],
+     "unity": [
+      {
+       "t_m": [
+        -0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -9.9e-05,
+        0.00025
+       ],
+       "r_deg": [
+        -0.25,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000198,
+        0.00025
+       ],
+       "r_deg": [
+        -0.5,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000197,
+        0.00025
+       ],
+       "r_deg": [
+        -0.75,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000191,
+        0.0005
+       ],
+       "r_deg": [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000184,
+        0.00075
+       ],
+       "r_deg": [
+        -1.25,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000174,
+        0.001
+       ],
+       "r_deg": [
+        -1.5,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000162,
+        0.001249
+       ],
+       "r_deg": [
+        -1.75,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000148,
+        0.001499
+       ],
+       "r_deg": [
+        -2.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000131,
+        0.001749
+       ],
+       "r_deg": [
+        -2.25,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000113,
+        0.001998
+       ],
+       "r_deg": [
+        -2.5,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000204,
+        0.001998
+       ],
+       "r_deg": [
+        -2.75,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -6.5e-05,
+        0.001986
+       ],
+       "r_deg": [
+        -6.75,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -8.7e-05,
+        0.001737
+       ],
+       "r_deg": [
+        -7.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000111,
+        0.001488
+       ],
+       "r_deg": [
+        -7.25,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000137,
+        0.001239
+       ],
+       "r_deg": [
+        -7.5,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000165,
+        0.000991
+       ],
+       "r_deg": [
+        -7.75,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000196,
+        0.000743
+       ],
+       "r_deg": [
+        -8.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000228,
+        0.000495
+       ],
+       "r_deg": [
+        -8.25,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000263,
+        0.000247
+       ],
+       "r_deg": [
+        -8.5,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.0003,
+        0.0
+       ],
+       "r_deg": [
+        -8.75,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000281,
+        0.000123
+       ],
+       "r_deg": [
+        -8.7812,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000281,
+        0.000123
+       ],
+       "r_deg": [
+        -8.8438,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000281,
+        0.000123
+       ],
+       "r_deg": [
+        -8.9063,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000378,
+        -0.000494
+       ],
+       "r_deg": [
+        -9.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000421,
+        -0.00074
+       ],
+       "r_deg": [
+        -9.25,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.000465,
+        -0.000986
+       ],
+       "r_deg": [
+        -9.5,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.001125,
+        -0.004931
+       ],
+       "r_deg": [
+        -9.5,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.001189,
+        -0.005174
+       ],
+       "r_deg": [
+        -9.75,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.001255,
+        -0.005416
+       ],
+       "r_deg": [
+        -10.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.001689,
+        -0.007879
+       ],
+       "r_deg": [
+        -10.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        -0.061689,
+        -0.007879
+       ],
+       "r_deg": [
+        -10.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "action": "follow the path"
+   },
+   {
+    "step": 10,
+    "unit": "SpacerSleeve",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "SpacerSleeve": "pressed"
+    },
+    "on_the_bench_of": "Slide",
+    "action": "press the spacer sleeve forward with a punch: the cover plate is free"
+   },
+   {
+    "step": 11,
+    "unit": "SlideCoverPlate",
+    "parts": [
+     "SlideCoverPlate"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "slid down off the back of the slide",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Slide",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 12,
+    "unit": "FiringPin",
+    "parts": [
+     "FiringPin",
+     "SpacerSleeve",
+     "FiringPinSpring",
+     "SpringCupLeft",
+     "SpringCupRight"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SlideCoverPlate"
+    ],
+    "note": "drawn back out of its channel with its spring, cups and sleeve",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Slide",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 13,
+    "unit": "ExtractorDepressorPlunger",
+    "parts": [
+     "ExtractorDepressorPlunger",
+     "EDPSpring",
+     "SpringLoadedBearing"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SlideCoverPlate"
+    ],
+    "note": "drawn back out of its tunnel with its spring and bearing",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Slide",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 14,
+    "unit": "FiringPinSafety",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "on_the_bench_of": "Slide",
+    "action": "press the firing pin safety in, flush with the breech face"
+   },
+   {
+    "step": 15,
+    "unit": "Extractor",
+    "parts": [
+     "Extractor"
+    ],
+    "motion": "straight",
+    "gate": [
+     "FiringPinSafety"
+    ],
+    "note": "lifted out to the right",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "Slide",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 16,
+    "unit": "FiringPinSafety",
+    "parts": [
+     "FiringPinSafety",
+     "FiringPinSafetySpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Extractor",
+     "FiringPin"
+    ],
+    "note": "dropped down out of its bore with its spring",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Slide",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 17,
+    "unit": "RearSight",
+    "parts": [
+     "RearSight"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "drifted out of its dovetail, left to right",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "Slide",
+    "fit": "press",
+    "action": "drift it out of its dovetail"
+   },
+   {
+    "step": 18,
+    "unit": "FrontSightScrew",
+    "parts": [
+     "FrontSightScrew"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Barrel"
+    ],
+    "note": "M2.5 x 0.45 (SP 05946), from inside the slide",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Slide",
+    "fit": "thread",
+    "action": "unscrew",
+    "tool": "hex driver",
+    "pitch_mm": 0.45,
+    "thread_mm": 3.0,
+    "hand": "right",
+    "turns": 6.7
+   },
+   {
+    "step": 19,
+    "unit": "FrontSight",
+    "parts": [
+     "FrontSight"
+    ],
+    "motion": "straight",
+    "gate": [
+     "FrontSightScrew"
+    ],
+    "note": "lifted off the slide's nose",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Slide",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 20,
+    "unit": "SpacerSleeve",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "SpacerSleeve": "released"
+    },
+    "on_the_bench_of": "FiringPin",
+    "action": "draw the firing pin spring back off the spring cups"
+   },
+   {
+    "step": 21,
+    "unit": "SpringCupLeft",
+    "parts": [
+     "SpringCupLeft"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "the cup's half off the striker",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "FiringPin",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 22,
+    "unit": "SpringCupRight",
+    "parts": [
+     "SpringCupRight"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "the cup's other half off the striker",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "FiringPin",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 23,
+    "unit": "FiringPinSpring",
+    "parts": [
+     "FiringPinSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SpringCupLeft",
+     "SpringCupRight"
+    ],
+    "note": "slid off the front of the striker",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "FiringPin",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 24,
+    "unit": "SpacerSleeve",
+    "parts": [
+     "SpacerSleeve"
+    ],
+    "motion": "straight",
+    "gate": [
+     "FiringPinSpring"
+    ],
+    "note": "slid off the striker",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "FiringPin",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 25,
+    "unit": "SpringLoadedBearing",
+    "parts": [
+     "SpringLoadedBearing"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "off the back of the plunger",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "ExtractorDepressorPlunger",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 26,
+    "unit": "EDPSpring",
+    "parts": [
+     "EDPSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SpringLoadedBearing"
+    ],
+    "note": "off the plunger's rod",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "ExtractorDepressorPlunger",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 27,
+    "unit": "FiringPinSafetySpring",
+    "parts": [
+     "FiringPinSafetySpring"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "off the safety's stem",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "FiringPinSafety",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 28,
+    "unit": "TriggerPin",
+    "parts": [
+     "TriggerPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Slide"
+    ],
+    "note": "pushed out from left to right",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 29,
+    "unit": "LockingBlock",
+    "parts": [
+     "LockingBlock"
+    ],
+    "motion": "path",
+    "gate": [
+     "TriggerPin",
+     "Slide"
+    ],
+    "note": "pried up at the back, drawn up and forward along its pocket's lean, then lifted out",
+    "path": {
+     "centre_blender_mm": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "centre_unity_m": [
+      -0.0,
+      0.0,
+      0.0
+     ],
+     "seated_against": [],
+     "seat_mm": null,
+     "blender": [
+      {
+       "t_mm": [
+        0,
+        0,
+        0
+       ],
+       "r_deg": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "t_mm": [
+        1.75,
+        0,
+        3.5
+       ],
+       "r_deg": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "t_mm": [
+        3.5,
+        0,
+        7.0
+       ],
+       "r_deg": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "t_mm": [
+        3.5,
+        0,
+        17.0
+       ],
+       "r_deg": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "t_mm": [
+        3.5,
+        0,
+        27.0
+       ],
+       "r_deg": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "t_mm": [
+        3.5,
+        0,
+        37.0
+       ],
+       "r_deg": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     "unity": [
+      {
+       "t_m": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0,
+        0.0035,
+        0.00175
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0,
+        0.007,
+        0.0035
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0,
+        0.017,
+        0.0035
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0,
+        0.027,
+        0.0035
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0,
+        0.037,
+        0.0035
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "action": "follow the path"
+   },
+   {
+    "step": 30,
+    "unit": "SlideStopLever",
+    "parts": [
+     "SlideStopLever",
+     "SlideStopLeverSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "LockingBlock"
+    ],
+    "note": "lifted straight out of the frame once the locking block is out, its spring in the bridge",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 31,
+    "unit": "SlideStopLeverSpring",
+    "parts": [
+     "SlideStopLeverSpring"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "drawn down out of the bridge's slot",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "on_the_bench_of": "SlideStopLever",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 32,
+    "unit": "TriggerHousingPin",
+    "parts": [
+     "TriggerHousingPin"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "pushed out from left to right",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 33,
+    "unit": "TriggerHousing",
+    "parts": [
+     "TriggerHousing",
+     "Ejector",
+     "Connector",
+     "TriggerSpring",
+     "TriggerSpringRod",
+     "TriggerSpringBearing",
+     "Trigger",
+     "TriggerSafety",
+     "TriggerBar"
+    ],
+    "motion": "path",
+    "gate": [
+     "TriggerHousingPin",
+     "TriggerPin"
+    ],
+    "note": "the housing lifted out of the frame with the trigger and its bar (the trigger turns on the trigger pin)",
+    "path": {
+     "centre_blender_mm": [
+      6.962,
+      0.0,
+      -22.499
+     ],
+     "centre_unity_m": [
+      -0.0,
+      -0.022499,
+      0.006962
+     ],
+     "seated_against": [],
+     "seat_mm": null,
+     "blender": [
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        2.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        3.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        4.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        5.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        6.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        7.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        8.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        9.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        10.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        11.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        12.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        13.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        14.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        0.0,
+        0.0,
+        15.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -0.5,
+        0.0,
+        16.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -1.0,
+        0.0,
+        16.5
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -1.0,
+        -0.5,
+        16.5
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -1.0,
+        -0.5,
+        17.5
+       ],
+       "r_deg": [
+        0.0,
+        1.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -1.5,
+        -0.5,
+        18.0
+       ],
+       "r_deg": [
+        0.0,
+        1.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -1.5,
+        0.0,
+        18.0
+       ],
+       "r_deg": [
+        0.0,
+        1.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -1.5,
+        0.0,
+        19.0
+       ],
+       "r_deg": [
+        0.0,
+        2.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -2.0,
+        0.0,
+        20.0
+       ],
+       "r_deg": [
+        0.0,
+        2.0,
+        0.0
+       ]
+      },
+      {
+       "t_mm": [
+        -2.0,
+        0.0,
+        90.0
+       ],
+       "r_deg": [
+        0.0,
+        2.0,
+        0.0
+       ]
+      }
+     ],
+     "unity": [
+      {
+       "t_m": [
+        -0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.001,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.002,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.003,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.004,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.005,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.006,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.007,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.008,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.009,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.01,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.011,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.012,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.013,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.014,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.015,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.016,
+        -0.0005
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.0165,
+        -0.001
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0005,
+        0.0165,
+        -0.001
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0005,
+        0.0175,
+        -0.001
+       ],
+       "r_deg": [
+        1.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0005,
+        0.018,
+        -0.0015
+       ],
+       "r_deg": [
+        1.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.018,
+        -0.0015
+       ],
+       "r_deg": [
+        1.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.019,
+        -0.0015
+       ],
+       "r_deg": [
+        2.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.02,
+        -0.002
+       ],
+       "r_deg": [
+        2.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        -0.0,
+        0.09,
+        -0.002
+       ],
+       "r_deg": [
+        2.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "action": "follow the path"
+   },
+   {
+    "step": 34,
+    "unit": "Trigger",
+    "parts": [
+     "Trigger",
+     "TriggerSafety",
+     "TriggerBar"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "the trigger and its bar drawn forward off the housing, the bar's rear plate pressed down under the housing's ledges",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 35,
+    "unit": "TriggerSpring",
+    "parts": [
+     "TriggerSpring",
+     "TriggerSpringRod",
+     "TriggerSpringBearing"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Trigger"
+    ],
+    "note": "the spring, its rod and bearing pressed 2 mm forward and drawn up out of the housing",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "slide_x_mm_first": 2.0,
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 36,
+    "unit": "Connector",
+    "parts": [
+     "Connector"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Trigger"
+    ],
+    "note": "pushed out of the housing to the right, once the trigger bar is off (its rear plate covers the connector on the right)",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 37,
+    "unit": "SlideLock",
+    "parts": [
+     "SlideLock"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "held down against its spring and slid out to the right",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 38,
+    "unit": "SlideLockSpring",
+    "parts": [
+     "SlideLockSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SlideLock"
+    ],
+    "note": "out of its bore along the slide lock's lean (the frame turned over, it drops out)",
+    "vec_blender": [
+     0.27311983686282176,
+     0.0,
+     0.9619800178340637
+    ],
+    "vec_unity": [
+     0.0,
+     0.962,
+     0.2731
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 39,
+    "unit": "MagCatchSpring",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "action": "pry the rod spring's top out of the catch's notch, into the magazine well"
+   },
+   {
+    "step": 40,
+    "unit": "MagCatch",
+    "parts": [
+     "MagCatch"
+    ],
+    "motion": "straight",
+    "gate": [
+     "MagTube"
+    ],
+    "note": "slid out of the frame to the left, its pad first",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 41,
+    "unit": "MagCatchSpring",
+    "parts": [
+     "MagCatchSpring"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "its top bent 3 mm back into the magazine well (pried out of the catch's notch), then drawn up out of its hole through the well (raw-mesh sweep clear along the whole way from there, 2026-12-05; straight up hits the frame)",
+    "vec_blender": [
+     0.29904079225608665,
+     0.0,
+     0.9542403285162769
+    ],
+    "vec_unity": [
+     0.0,
+     0.9542,
+     0.299
+    ],
+    "slide_x_mm_first": -3.0,
+    "action": "lift or slide out"
+   },
+   {
+    "step": 42,
+    "unit": "MagInsert",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "MagInsert": "pressed"
+    },
+    "on_the_bench_of": "MagTube",
+    "action": "press the insert's locking button through the floor plate's hole"
+   },
+   {
+    "step": 43,
+    "unit": "MagFloorPlate",
+    "parts": [
+     "MagFloorPlate"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "slid forward off the tube's rails",
+    "vec_blender": [
+     0.9542403285162769,
+     0.0,
+     -0.29904079225608665
+    ],
+    "vec_unity": [
+     0.0,
+     -0.299,
+     0.9542
+    ],
+    "on_the_bench_of": "MagTube",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 44,
+    "unit": "MagInsert",
+    "parts": [
+     "MagInsert"
+    ],
+    "motion": "straight",
+    "gate": [
+     "MagFloorPlate"
+    ],
+    "note": "out of the bottom of the tube",
+    "vec_blender": [
+     -0.29904079225608665,
+     0.0,
+     -0.9542403285162769
+    ],
+    "vec_unity": [
+     0.0,
+     -0.9542,
+     -0.299
+    ],
+    "on_the_bench_of": "MagTube",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 45,
+    "unit": "MagSpring",
+    "parts": [
+     "MagSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "MagInsert"
+    ],
+    "note": "out of the bottom of the tube",
+    "vec_blender": [
+     -0.29904079225608665,
+     0.0,
+     -0.9542403285162769
+    ],
+    "vec_unity": [
+     0.0,
+     -0.9542,
+     -0.299
+    ],
+    "on_the_bench_of": "MagTube",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 46,
+    "unit": "MagFollower",
+    "parts": [
+     "MagFollower"
+    ],
+    "motion": "straight",
+    "gate": [
+     "MagSpring"
+    ],
+    "note": "out of the bottom of the tube",
+    "vec_blender": [
+     -0.29904079225608665,
+     0.0,
+     -0.9542403285162769
+    ],
+    "vec_unity": [
+     0.0,
+     -0.9542,
+     -0.299
+    ],
+    "on_the_bench_of": "MagTube",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 47,
+    "unit": "Frame",
+    "parts": [
+     "Frame",
+     "FrameRails",
+     "SerialPlate"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Barrel",
+     "Connector",
+     "Ejector",
+     "LockingBlock",
+     "MagCatch",
+     "MagCatchSpring",
+     "MagFollower",
+     "MagSpring",
+     "MagTube",
+     "RSA_GuideRod",
+     "RSA_InnerSpring",
+     "RSA_OuterSpring",
+     "RSA_Tube",
+     "Slide",
+     "SlideLock",
+     "SlideLockSpring",
+     "SlideStopLever",
+     "Trigger",
+     "TriggerBar",
+     "TriggerHousing",
+     "TriggerHousingPin",
+     "TriggerPin",
+     "TriggerSafety",
+     "TriggerSpring",
+     "TriggerSpringBearing",
+     "TriggerSpringRod"
+    ],
+    "vec_blender": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   }
+  ],
+  "not_solved": [],
+  "holds_together": {
+   "Frame + FrameRails + SerialPlate": "the four steel rails and the serial plate are moulded into the polymer frame at the factory (ARM2018 p124)",
+   "Trigger + TriggerBar + TriggerSafety": "the trigger with trigger bar is one factory-pinned part (#26, 39701); the armorer's manual services it as one",
+   "TriggerHousing + Ejector": "the ejector is moulded into the trigger mechanism housing (#23, 47208) and not serviced separately",
+   "TriggerSpring + TriggerSpringRod + TriggerSpringBearing": "the linear trigger spring assembly (#25): 'In general, disassembly of the trigger spring is not recommended' (ARM2018 p121)",
+   "Slide + ChannelLiner": "the firing pin channel liner is a press fit in the slide: 'Removal is not recommended' unless damaged (ARM2018 p106)",
+   "RSA_GuideRod + RSA_Tube + RSA_InnerSpring + RSA_OuterSpring": "the dual recoil spring assembly (#3, 33786) is captive: the rod's head is formed over the sleeve's collar at the factory",
+   "MagTube (polymer body + steel liner)": "the magazine tube is moulded over its steel liner at the factory (ARM2018 p058): one mesh"
+  }
+ },
+ "joints": {
+  "Slide": {
+   "kind": "slider",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    16.0,
+    -0.0,
+    -5.65
+   ],
+   "pivot_unity_m": [
+    0.0,
+    -0.00565,
+    0.016
+   ],
+   "axis_blender": [
+    -1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "states": {
+    "battery": 0,
+    "takedown": 3.0,
+    "hold_open": 38.6,
+    "full": 46.0
+   },
+   "note": "back along -X. takedown: drawn back about 3 mm for the slide lock (ARM2018 p018). hold_open: the slide stop's tooth in the notch (DIMENSIONS 38.6, M). full: the RSA stacked (large spring 50.93 long, solid 20.0 after 30.93 + the small spring solid after the sleeve's 15.07) = 46.0, in the measured G17 stroke 45.3-47.0 over 7 shots (Fikus et al. 2016, Problemy Mechatroniki 7(4) Fig. 2b, high-speed film; read 2026-12-05). 46.1 before the re-registration moved the RSA 0.085 forward with the slide lock",
+   "mass_g": null
+  },
+  "Barrel": {
+   "kind": "scripted",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    105.2,
+    0.0,
+    0.0
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    0.0,
+    0.1052
+   ],
+   "note": "back with the slide 4.2 mm, its breech turned down about the slide's muzzle bore (pivot X 105.2 less the slide's travel): G17Geometry.BarrelPose (TiltS/TiltDeg)",
+   "mass_g": null
+  },
+  "RSA_GuideRod": {
+   "kind": "scripted",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    65.165,
+    0.0,
+    -14.65
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.01465,
+    0.065165
+   ],
+   "note": "stands on the slide lock's blade; carried down 0.65-0.85 mm as the barrel unlocks (lock DIMENSIONS)",
+   "mass_g": null
+  },
+  "RSA_Tube": {
+   "kind": "slider",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    80.34,
+    0.0,
+    -14.65
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.01465,
+    0.08034
+   ],
+   "axis_blender": [
+    -1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "states": {
+    "battery": 0,
+    "stacked": 15.07
+   },
+   "note": "the sleeve: pushed back by the outer spring, against the inner; stacked when the small spring is solid (14.18) after 15.07 mm (lip at u 30.35, flange face u 1.00, spring ends 0.05 clear)",
+   "mass_g": null
+  },
+  "FiringPin": {
+   "kind": "slider",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    -37.674,
+    0.0,
+    -3.05
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.00305,
+    -0.037674
+   ],
+   "axis_blender": [
+    1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "states": {
+    "preset": 0,
+    "fired": 6.8,
+    "full_cock": -5.46
+   },
+   "note": "the striker forward along +X. preset: on the trigger bar's sear (the scene pose); fired: pose_back (6.80) forward; full_cock: drawn 5.46 further back at the break (G17Geometry)",
+   "mass_g": null
+  },
+  "SpringCupLeft": {
+   "kind": "slider",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    -26.12,
+    1.771,
+    0.0
+   ],
+   "pivot_unity_m": [
+    -0.001771,
+    0.0,
+    -0.02612
+   ],
+   "axis_blender": [
+    1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "note": "rides on the striker",
+   "mass_g": null
+  },
+  "SpringCupRight": {
+   "kind": "slider",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    -26.12,
+    -1.771,
+    0.0
+   ],
+   "pivot_unity_m": [
+    0.001771,
+    0.0,
+    -0.02612
+   ],
+   "axis_blender": [
+    1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "note": "rides on the striker",
+   "mass_g": null
+  },
+  "FiringPinSafety": {
+   "kind": "slider",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    -10.7,
+    -4.525,
+    -1.125
+   ],
+   "pivot_unity_m": [
+    0.004525,
+    -0.001125,
+    -0.0107
+   ],
+   "axis_blender": [
+    0,
+    0,
+    1
+   ],
+   "direction_unity": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "states": {
+    "down": 0,
+    "lifted": 2.17
+   },
+   "note": "lifted by the trigger bar's fin: 2.17 at the release (fcg_tables.json; 1.6 frees the striker, slide DIMENSIONS 4)",
+   "mass_g": null
+  },
+  "Extractor": {
+   "kind": "hinge",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    -14.8,
+    -5.1,
+    3.35
+   ],
+   "pivot_unity_m": [
+    0.0051,
+    0.00335,
+    -0.0148
+   ],
+   "axis_blender": [
+    0,
+    0,
+    1
+   ],
+   "axis_unity": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "loaded": 0,
+    "empty": 2.27
+   },
+   "note": "turns about its foot (Z axis through pivot_x, pivot_y). The mesh is exported turned OUT (a round chambered: the claw over the rim, the loaded chamber indicator proud of the slide; extractor_build turns it -open_deg about +Z). empty: + about +Z (Blender) brings the claw in to the empty pose; out to the right (-Y) is - about +Z",
+   "mass_g": null
+  },
+  "ExtractorDepressorPlunger": {
+   "kind": "slider",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    -40.969,
+    -6.1,
+    3.2
+   ],
+   "pivot_unity_m": [
+    0.0061,
+    0.0032,
+    -0.040969
+   ],
+   "axis_blender": [
+    -1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "note": "pushed back by the extractor's tail as it opens",
+   "mass_g": null
+  },
+  "Trigger": {
+   "kind": "hinge",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    6.962,
+    0.0,
+    -22.199
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.022199,
+    0.006962
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "rest": 0,
+    "wall": 21.95,
+    "brk": 25.83,
+    "dead": 21.0,
+    "stop": 27.37
+   },
+   "note": "+ takes the shoe back about the trigger pin. Traced on the meshes (work/rereg/sweep_fcg.py and sweep_dead.py, rigid rivet-arc law, flex 0; per-mm tables in quest/fcg_tables.json): the bar's tail meets the connector's lip at 21.95 deg, the sear leaves the lug at 25.83, the shoe's back meets the frame at 27.37. At 27.6 mm from the pin (low on the shoe) that is 10.58, 12.44 and 13.18 mm against the manual's 10.0 and 12.5 (ARM1992 p010). dead: let go with the striker forward, the trigger comes back to 21.00 deg (10.12 mm), the cruciform's arm against the housing's shelf, until the slide is drawn back",
+   "mass_g": null
+  },
+  "TriggerSafety": {
+   "kind": "hinge",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    6.121,
+    0.0,
+    -39.894
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.039894,
+    0.006121
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "out": 0,
+    "pressed": 13.0
+   },
+   "note": "the blade pressed flush into the shoe, about its pin in the trigger",
+   "mass_g": null
+  },
+  "TriggerBar": {
+   "kind": "scripted",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    3.828,
+    0.0,
+    -33.148
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.033148,
+    0.003828
+   ],
+   "note": "its front on the trigger's rivet (pivot), its rear on the connector's ramp: drawn back and, at the break, pushed down off the striker's lug",
+   "mass_g": null
+  },
+  "SlideLock": {
+   "kind": "slider",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    19.617,
+    0.0,
+    -16.106
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.016106,
+    0.019617
+   ],
+   "axis_blender": [
+    -0.27311983686282176,
+    0.0,
+    -0.9619800178340637
+   ],
+   "direction_unity": [
+    0.0,
+    -0.96198,
+    -0.27312
+   ],
+   "states": {
+    "up": 0,
+    "down": 2.85
+   },
+   "note": "pulled down its 15.85 deg slot (lock DIMENSIONS); frees the slide from 2.0 mm",
+   "mass_g": null
+  },
+  "SlideStopLever": {
+   "kind": "hinge",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    6.962,
+    0.0,
+    -22.199
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.022199,
+    0.006962
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "down": 0,
+    "up": 2.77
+   },
+   "note": "lifted about the trigger pin into the slide's notch by the empty magazine's follower",
+   "mass_g": null
+  },
+  "MagCatch": {
+   "kind": "slider",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    -20.49,
+    0.711,
+    -46.223
+   ],
+   "pivot_unity_m": [
+    -0.000711,
+    -0.046223,
+    -0.02049
+   ],
+   "axis_blender": [
+    0,
+    -1,
+    0
+   ],
+   "direction_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "states": {
+    "rest": 0,
+    "pressed": 2.2
+   },
+   "note": "pressed from the left; its tooth leaves the tube's band from 0.83 mm",
+   "mass_g": null
+  },
+  "MagTube": {
+   "kind": "detachable",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    -77.056,
+    0.0,
+    -119.598
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.119598,
+    -0.077056
+   ],
+   "note": "drawn down the well along its 17.4 deg lean (axis_up [0.29904, 0.0, 0.95424])",
+   "mass_g": null
+  },
+  "MagFollower": {
+   "kind": "slider",
+   "parent": "Glock17",
+   "pivot_blender_mm": [
+    -27.82,
+    0.0,
+    -18.164
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.018164,
+    -0.02782
+   ],
+   "axis_blender": [
+    0.29904079225608665,
+    0.0,
+    0.9542403285162769
+   ],
+   "direction_unity": [
+    0.0,
+    0.95424,
+    0.299041
+   ],
+   "states": {
+    "0": 0.0,
+    "1": -7.681,
+    "2": -15.385,
+    "3": -20.35,
+    "4": -25.222,
+    "5": -30.825,
+    "6": -35.702,
+    "7": -41.304,
+    "8": -46.182,
+    "9": -51.784,
+    "10": -56.661,
+    "11": -62.263,
+    "12": -67.141,
+    "13": -72.743,
+    "14": -77.62,
+    "15": -83.222,
+    "16": -88.1,
+    "17": -93.702
+   },
+   "note": "along the magazine's axis; travel (mm, - down) by round count with the slide forward (magazine_build)",
+   "mass_g": null
+  }
+ },
+ "springs": {
+  "RSA_OuterSpring": {
+   "method": "scale",
+   "rule": "along local Z (its coil axis) about its fixed end: its front on the slide's shoulder (X 105.20, moves with the slide); its rear on the sleeve's lip",
+   "fixed_end": "front",
+   "fixed_end_mm": [
+    105.176,
+    0.003,
+    -14.296
+   ],
+   "axis_blender": [
+    -0.9999,
+    0.0,
+    -0.01387
+   ],
+   "length_mm": 50.991,
+   "wire_mm": 1.25,
+   "stage": "outside the sleeve, from its lip to the slide's shoulder; solid 20.00 (16 x 1.25); preload 1.23 in battery"
+  },
+  "RSA_InnerSpring": {
+   "method": "scale",
+   "rule": "along local Z (its coil axis) about its fixed end: its rear on the rod's flange (on the slide lock's blade); its front on the sleeve's rear lip",
+   "fixed_end": "rear",
+   "fixed_end_mm": [
+    22.545,
+    0.002,
+    -14.359
+   ],
+   "axis_blender": [
+    0.9998,
+    -0.0,
+    -0.01987
+   ],
+   "length_mm": 29.296,
+   "wire_mm": 1.05,
+   "stage": "behind the sleeve, from the rod's flange to the sleeve's rear lip: 29.25 long in battery, solid 14.18 (13.5 x 1.05) after the sleeve's 15.07; with the large spring solid (30.93) the RSA stacks at 46.0 mm of slide travel"
+  },
+  "FiringPinSpring": {
+   "method": "scale",
+   "rule": "along local Z (its coil axis) about its fixed end: its rear on the spacer sleeve (in the slide); its front on the spring cups (on the striker)",
+   "fixed_end": "rear",
+   "fixed_end_mm": [
+    -52.499,
+    0.002,
+    0.129
+   ],
+   "axis_blender": [
+    0.99995,
+    -0.0,
+    -0.00967
+   ],
+   "length_mm": 26.629,
+   "wire_mm": 0.7
+  },
+  "FiringPinSafetySpring": {
+   "method": "scale",
+   "rule": "along local Z (its coil axis) about its fixed end: its top on the bore's roof in the slide; its bottom on the safety's head",
+   "fixed_end": "top",
+   "fixed_end_mm": [
+    -10.699,
+    -4.084,
+    8.538
+   ],
+   "axis_blender": [
+    -0.0,
+    0.06469,
+    -0.99791
+   ],
+   "length_mm": 5.689,
+   "wire_mm": 0.38
+  },
+  "EDPSpring": {
+   "method": "scale",
+   "rule": "along local Z (its coil axis) about its fixed end: its rear on the spring-loaded bearing (on the cover plate); its front on the plunger's collar",
+   "fixed_end": "rear",
+   "fixed_end_mm": [
+    -73.039,
+    -6.099,
+    3.289
+   ],
+   "axis_blender": [
+    0.99994,
+    0.0,
+    -0.01104
+   ],
+   "length_mm": 16.14,
+   "wire_mm": 0.5
+  },
+  "SlideLockSpring": {
+   "method": "scale",
+   "rule": "along local Z (its coil axis) about its fixed end: its bottom in its pocket in the frame; its top under the slide lock",
+   "fixed_end": "bottom",
+   "fixed_end_mm": [
+    16.85,
+    0.066,
+    -25.88
+   ],
+   "axis_blender": [
+    0.27094,
+    -0.0,
+    0.9626
+   ],
+   "length_mm": 6.806,
+   "wire_mm": 0.45
+  },
+  "SlideStopLeverSpring": {
+   "method": "scale",
+   "rule": "along local Z (its coil axis) about its fixed end: its bottom in its pocket in the frame; its top under the slide stop lever",
+   "fixed_end": "bottom",
+   "fixed_end_mm": [
+    12.636,
+    0.279,
+    -27.196
+   ],
+   "axis_blender": [
+    -0.0,
+    -0.09108,
+    0.99584
+   ],
+   "length_mm": 6.118,
+   "wire_mm": 0.4
+  },
+  "TriggerSpring": {
+   "method": "scale",
+   "rule": "along local Z (its coil axis) about its fixed end: its front on the housing's bearing; its rear on the trigger bar's hook (blend key 'Break' too)",
+   "fixed_end": "front",
+   "fixed_end_mm": [
+    -49.098,
+    -0.007,
+    -14.501
+   ],
+   "axis_blender": [
+    -1.0,
+    0.00127,
+    0.0
+   ],
+   "length_mm": 11.705,
+   "wire_mm": 0.55,
+   "also": "the source's key 'Break' (rear end 4.80 back at the break) is a stretch along the same axis"
+  },
+  "MagSpring": {
+   "method": "blendshape",
+   "shape": "Full",
+   "weight": "100 x (17 rounds in, slide forward) on the empty mesh; the follower's travel by count is in joints.MagFollower.states",
+   "key": "Full",
+   "pivot_mm": [
+    -45.8203349262476,
+    0.004721805453300476,
+    -68.8489880412817
+   ],
+   "rings_matched": 321
+  },
+  "MagCatchSpring": {
+   "method": "blendshape",
+   "shape": "Pressed",
+   "weight": "100 x catch travel / 2.2",
+   "key": "Pressed",
+   "pivot_mm": [
+    -16.90724678337574,
+    2.519998443312943,
+    -44.702763855457306
+   ],
+   "note": "the catch pressed 2.2 mm to the right"
+  }
+ },
+ "merged": {},
+ "frame_sets": {}
+}
