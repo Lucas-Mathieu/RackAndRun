@@ -1,0 +1,826 @@
+using System;
+using System.Collections.Generic;
+using Lockwork.Sim;
+using UnityEngine;
+
+namespace RackRun.Weapons
+{
+    public enum ControlKind
+    {
+        Trigger,
+        SlideDrag,       // Charging handle (M16), Slide (G17), Fore-end pump (M590)
+        Selector,        // Firing selector / tang safety
+        BoltCatch,       // Bolt catch (M16, see-through glow + click-through) / Slide stop (G17)
+        MagRelease,      // Mag catch button (M16/G17) / Loading port (M590)
+        MagDrag,         // Magazine body (M16/G17): drag up to insert past closed-bolt resistance, or quick-click to TAP
+        PortCover,       // Ejection port cover (M16)
+        ForwardAssist,   // Forward assist (M16)
+        ActionLock,      // Action lock lever (M590)
+        JammedRoundDrag, // Hands-in-chamber clearing: drag wedged double-feed round, stovepipe brass, or wedged tube shell
+        LooseRoundDrag   // Cartouche libre tenue à la main (M590) : la glisser jusqu'à la fenêtre de chargement
+    }
+
+    /// <summary>
+    /// Describes one mouse-interactable control on a weapon (no disassembly).
+    /// Supports both direct mesh/bounds picking and click-through-receiver priority (e.g. M16 BoltCatch).
+    /// </summary>
+    public sealed class WeaponControlZone
+    {
+        public string Id;
+        public string Label;
+        public ControlKind Kind;
+        public List<Transform> Parts = new List<Transform>();
+        public Vector3 LocalFallbackCenter;
+        public float ScreenPickRadiusPx = 28f;
+        public float PickPriorityBias;
+        public bool ClickThroughReceiver;
+        public bool GlowThroughReceiver;
+        public bool IsInteractable = true;
+        public Color GlowColor = new Color(0.15f, 0.92f, 1.0f, 0.90f);
+    }
+
+    /// <summary>
+    /// Base interactive weapon controller for Rack &amp; Run powered directly by Lockwork's pure-C# IMechanism physics simulation.
+    /// Handles sub-stepped action simulation, visual recoil kick, ejected brass/shell physics, targeted cutaway/X-ray,
+    /// escalating dynamic &amp; scripted malfunctions with custom AudioClip slots and step-by-step fix highlights,
+    /// and exposes a clean 2D-mouse control interface + WeaponState for Enemy AI.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public abstract class RackRunWeapon : MonoBehaviour
+    {
+        public string WeaponDisplayName = "Weapon";
+        public int HotkeySlot = 1;
+
+        [Header("Incidents de tir et risque dynamique")]
+        [SerializeField] private MalfunctionSettings _malfunctionSettings = MalfunctionSettings.Default;
+
+        [Header("Audio des incidents de tir (glisser les AudioClip ici)")]
+        [Tooltip("Sons joués automatiquement quand un incident survient ou est résolu. Si un slot spécifique est vide, GenericMalfunction est joué.")]
+        [SerializeField] private MalfunctionAudioSlots _malfunctionAudio;
+
+        [Header("Chargeur de rechange et cartouches libres")]
+        [SerializeField] private LooseItemSettings _looseItems = LooseItemSettings.Default;
+
+        protected LooseItemSettings LooseItems => _looseItems;
+
+        public MalfunctionSettings MalfunctionConfig
+        {
+            get => _malfunctionSettings;
+            set => _malfunctionSettings = value;
+        }
+        public MalfunctionAudioSlots MalfunctionAudio
+        {
+            get => _malfunctionAudio;
+            set => _malfunctionAudio = value;
+        }
+
+        public IMechanism Action { get; protected set; }
+        public WeaponCutaway Cutaway { get; protected set; }
+        public List<WeaponControlZone> Controls { get; } = new List<WeaponControlZone>();
+
+        protected readonly Dictionary<string, PartRest> Parts = new Dictionary<string, PartRest>();
+        protected sealed class PartRest
+        {
+            public Transform T;
+            public Vector3 Pos;
+            public Quaternion Rot;
+            public Vector3 Scale;
+        }
+
+        // ---- Readable Weapon State & Malfunction Telemetry (for HUD & Enemy AI) ----
+        public WeaponState State { get; private set; } = WeaponState.Ready;
+        public MalfunctionType ActiveMalfunction { get; protected set; } = MalfunctionType.None;
+        public float CurrentMalfunctionRisk { get; protected set; }
+        public string IncidentTitle { get; protected set; } = "";
+        public string IncidentHint { get; protected set; } = "";
+        public string LastClearedNotice { get; protected set; } = "";
+        public float LastClearedTimer { get; protected set; }
+
+        public event Action<WeaponState> OnWeaponStateChanged;
+        public event Action<MalfunctionType, string> OnMalfunctionTriggered;
+        public event Action<MalfunctionType> OnMalfunctionCleared;
+
+        AudioSource _clipSource;
+        readonly List<Transform> _fixHighlightBuf = new List<Transform>();
+        float _recentShotTimer;
+
+        // Simulation & stylish recoil feel
+        public float SimTimeScale = 1.0f;
+        Vector3 _baseWorldPos;
+        Quaternion _baseWorldRot;
+        bool _baseSaved;
+        float _recoilBack, _recoilBackVel;
+        float _recoilUp, _recoilUpVel;
+        float _recoilPitch, _recoilPitchVel;
+        float _recoilRoll, _recoilRollVel;
+
+        // Smooth quick-rack helper
+        protected bool QuickRacking;
+        protected float QuickRackTimer;
+        protected bool QuickRackPushHome;
+
+        // Magazine eject/insert animation
+        protected bool MagOut;
+        protected float MagSlideT; // 0 = seated, 1 = fully dropped out
+        protected float MagButtonHold;
+        protected bool IsDraggingAnyControl;
+
+        // Live ejected brass/shell pool (rotates around true center of mass)
+        readonly List<EjectedShell> _shells = new List<EjectedShell>();
+        sealed class EjectedShell
+        {
+            public GameObject Go;
+            public Vector3 ComLocal;
+            public Vector3 Vel;
+            public Vector3 AngVelDeg;
+            public float Age;
+        }
+
+        public static readonly List<RackRunWeapon> All = new List<RackRunWeapon>();
+
+        protected virtual void OnEnable()
+        {
+            if (!All.Contains(this)) All.Add(this);
+        }
+
+        protected virtual void OnDisable()
+        {
+            All.Remove(this);
+        }
+
+        protected virtual void Awake()
+        {
+            var anim = GetComponent<Animator>();
+            if (anim) anim.enabled = false;
+
+            _clipSource = GetComponent<AudioSource>();
+            if (!_clipSource)
+            {
+                _clipSource = gameObject.AddComponent<AudioSource>();
+                _clipSource.playOnAwake = false;
+                _clipSource.spatialBlend = 0f;
+            }
+
+            _baseWorldPos = transform.position;
+            _baseWorldRot = transform.rotation;
+            _baseSaved = true;
+
+            CurrentMalfunctionRisk = Mathf.Clamp(_malfunctionSettings.BaseRisk, 0f, _malfunctionSettings.MaxRisk);
+
+            CacheRestPoses();
+            InitWeapon();
+            Cutaway = new WeaponCutaway(transform, GetOuterPartNames(), GetCutawayRules());
+            BuildControlZones();
+            HookActionEvents();
+            PoseRig(0f);
+        }
+
+        void CacheRestPoses()
+        {
+            Parts.Clear();
+            CacheRecursive(transform);
+        }
+
+        void CacheRecursive(Transform node)
+        {
+            for (int i = 0; i < node.childCount; i++)
+            {
+                var child = node.GetChild(i);
+                // Never cache duplicate round meshes stored inside LoadedRounds or TubeShells
+                if (child.name == "LoadedRounds" || child.name == "TubeShells") continue;
+                if (!Parts.ContainsKey(child.name))
+                {
+                    Parts[child.name] = new PartRest
+                    {
+                        T = child,
+                        Pos = transform.InverseTransformPoint(child.position),
+                        Rot = Quaternion.Inverse(transform.rotation) * child.rotation,
+                        Scale = child.localScale
+                    };
+                }
+                CacheRecursive(child);
+            }
+        }
+
+        protected PartRest GetPart(string name)
+        {
+            Parts.TryGetValue(name, out var p);
+            return p;
+        }
+
+        protected PartRest[] GetParts(params string[] names)
+        {
+            var list = new List<PartRest>();
+            for (int i = 0; i < names.Length; i++)
+                if (Parts.TryGetValue(names[i], out var p)) list.Add(p);
+            return list.ToArray();
+        }
+
+        protected void SetPose(PartRest p, Vector3 posInWeapon, Quaternion rotInWeapon)
+        {
+            if (p == null || !p.T) return;
+            var t = p.T;
+            if (t.parent == transform)
+            {
+                t.localPosition = posInWeapon;
+                t.localRotation = rotInWeapon;
+            }
+            else
+            {
+                t.position = transform.TransformPoint(posInWeapon);
+                t.rotation = transform.rotation * rotInWeapon;
+            }
+        }
+
+        protected void TurnGroup(PartRest[] ps, Vector3 axis, float deg)
+        {
+            if (ps == null || ps.Length == 0 || ps[0] == null) return;
+            Vector3 pin = ps[0].Pos;
+            var q = Quaternion.AngleAxis(deg, axis);
+            for (int i = 0; i < ps.Length; i++)
+                if (ps[i] != null) SetPose(ps[i], pin + q * (ps[i].Pos - pin), q * ps[i].Rot);
+        }
+
+        protected void TurnGroupAbout(PartRest[] ps, Vector3 pivot, Vector3 axis, float deg)
+        {
+            if (ps == null) return;
+            var q = Quaternion.AngleAxis(deg, axis);
+            for (int i = 0; i < ps.Length; i++)
+            {
+                var p = ps[i];
+                if (p == null) continue;
+                Vector3 at = new Vector3(pivot.x, pivot.y, p.Pos.z);
+                SetPose(p, at + q * (p.Pos - at), q * p.Rot);
+            }
+        }
+
+        protected abstract void InitWeapon();
+        protected abstract HashSet<string> GetOuterPartNames();
+        protected virtual Dictionary<string, CutawayRule> GetCutawayRules() => null;
+        protected abstract void BuildControlZones();
+        protected abstract void BeforeSim(float dt);
+        protected abstract void PoseRig(float dt);
+        protected abstract void SpawnEjectedVisual(bool live);
+        protected abstract WeaponAudio.SoundId ShotSound { get; }
+        protected virtual float RecoilBackImpulse => 0.014f;
+        protected virtual float RecoilPitchImpulse => 0.75f;
+        protected virtual float RecoilBoltKickScale => 0.0012f;
+
+        // ---- Malfunction Virtual Hooks ----
+
+        /// <summary>List of malfunctions supported by this weapon (used by the HUD test drawer).</summary>
+        public virtual MalfunctionType[] SupportedMalfunctions => Array.Empty<MalfunctionType>();
+
+        /// <summary>True while passive risk builds (e.g. M16 ejection port dust cover is open).</summary>
+        public virtual bool IsPassiveRiskActive => false;
+        public virtual string PassiveRiskReason => "";
+
+        /// <summary>Triggers a specific malfunction immediately (scripted level event or HUD test button).</summary>
+        public virtual void TriggerMalfunction(MalfunctionType type, bool fromDynamicRoll = false) { }
+
+        /// <summary>Called each frame to refresh active malfunction status, live clearing instructions, and fix-highlight targets.</summary>
+        protected virtual void UpdateMalfunctionState(float dt) { }
+
+        /// <summary>Populates the transforms that should pulse-highlight right now to guide the player's next fix action.</summary>
+        protected virtual void CollectFixHighlightParts(List<Transform> targets) { }
+
+        /// <summary>Optional dynamic malfunction roll invoked right after a shot or during cycling.</summary>
+        protected virtual void OnShotForDynamicRisk() { }
+
+        public void SetDynamicMode(DynamicMalfunctionPreset preset)
+        {
+            _malfunctionSettings.DynamicMode = preset;
+            if (preset == DynamicMalfunctionPreset.Off)
+                CurrentMalfunctionRisk = 0f;
+        }
+
+        public void ResetMalfunctionRisk()
+        {
+            CurrentMalfunctionRisk = Mathf.Clamp(_malfunctionSettings.BaseRisk, 0f, _malfunctionSettings.MaxRisk);
+        }
+
+        protected float DynamicMultiplier =>
+            _malfunctionSettings.DynamicMode == DynamicMalfunctionPreset.JungleMud
+                ? Mathf.Max(1f, _malfunctionSettings.JungleMudMultiplier)
+                : (_malfunctionSettings.DynamicMode == DynamicMalfunctionPreset.Normal ? 1f : 0f);
+
+        protected void EscalateRiskFromShot()
+        {
+            float mult = DynamicMultiplier;
+            if (mult <= 0f) return;
+            CurrentMalfunctionRisk = Mathf.Min(_malfunctionSettings.MaxRisk, CurrentMalfunctionRisk + _malfunctionSettings.RiskPerShot * mult);
+        }
+
+        protected void LowerRiskAfterMalfunction()
+        {
+            CurrentMalfunctionRisk = Mathf.Max(
+                _malfunctionSettings.BaseRisk,
+                CurrentMalfunctionRisk * Mathf.Clamp01(_malfunctionSettings.RiskRetentionAfterMalfunction));
+        }
+
+        protected bool RollDynamicMalfunction()
+        {
+            if (_malfunctionSettings.DynamicMode == DynamicMalfunctionPreset.Off) return false;
+            if (ActiveMalfunction != MalfunctionType.None) return false;
+            if (CurrentMalfunctionRisk <= 0.0001f) return false;
+            return UnityEngine.Random.value < CurrentMalfunctionRisk;
+        }
+
+        protected void PlayClipOrFallback(AudioClip clip, WeaponAudio.SoundId fallback, float volume = 0.85f)
+        {
+            if (clip && _clipSource)
+                _clipSource.PlayOneShot(clip, volume);
+            else
+                WeaponAudio.Play(fallback, volume);
+        }
+
+        protected void ReportMalfunction(MalfunctionType type, string title, string hint, bool lowerRisk = true)
+        {
+            bool changed = ActiveMalfunction != type;
+            ActiveMalfunction = type;
+            IncidentTitle = title;
+            IncidentHint = hint;
+            if (changed && type != MalfunctionType.None)
+            {
+                if (lowerRisk) LowerRiskAfterMalfunction();
+                var clip = _malfunctionAudio.GetClipFor(type);
+                if (clip && _clipSource)
+                    _clipSource.PlayOneShot(clip, 0.9f);
+                OnMalfunctionTriggered?.Invoke(type, title);
+            }
+        }
+
+        protected void ClearReportedMalfunction(string clearedMsg = null)
+        {
+            if (ActiveMalfunction == MalfunctionType.None) return;
+            var prev = ActiveMalfunction;
+            ActiveMalfunction = MalfunctionType.None;
+            IncidentTitle = "";
+            IncidentHint = "";
+            LastClearedNotice = string.IsNullOrEmpty(clearedMsg) ? $"Résolu : {GetMalfunctionShortName(prev)}" : clearedMsg;
+            LastClearedTimer = 2.0f;
+            if (_malfunctionAudio.MalfunctionCleared && _clipSource)
+                _clipSource.PlayOneShot(_malfunctionAudio.MalfunctionCleared, 0.85f);
+            else
+                WeaponAudio.Play(WeaponAudio.SoundId.SelectorDetent, 0.65f);
+            OnMalfunctionCleared?.Invoke(prev);
+        }
+
+        public static string GetMalfunctionShortName(MalfunctionType t)
+        {
+            switch (t)
+            {
+                case MalfunctionType.UnseatedMag: return "Chargeur mal engagé";
+                case MalfunctionType.OutOfBattery: return "Défaut de verrouillage";
+                case MalfunctionType.Dud: return "Défaut de percussion";
+                case MalfunctionType.Stovepipe: return "Cheminée";
+                case MalfunctionType.DoubleFeed: return "Double alimentation";
+                case MalfunctionType.ShortStroke: return "Pompage incomplet";
+                case MalfunctionType.TubeDoubleFeed: return "Double alim. (tube)";
+                default: return "Aucun";
+            }
+        }
+
+        public static string GetStateLabel(WeaponState s)
+        {
+            switch (s)
+            {
+                case WeaponState.Ready: return "Prête";
+                case WeaponState.Firing: return "Tir";
+                case WeaponState.Reloading: return "Rechargement";
+                case WeaponState.Malfunction: return "Incident";
+                case WeaponState.Manipulating: return "Manipulation";
+                default: return "Prête";
+            }
+        }
+
+        public virtual string ModeLabel
+        {
+            get
+            {
+                if (Action == null || Action.Modes == null || Action.Modes.Count == 0) return "ACTIF";
+                int idx = Mathf.Clamp(Action.Mode, 0, Action.Modes.Count - 1);
+                string n = Action.Modes[idx].Name;
+                if (n == "SAFE") return "SÛRETÉ";
+                if (n == "SEMI") return "SEMI";
+                if (n == "AUTO") return "AUTO";
+                if (n == "BURST") return "RAFALE (3)";
+                if (n == "FIRE") return "FEU";
+                return n;
+            }
+        }
+
+        public virtual string AmmoLabel
+        {
+            get
+            {
+                if (Action == null) return "";
+                string ch = Action.Chamber == Chamber.Live ? "CHAMBRÉE" : Action.Chamber == Chamber.Spent ? "DOUILLE" : "VIDE";
+                return $"Chambre : {ch}  |  Chargeur : {Action.MagRounds}/{Action.MagCapacity}" + (MagOut ? " (RETIRÉ)" : "");
+            }
+        }
+
+        public virtual string ActionStateLabel
+        {
+            get
+            {
+                if (Action == null) return "";
+                if (ActiveMalfunction != MalfunctionType.None) return $"INCIDENT : {GetMalfunctionShortName(ActiveMalfunction).ToUpperInvariant()}";
+                if (IsHeldOpen) return "BLOQUÉE OUVERTE";
+                if (Action.S > 0.005) return "OUVERTE";
+                return "VERROUILLÉE";
+            }
+        }
+
+        public virtual bool IsHeldOpen => false;
+
+        protected virtual void HookActionEvents()
+        {
+            if (Action == null) return;
+            Action.OnShot += () =>
+            {
+                _recentShotTimer = 0.14f;
+                WeaponAudio.Play(ShotSound, 0.85f);
+                AddRecoil(RecoilBackImpulse, RecoilPitchImpulse);
+                EscalateRiskFromShot();
+                OnShotForDynamicRisk();
+            };
+            Action.OnDry += () => WeaponAudio.Play(WeaponAudio.SoundId.DryClick, 0.70f);
+            Action.OnEject += live => SpawnEjectedVisual(live);
+            Action.OnImpact += (id, speed, end) =>
+            {
+                if (speed < 0.25) return;
+                if (id == "cover")
+                    WeaponAudio.Play(WeaponAudio.SoundId.CoverSnap, Mathf.Clamp01((float)speed / 30f) * 0.55f);
+                else if (id == Action.MainMember || id == "bolt" || id == "carrier" || id == "slide" || id == "forend")
+                {
+                    float sNorm = Mathf.Clamp01((float)speed / 6f);
+                    WeaponAudio.Play(end == MemberEnd.Max ? WeaponAudio.SoundId.BoltRear : WeaponAudio.SoundId.BoltHome, sNorm * 0.55f);
+                    float kick = (end == MemberEnd.Max ? 1f : -0.65f) * RecoilBoltKickScale * sNorm;
+                    _recoilBackVel += kick * 26f;
+                    _recoilPitchVel += (end == MemberEnd.Max ? 0.25f : -0.35f) * sNorm * 14f;
+                }
+            };
+            Action.OnCaught += id =>
+            {
+                if (id == "bolt catch" || id == "slide stop")
+                    WeaponAudio.Play(WeaponAudio.SoundId.SelectorDetent, 0.55f);
+            };
+        }
+
+        protected void AddRecoil(float backMeters, float pitchDeg)
+        {
+            _recoilBack = Mathf.Min(_recoilBack + backMeters * 0.35f, 0.032f);
+            _recoilBackVel += backMeters * 22f;
+            _recoilUpVel += backMeters * 2.2f;
+            _recoilPitch = Mathf.Min(_recoilPitch + pitchDeg * 0.25f, 3.0f);
+            _recoilPitchVel += pitchDeg * 14f;
+            _recoilRollVel += UnityEngine.Random.Range(-1f, 1f) * pitchDeg * 4.0f;
+        }
+
+        protected void SpawnFlyingCase(GameObject visualClone, Vector3 localPos, Quaternion localRot, Vector3 localVel, Vector3 localAngVelRad, Vector3 comLocal = default)
+        {
+            if (!visualClone) return;
+            visualClone.transform.SetPositionAndRotation(transform.TransformPoint(localPos), transform.rotation * localRot);
+            visualClone.SetActive(true);
+            _shells.Add(new EjectedShell
+            {
+                Go = visualClone,
+                ComLocal = comLocal,
+                Vel = transform.TransformDirection(localVel),
+                AngVelDeg = transform.TransformDirection(localAngVelRad) * Mathf.Rad2Deg,
+                Age = 0f
+            });
+        }
+
+        protected virtual void Update()
+        {
+            if (Action == null) return;
+            float realDt = Mathf.Min(Time.deltaTime, 0.04f);
+            float dt = realDt * Mathf.Clamp(SimTimeScale, 0.02f, 2f);
+
+            if (_recentShotTimer > 0f) _recentShotTimer = Mathf.Max(0f, _recentShotTimer - realDt);
+            if (LastClearedTimer > 0f) LastClearedTimer = Mathf.Max(0f, LastClearedTimer - realDt);
+
+            // Passive fouling buildup (e.g. M16 dust cover left open in the jungle!)
+            if (IsPassiveRiskActive && DynamicMultiplier > 0f && ActiveMalfunction == MalfunctionType.None)
+            {
+                CurrentMalfunctionRisk = Mathf.Min(
+                    _malfunctionSettings.MaxRisk,
+                    CurrentMalfunctionRisk + _malfunctionSettings.OpenDustCoverRiskPerSec * DynamicMultiplier * realDt);
+            }
+
+            UpdateQuickRack(dt);
+            if (MagButtonHold > 0f) MagButtonHold = Mathf.Max(0f, MagButtonHold - realDt);
+            BeforeSim(dt);
+
+            if (dt > 1e-6f) Action.Advance(dt);
+
+            UpdateMalfunctionState(dt);
+            UpdateWeaponStateEnum();
+
+            UpdateRecoil(dt);
+            PoseRig(dt);
+            UpdateEjectedShells(dt);
+            UpdateThroughGlows();
+            UpdateFixHighlights();
+        }
+
+        void UpdateWeaponStateEnum()
+        {
+            WeaponState next;
+            if (ActiveMalfunction != MalfunctionType.None) next = WeaponState.Malfunction;
+            else if (MagOut) next = WeaponState.Reloading;
+            else if (IsDraggingAnyControl) next = WeaponState.Manipulating;
+            else if (_recentShotTimer > 0f) next = WeaponState.Firing;
+            else next = WeaponState.Ready;
+
+            if (next != State)
+            {
+                State = next;
+                OnWeaponStateChanged?.Invoke(State);
+            }
+        }
+
+        void UpdateFixHighlights()
+        {
+            if (Cutaway == null) return;
+            _fixHighlightBuf.Clear();
+            if (ActiveMalfunction != MalfunctionType.None)
+                CollectFixHighlightParts(_fixHighlightBuf);
+
+            if (_fixHighlightBuf.Count > 0)
+            {
+                float pulse = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 6.5f);
+                Color col = new Color(1.0f, 0.58f, 0.08f, 0.45f + 0.48f * pulse);
+                Cutaway.SetFixHighlights(_fixHighlightBuf, col);
+            }
+            else
+            {
+                Cutaway.SetFixHighlights(null, Color.clear);
+            }
+        }
+
+        void UpdateRecoil(float dt)
+        {
+            if (!_baseSaved || dt <= 1e-6f) return;
+            const float kBack = 320f, dBack = 35f;
+            const float kPitch = 420f, dPitch = 40f;
+            const float kRoll = 380f, dRoll = 36f;
+
+            _recoilBackVel += (-kBack * _recoilBack - dBack * _recoilBackVel) * dt;
+            _recoilBack = Mathf.Clamp(_recoilBack + _recoilBackVel * dt, -0.004f, 0.034f);
+
+            _recoilUpVel += (-kPitch * _recoilUp - dPitch * _recoilUpVel) * dt;
+            _recoilUp = Mathf.Clamp(_recoilUp + _recoilUpVel * dt, -0.003f, 0.006f);
+
+            _recoilPitchVel += (-kPitch * _recoilPitch - dPitch * _recoilPitchVel) * dt;
+            _recoilPitch = Mathf.Clamp(_recoilPitch + _recoilPitchVel * dt, -0.5f, 3.0f);
+
+            _recoilRollVel += (-kRoll * _recoilRoll - dRoll * _recoilRollVel) * dt;
+            _recoilRoll = Mathf.Clamp(_recoilRoll + _recoilRollVel * dt, -1.0f, 1.0f);
+
+            if (Mathf.Abs(_recoilBack) < 1e-5f && Mathf.Abs(_recoilPitch) < 1e-3f && Mathf.Abs(_recoilRoll) < 1e-3f && Mathf.Abs(_recoilUp) < 1e-5f)
+            {
+                transform.position = _baseWorldPos;
+                transform.rotation = _baseWorldRot;
+            }
+            else
+            {
+                Quaternion kickRot = Quaternion.AngleAxis(-_recoilPitch, Vector3.right) * Quaternion.AngleAxis(_recoilRoll, Vector3.forward);
+                transform.rotation = _baseWorldRot * kickRot;
+                transform.position = _baseWorldPos + _baseWorldRot * (Vector3.back * _recoilBack + Vector3.up * _recoilUp);
+            }
+        }
+
+        void UpdateEjectedShells(float dt)
+        {
+            for (int i = _shells.Count - 1; i >= 0; i--)
+            {
+                var s = _shells[i];
+                s.Age += dt;
+                if (!s.Go || s.Age > 3.2f)
+                {
+                    if (s.Go) Destroy(s.Go);
+                    _shells.RemoveAt(i);
+                    continue;
+                }
+                s.Vel += Physics.gravity * dt;
+                var t = s.Go.transform;
+                Vector3 comWorld = t.TransformPoint(s.ComLocal);
+                comWorld += s.Vel * dt;
+                float angSpd = s.AngVelDeg.magnitude;
+                if (angSpd > 1e-3f)
+                {
+                    Quaternion dq = Quaternion.AngleAxis(angSpd * dt, s.AngVelDeg / angSpd);
+                    t.rotation = dq * t.rotation;
+                }
+                t.position = comWorld - (t.rotation * s.ComLocal);
+            }
+        }
+
+        protected virtual void UpdateThroughGlows()
+        {
+            if (Cutaway == null) return;
+            for (int i = 0; i < Controls.Count; i++)
+            {
+                var c = Controls[i];
+                if (!c.GlowThroughReceiver) continue;
+                for (int p = 0; p < c.Parts.Count; p++)
+                    Cutaway.SetThroughReceiverGlow(c.Parts[p], c.IsInteractable, c.GlowColor);
+            }
+        }
+
+        // ---- Unified Interactive Control API (100% Mouse-Only) ----
+
+        public virtual void SetTrigger(bool pulled)
+        {
+            if (Action != null) Action.TriggerInput = pulled ? 1.0 : 0.0;
+        }
+
+        public virtual void CycleSelector()
+        {
+            if (Action == null || Action.Modes == null || Action.Modes.Count <= 1) return;
+            Action.Mode = (Action.Mode + 1) % Action.Modes.Count;
+            WeaponAudio.Play(WeaponAudio.SoundId.SelectorDetent, 0.70f);
+        }
+
+        public virtual void BeginSlideDrag() { QuickRacking = false; IsDraggingAnyControl = true; }
+        public virtual void UpdateSlideDrag(float metersBack) { }
+        public virtual void EndSlideDrag() { IsDraggingAnyControl = false; }
+        public virtual void OnSlideQuickClick() { }
+
+        // Physics drag-up + click-tap magazine insertion (Option B)
+        public virtual void BeginMagDrag() { IsDraggingAnyControl = true; }
+        public virtual void UpdateMagDrag(float metersUp) { }
+
+        /// <summary>
+        /// Glisser du chargeur avec le déplacement complet du pointeur depuis la saisie (repère de l'arme) :
+        /// un chargeur libre suit le pointeur dans le plan, un chargeur engagé sous le puits ne garde que
+        /// <paramref name="metersUp"/>, la composante le long de l'axe d'insertion.
+        /// </summary>
+        public virtual void UpdateMagDrag(float metersUp, Vector3 localDeltaMeters) { UpdateMagDrag(metersUp); }
+        public virtual void EndMagDrag(bool wasQuickClick) { IsDraggingAnyControl = false; }
+
+        // Hands-in-chamber clearing drag (Double Feed / Stovepipe / Tube Double Feed)
+        public virtual void BeginJammedRoundDrag(WeaponControlZone zone) { IsDraggingAnyControl = true; }
+        public virtual void UpdateJammedRoundDrag(WeaponControlZone zone, Vector3 localDeltaMeters) { }
+        public virtual void EndJammedRoundDrag(WeaponControlZone zone) { IsDraggingAnyControl = false; }
+
+        // Cartouche libre portée à la main jusqu'à l'arme (M590)
+        public virtual void BeginLooseRoundDrag(WeaponControlZone zone) { IsDraggingAnyControl = true; }
+        public virtual void UpdateLooseRoundDrag(WeaponControlZone zone, Vector3 localDeltaMeters) { }
+        public virtual void EndLooseRoundDrag(WeaponControlZone zone) { IsDraggingAnyControl = false; }
+
+        public virtual void StartQuickRack()
+        {
+            QuickRacking = true;
+            QuickRackTimer = 0f;
+            QuickRackPushHome = false;
+        }
+
+        protected virtual void UpdateQuickRack(float dt) { }
+
+        public virtual void OnControlClick(WeaponControlZone zone) { }
+        public virtual void OnControlHold(WeaponControlZone zone, bool held) { }
+
+        public virtual void ToggleMagazineOrLoad() { }
+        public virtual void ToggleHoldOpenOrRelease() { }
+
+        /// <summary>Weapon-local axis along which the magazine slides UP into the magwell.</summary>
+        public virtual Vector3 MagInsertAxisLocal => Vector3.up;
+
+        public Vector2 GetSlideAxisScreenDir(Camera cam)
+        {
+            if (!cam) return Vector2.left;
+            Vector3 p0 = cam.WorldToScreenPoint(transform.position);
+            Vector3 p1 = cam.WorldToScreenPoint(transform.position + transform.TransformDirection(Vector3.back) * 0.1f);
+            Vector2 d = new Vector2(p1.x - p0.x, p1.y - p0.y);
+            return d.sqrMagnitude > 1e-4f ? d.normalized : Vector2.left;
+        }
+
+        public Vector2 GetMagUpAxisScreenDir(Camera cam)
+        {
+            if (!cam) return Vector2.up;
+            Vector3 p0 = cam.WorldToScreenPoint(transform.position);
+            Vector3 p1 = cam.WorldToScreenPoint(transform.position + transform.TransformDirection(MagInsertAxisLocal) * 0.1f);
+            Vector2 d = new Vector2(p1.x - p0.x, p1.y - p0.y);
+            return d.sqrMagnitude > 1e-4f ? d.normalized : Vector2.up;
+        }
+
+        public float PixelsToSlideMeters(Camera cam, float pixelsAlongBack)
+        {
+            return PixelsToLocalMeters(cam, Vector3.back, pixelsAlongBack);
+        }
+
+        public float PixelsToMagMeters(Camera cam, float pixelsAlongUp)
+        {
+            return PixelsToLocalMeters(cam, MagInsertAxisLocal, pixelsAlongUp);
+        }
+
+        public float PixelsToLocalMeters(Camera cam, Vector3 localAxis, float pixels)
+        {
+            if (!cam) return pixels * 0.0005f;
+            Vector3 p0 = cam.WorldToScreenPoint(transform.position);
+            Vector3 p1 = cam.WorldToScreenPoint(transform.position + transform.TransformDirection(localAxis.normalized) * 0.10f);
+            float pxPer10cm = Vector2.Distance(new Vector2(p0.x, p0.y), new Vector2(p1.x, p1.y));
+            if (pxPer10cm < 4f) pxPer10cm = 120f;
+            return (pixels / pxPer10cm) * 0.10f;
+        }
+
+        /// <summary>Converts a 2D screen pixel delta into an approximate 3D weapon-local displacement in metres (in the camera plane).</summary>
+        public Vector3 ScreenDeltaToWeaponLocal(Camera cam, Vector2 screenDeltaPx)
+        {
+            if (!cam) return new Vector3(0f, screenDeltaPx.y * 0.0005f, screenDeltaPx.x * 0.0005f);
+            Vector3 p0 = cam.WorldToScreenPoint(transform.position);
+            Vector3 pR = cam.WorldToScreenPoint(transform.position + cam.transform.right * 0.10f);
+            float pxPer10cm = Vector2.Distance(new Vector2(p0.x, p0.y), new Vector2(pR.x, pR.y));
+            if (pxPer10cm < 4f) pxPer10cm = 120f;
+            float scale = 0.10f / pxPer10cm;
+            Vector3 worldDelta = cam.transform.right * (screenDeltaPx.x * scale) + cam.transform.up * (screenDeltaPx.y * scale);
+            return transform.InverseTransformDirection(worldDelta);
+        }
+
+        // ---- Vue de l'arme et objets libres (chargeur de rechange, cartouches à la main) ----
+
+        Rect _viewAreaLocal;
+        float _viewHiddenBelow;
+        bool _hasViewArea;
+
+        /// <summary>
+        /// Indique à l'arme la partie visible à l'écran, dans son plan latéral (x = Z local vers la bouche du canon,
+        /// y = Y local). Elle s'en sert pour faire sortir le chargeur éjecté du champ et présenter les objets libres
+        /// dans le coin bas gauche. À appeler chaque frame par ce qui cadre l'arme.
+        /// <paramref name="hiddenBelowY"/> : hauteur (Y local) sous laquelle plus rien n'est visible, bandeaux d'interface
+        /// compris. C'est le bas de l'écran, plus bas que le bas de la vue quand un bandeau la borde.
+        /// </summary>
+        public void SetViewArea(Rect areaInSidePlane, float hiddenBelowY)
+        {
+            _viewAreaLocal = areaInSidePlane;
+            _viewHiddenBelow = Mathf.Min(hiddenBelowY, areaInSidePlane.yMin);
+            _hasViewArea = areaInSidePlane.width > 0.01f && areaInSidePlane.height > 0.01f;
+        }
+
+        public void SetViewArea(Rect areaInSidePlane)
+        {
+            SetViewArea(areaInSidePlane, areaInSidePlane.yMin);
+        }
+
+        /// <summary>Hauteur sous laquelle un objet a quitté l'écran, pour la vue fournie ou pour <paramref name="fallback"/>.</summary>
+        protected float GetViewHiddenBelow(Rect fallback)
+        {
+            return _hasViewArea ? _viewHiddenBelow : fallback.yMin;
+        }
+
+        /// <summary>Vue fournie par le cadrage, ou <paramref name="fallback"/> si personne ne cadre l'arme (caméra libre).</summary>
+        protected Rect GetViewArea(Rect fallback)
+        {
+            return _hasViewArea ? _viewAreaLocal : fallback;
+        }
+
+        /// <summary>Emprise des maillages de <paramref name="root"/> (et de ses enfants si demandé) dans le plan latéral de l'arme (x = Z local, y = Y local), pose actuelle.</summary>
+        protected Rect ComputeSideRect(Transform root, bool includeChildren = true)
+        {
+            if (!root) return new Rect(0f, 0f, 0f, 0f);
+            bool any = false;
+            float zMin = 0f, zMax = 0f, yMin = 0f, yMax = 0f;
+            var filters = includeChildren ? root.GetComponentsInChildren<MeshFilter>(true) : root.GetComponents<MeshFilter>();
+            for (int i = 0; i < filters.Length; i++)
+            {
+                var mf = filters[i];
+                if (!mf || !mf.sharedMesh || mf.name.EndsWith("_ThroughGlow")) continue;
+                Bounds b = mf.sharedMesh.bounds;
+                Vector3 c = b.center, e = b.extents;
+                for (int sx = -1; sx <= 1; sx += 2)
+                for (int sy = -1; sy <= 1; sy += 2)
+                for (int sz = -1; sz <= 1; sz += 2)
+                {
+                    Vector3 p = transform.InverseTransformPoint(
+                        mf.transform.TransformPoint(new Vector3(c.x + e.x * sx, c.y + e.y * sy, c.z + e.z * sz)));
+                    if (!any)
+                    {
+                        zMin = zMax = p.z;
+                        yMin = yMax = p.y;
+                        any = true;
+                        continue;
+                    }
+                    if (p.z < zMin) zMin = p.z;
+                    if (p.z > zMax) zMax = p.z;
+                    if (p.y < yMin) yMin = p.y;
+                    if (p.y > yMax) yMax = p.y;
+                }
+            }
+            return any ? Rect.MinMaxRect(zMin, yMin, zMax, yMax) : new Rect(0f, 0f, 0f, 0f);
+        }
+
+        public Bounds GetWorldBounds()
+        {
+            var rs = GetComponentsInChildren<Renderer>(false);
+            if (rs.Length == 0) return new Bounds(transform.position, Vector3.one * 0.5f);
+            var b = rs[0].bounds;
+            for (int i = 1; i < rs.Length; i++)
+                if (rs[i].enabled && !rs[i].name.EndsWith("_ThroughGlow")) b.Encapsulate(rs[i].bounds);
+            return b;
+        }
+    }
+}
