@@ -869,6 +869,10 @@ MonoBehaviour:
   factorX: 0.85
   factorY: 0.9
   loopWidth: 16
+  useReferenceCamera: 1
+  referenceCameraPosition: {x: -0.5, y: 0}
+  anchorToViewTop: 0
+  topOverlap: 0.45
 --- !u!212 &28630696
 SpriteRenderer:
   serializedVersion: 2
@@ -3150,9 +3154,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ea81038d3b33d45e880f3dbb184c580a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParallaxLayer
-  factorX: -0.15
+  factorX: 0.1
   factorY: 0
   loopWidth: 16
+  useReferenceCamera: 1
+  referenceCameraPosition: {x: -0.5, y: 0}
+  anchorToViewTop: 1
+  topOverlap: 0.25
 --- !u!212 &211216124
 SpriteRenderer:
   serializedVersion: 2
@@ -3200,7 +3208,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 50
+  m_SortingOrder: 2
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: a58a42cd6c0434d509ea45b6a67b1a70, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -5016,6 +5024,10 @@ MonoBehaviour:
   factorX: 0.6
   factorY: 0.7
   loopWidth: 16
+  useReferenceCamera: 1
+  referenceCameraPosition: {x: -0.5, y: 0}
+  anchorToViewTop: 0
+  topOverlap: 0.45
 --- !u!212 &328700196
 SpriteRenderer:
   serializedVersion: 2
@@ -15075,7 +15087,7 @@ Tilemap:
       - {fileID: 21300000, guid: 68eec60d6b4d7469eb08c0ae84db47fb, type: 3}
       - {fileID: 21300000, guid: 1e0b38530301745ed9a9cd20f36b2f61, type: 3}
       - {fileID: 21300000, guid: a2902b1c5ec0146d683b129070f7f1f5, type: 3}
-      m_AnimationSpeed: 5.0000005
+      m_AnimationSpeed: 5
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 31, y: -6, z: 0}
@@ -15141,7 +15153,7 @@ Tilemap:
       - {fileID: 21300000, guid: 68eec60d6b4d7469eb08c0ae84db47fb, type: 3}
       - {fileID: 21300000, guid: 1e0b38530301745ed9a9cd20f36b2f61, type: 3}
       - {fileID: 21300000, guid: a2902b1c5ec0146d683b129070f7f1f5, type: 3}
-      m_AnimationSpeed: 5
+      m_AnimationSpeed: 5.0000005
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 61, y: -6, z: 0}
@@ -26437,6 +26449,10 @@ MonoBehaviour:
   factorX: 1
   factorY: 1
   loopWidth: 0
+  useReferenceCamera: 1
+  referenceCameraPosition: {x: -0.5, y: 0}
+  anchorToViewTop: 0
+  topOverlap: 0.45
 --- !u!212 &976109895
 SpriteRenderer:
   serializedVersion: 2
@@ -28273,6 +28289,10 @@ MonoBehaviour:
   factorX: 0.8
   factorY: 0.85
   loopWidth: 16
+  useReferenceCamera: 1
+  referenceCameraPosition: {x: -0.5, y: 0}
+  anchorToViewTop: 0
+  topOverlap: 0.45
 --- !u!212 &1151155863
 SpriteRenderer:
   serializedVersion: 2
@@ -38044,6 +38064,10 @@ MonoBehaviour:
   factorX: 0.3
   factorY: 0.4
   loopWidth: 16
+  useReferenceCamera: 1
+  referenceCameraPosition: {x: -0.5, y: 0}
+  anchorToViewTop: 0
+  topOverlap: 0.45
 --- !u!212 &1916857222
 SpriteRenderer:
   serializedVersion: 2
@@ -39231,7 +39255,7 @@ Camera:
   m_GameObject: {fileID: 2021101460}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 1
+  m_ClearFlags: 2
   m_BackGroundColor: {r: 0.050980393, g: 0.16862746, b: 0.2, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
@@ -39305,7 +39329,7 @@ MonoBehaviour:
   m_RefResolutionX: 384
   m_RefResolutionY: 216
   m_CropFrame: 0
-  m_GridSnapping: 0
+  m_GridSnapping: 2
   m_FilterMode: 0
   m_UpscaleRT: 0
   m_PixelSnapping: 0
