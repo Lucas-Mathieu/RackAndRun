@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-/// <summary>Pixel art du level design : terrain auto-raccord, planches, épines, champignon, rondin, cristal, totem, sanctuaire, fonds.</summary>
+/// <summary>Pixel art du level design : terrain auto-raccord, planches, épines, champignon, rondin, totem, sanctuaire, fonds.</summary>
 public static partial class JungleArtGenerator
 {
     static readonly Color32 ThDark = C("4A1A26"), ThMid = C("7A2E3A"), ThLight = C("C25A5A"), ThTip = C("F0C8A0"), VineD = C("23381A"), VineM = C("3D5E26");
@@ -390,30 +390,6 @@ public static partial class JungleArtGenerator
         return Save(c, "Props/" + name, new Vector2(0.5f, 0.5f));
     }
 
-    static Sprite GemSprite()
-    {
-        var c = new Cv(16, 16, 55);
-        for (int y = 0; y < 16; y++)
-            for (int x = 0; x < 16; x++)
-            {
-                float dx = x - 7.5f, dy = y - 7.5f; float m = Mathf.Abs(dx) + Mathf.Abs(dy);
-                if (m > 6.5f) continue;
-                Color32 col = dy > 0 && dx < 0 ? GemL : dy > 0 ? GemM : dx < 0 ? GemM : GemD;
-                if (m > 5.5f) col = dy > 0 ? GemM : GemD;
-                c.Set(x, y, col, 15);
-            }
-        c.Set(5, 10, GemH, 15); c.Set(6, 11, GemH, 15); c.Set(6, 10, GemH, 15);
-        Outline(c, _ => C("0E3B2B"));
-        var glow = GemL; glow.a = 70;
-        for (int y = 0; y < 16; y++)
-            for (int x = 0; x < 16; x++)
-            {
-                float m = Mathf.Abs(x - 7.5f) + Mathf.Abs(y - 7.5f);
-                if (!c.Op(x, y) && m >= 8f && m <= 9f) c.Set(x, y, glow, 17);
-            }
-        return Save(c, "Props/Gem", new Vector2(0.5f, 0.5f));
-    }
-
     static Sprite TotemSprite(string name, int flame)
     {
         var c = new Cv(16, 32, 66);
@@ -508,7 +484,7 @@ public static partial class JungleArtGenerator
         var up = ThornsUp(400);
         foreach (var d in new[] { ('u', "Up"), ('d', "Down"), ('r', "Right"), ('l', "Left") })
         {
-            // pas de collider sur la tuile : HazardTilemap crée des hitbox réduites au lancement
+            // pas de collider sur la tuile : les hitbox des épines sont gérées par le code gameplay
             var sp = Save(Rotate(up, d.Item1), "Tiles/Thorns_" + d.Item2, new Vector2(0.5f, 0.5f));
             string path = TileAssetDir + "/Thorns_" + d.Item2 + ".asset";
             if (AssetDatabase.LoadAssetAtPath<Tile>(path) != null && AssetDatabase.IsSubAsset(AssetDatabase.LoadAssetAtPath<Tile>(path).sprite)) AssetDatabase.DeleteAsset(path);
@@ -519,7 +495,6 @@ public static partial class JungleArtGenerator
         MushroomSprite("Mushroom_Squash", 15f, 8f, 7);
         LogSprite("Log", false);
         LogSprite("Log_Cracked", true);
-        GemSprite();
         TotemSprite("Totem_Unlit", -1);
         TotemSprite("Totem_Lit_0", 0);
         TotemSprite("Totem_Lit_1", 1);
