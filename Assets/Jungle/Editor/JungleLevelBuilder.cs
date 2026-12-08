@@ -102,7 +102,8 @@ public static class JungleLevelBuilder
         var bc = go.AddComponent<BoxCollider2D>(); bc.isTrigger = true; bc.size = new Vector2(w, h);
     }
 
-    static void Tree(string s, float x, float surface, bool flip) => SpriteGO("Tree", "Props/" + s, new Vector3(x, surface - 0.45f, 0), -5, props, flip);
+    // sink : enfonce le pied de l'arbre dans le sol (caché par le terrain) quand la salle est trop basse pour sa cime
+    static void Tree(string s, float x, float surface, bool flip, float sink = 0f) => SpriteGO("Tree", "Props/" + s, new Vector3(x, surface - 0.45f - sink, 0), -5, props, flip);
     static void Plant(string s, float x, float surface, bool front, bool flip) => SpriteGO("Plant", "Props/" + s, new Vector3(x, surface - 0.2f, 0), front ? 8 : 4, props, flip);
 
     static void Waterfall(float x, float bottom, float scaleY)
@@ -126,7 +127,7 @@ public static class JungleLevelBuilder
         Solid(14, -12, 16, -7); Thorns(14, 16, -6, 'u');   // petit trou d'épines
         Solid(17, -12, 24, -4);               // surface -3
         Totem(-7f, -4f, true);
-        Tree("Tree_A", -5f, -4f, false); Tree("Tree_B", 21f, -3f, true);
+        Tree("Tree_A", -5f, -4f, false, 0.7f); Tree("Tree_B", 21f, -3f, true);   // salle haute de 11 : cime sous le plafond
         Plant("Fern_A", -9f, -4f, true, false); Plant("FlowerBush_Red", -3f, -4f, false, false); Plant("Fern_B", 1.5f, -4f, true, true);
         Plant("FlowerBush_Pink", 7f, -4f, true, false); Plant("Fern_A", 11.5f, -3f, false, true); Plant("Fern_B", 19f, -3f, true, false);
 
@@ -148,7 +149,7 @@ public static class JungleLevelBuilder
         Mushroom(68.5f, 0f);
         Solid(70, 5, 74, 6);                  // corniche, surface 7
         Totem(75.5f, 0f, false);
-        Tree("Tree_C", 53f, -2f, false); Tree("Tree_A", 64f, 5f, true);
+        Tree("Tree_C", 53f, -2f, false); Tree("Tree_A", 65f, 5f, true);   // x 65 : la cime ne passe plus dans la masse haute
         Plant("Fern_A", 52.5f, -2f, true, false); Plant("FlowerBush_Red", 63f, 5f, true, false); Plant("Fern_B", 72.5f, 0f, true, true);
 
         // ===== Salle 4 : Rondins (x 77..94) =====
@@ -180,7 +181,8 @@ public static class JungleLevelBuilder
         Solid(146, -12, 152, -6); Water(146, 152, -2, -5);
         var bridge = SpriteGO("StoneBridge", "Props/Bridge", new Vector3(149.5f, 0f, 0), 6, props);
         var bbc = bridge.AddComponent<BoxCollider2D>(); bbc.size = new Vector2(8f, 0.5f); bbc.offset = new Vector2(0f, -0.25f);
-        Waterfall(149.5f, -1.4f, 1.3f);
+        Solid(146, 12, 153, 16);              // rocher d'où sort la cascade (hors d'atteinte : 7 au-dessus de l'îlot)
+        Waterfall(149.5f, -1.4f, 1.54f);      // haut à 12.46 : sort du rocher
         KillBox(149f, -2.8f, 7f, 1.6f);
         Solid(153, -12, 172, -1);             // sol, surface 0
         Solid(166, -12, 172, 22);             // mur de fin
@@ -250,8 +252,8 @@ public static class JungleLevelBuilder
         Apply(water, waterCells.Keys, p => waterCells[p]);
         terrain.RefreshAllTiles(); planks.RefreshAllTiles();
 
-        SetupBackground(root.transform);
         SetupCamera(spawn);
+        SetupBackground(root.transform);
 
         EditorSceneManager.MarkSceneDirty(root.scene);
         Debug.Log($"[Jungle] Niveau construit : {terrainCells.Count} cases de terrain, {plankCells.Count} planches, {hazardCells.Count} épines.");
@@ -260,19 +262,31 @@ public static class JungleLevelBuilder
     static void SetupBackground(Transform root)
     {
         var bg = root.Find("Background"); if (bg == null) return;
-        void L(string name, string sprite, float y, float h, float fx, float fy)
+        // les couches sont placées pour la caméra telle qu'elle est posée par SetupCamera
+        Vector2 camRef = Camera.main.transform.position;
+        void L(string name, string sprite, float y, float h, float fx, float fy, float loopH = 0f)
         {
             var t = bg.Find(name); if (t == null) return;
             var sr = t.GetComponent<SpriteRenderer>(); sr.sprite = Sp("Background/" + sprite); sr.drawMode = SpriteDrawMode.Tiled;
             sr.size = new Vector2(224f, h); t.position = new Vector3(78f, y, 0f); t.localScale = Vector3.one;
-            var p = t.GetComponent<ParallaxLayer>(); p.factorX = fx; p.factorY = fy; p.loopWidth = 16f;
+            var p = t.GetComponent<ParallaxLayer>(); p.factorX = fx; p.factorY = fy; p.loopWidth = 16f; p.loopHeight = loopH;
+            p.useReferenceCamera = true; p.referenceCameraPosition = camRef;
+            p.anchorToViewTop = name == "9_ForegroundCanopy"; p.topOverlap = 0.45f;
         }
+        // La map monte et descend beaucoup : aucune couche ne doit montrer de bord horizontal, à aucune hauteur.
+        // ciel et rayons : collés à l'écran en Y (facteur 1), ils remplissent toujours la vue
         L("0_Sky", "Sky", -8f, 15f, 1f, 1f);
-        L("1_FarTrees", "Far_Trees", -5.8f, 15f, 0.85f, 0.9f);
-        L("1b_LightRays", "LightRays", -5.5f, 15f, 0.8f, 0.85f);
-        L("2_MidTrees", "Mid_Trees", -5.4f, 15f, 0.6f, 0.75f);
-        L("3_NearBushes", "Near_Bushes", -6.3f, 5f, 0.3f, 0.5f);
-        L("9_ForegroundCanopy", "Foreground_Canopy", 6.7f, 5f, -0.15f, 1f);
+        L("1b_LightRays", "LightRays", -5.5f, 15f, 0.8f, 1f);
+        // forêts : textures qui se raccordent en Y, 3 motifs de haut, bouclées autour de la caméra (parallaxe Y conservée)
+        L("1_FarTrees", "Far_Trees", -5.8f, 45f, 0.85f, 0.9f, 15f);
+        L("2_MidTrees", "Mid_Trees", -5.4f, 45f, 0.6f, 0.78f, 15f);
+        // haie : fixe en Y, posée au niveau du sol de la salle de départ (ne flotte jamais au-dessus d'une fosse)
+        L("3_NearBushes", "Near_Bushes", -6.3f, 5f, 0.3f, 0f);
+        // bande de feuillage collée en haut de l'écran, mais derrière le terrain (ordre 2 < Terrain 5) :
+        // elle ne passe jamais par-dessus les murs et plafonds en terre
+        L("9_ForegroundCanopy", "Foreground_Canopy", 6.7f, 5f, 0.1f, 1f);
+        var canopy = bg.Find("9_ForegroundCanopy");
+        if (canopy != null) canopy.GetComponent<SpriteRenderer>().sortingOrder = 2;
 
         var ff = root.Find("Fireflies");
         if (ff != null)
@@ -290,9 +304,15 @@ public static class JungleLevelBuilder
     {
         var cam = Camera.main;
         cam.orthographicSize = 6.75f;
+        // fond uni couleur du haut du ciel (au lieu du skybox gris) si jamais une couche ne couvre pas tout
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color32(0x0D, 0x2B, 0x33, 0xFF);
         var ppc = cam.GetComponent<PixelPerfectCamera>();
         if (ppc == null) ppc = cam.gameObject.AddComponent<PixelPerfectCamera>();
         ppc.assetsPPU = 16; ppc.refResolutionX = 384; ppc.refResolutionY = 216;
+        // rendu en basse résolution puis agrandi : pas de lignes entre les tuiles ni de scintillement
+        // quand la caméra s'arrête entre deux pixels
+        ppc.gridSnapping = PixelPerfectCamera.GridSnapping.UpscaleRenderTexture;
         var cc = cam.GetComponent<CameraController2D>();
         if (cc == null) cc = cam.gameObject.AddComponent<CameraController2D>();
         cc.offset = new Vector2(0f, 2f);

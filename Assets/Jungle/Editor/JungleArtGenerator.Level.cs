@@ -10,7 +10,6 @@ public static partial class JungleArtGenerator
     static readonly Color32 ThDark = C("4A1A26"), ThMid = C("7A2E3A"), ThLight = C("C25A5A"), ThTip = C("F0C8A0"), VineD = C("23381A"), VineM = C("3D5E26");
     static readonly Color32 WoodD = C("3E2614"), WoodM = C("6E4526"), WoodL = C("9A6537"), WoodH = C("C08A4E"), Rope = C("C9B27A"), RopeD = C("8F7A4A");
     static readonly Color32 CapD = C("8E2A24"), CapM = C("C8443A"), CapL = C("EE7656"), Spot = C("F5EBD8"), StemD = C("B8A57C"), StemM = C("E6DBB6");
-    static readonly Color32 GemD = C("1E7A5A"), GemM = C("3FC28A"), GemL = C("9BF2C2"), GemH = C("F2FFF6");
     static readonly Color32 FlameD = C("D0483B"), FlameM = C("F28A3A"), FlameL = C("FFE07A");
     static readonly int[,] Bayer4 = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
 
@@ -27,7 +26,8 @@ public static partial class JungleArtGenerator
     {
         for (int y = 0; y < c.H; y++)
         {
-            int sway = Mathf.RoundToInt(Mathf.Sin(y * 0.025f + ph) * swayAmp);
+            // un cycle entier sur la hauteur : le tronc se raccorde en haut et en bas (texture qui boucle en Y)
+            int sway = Mathf.RoundToInt(Mathf.Sin(y * Mathf.PI * 2f / c.H + ph) * swayAmp);
             int ww = w + (y < flare ? (flare - y) / 2 : 0);
             int x0 = cx + sway - ww / 2;
             for (int dx = 0; dx < ww; dx++)
@@ -54,45 +54,39 @@ public static partial class JungleArtGenerator
             }
             Save(c, "Background/Sky", new Vector2(0.5f, 0f), true);
         }
+        // Les deux forêts sont des colonnes de troncs SANS sol ni canopée, qui se raccordent en haut et en bas :
+        // la couche boucle en Y (ParallaxLayer.loopHeight), donc aucune hauteur de caméra ne montre de bord.
         // forêt lointaine
         {
             var c = new Cv(256, 240, 2, true);
-            for (int k = 0; k < 18; k++) BGTrunk(c, c.RI(0, 256), c.RI(3, 8), 12, 1.5f, c.R() * 6f, C("4E9888"), C("6DB5A2"), C("438A7C"), 0.03f);
-            for (int x = 0; x < c.W; x++)
-            {
-                int h = 22 + (int)(WaveX(c, x, 6, 3, 0) + WaveX(c, x, 3, 7, 1.3f) + WaveX(c, x, 1.5f, 17, 2f));
-                for (int y = 0; y < h; y++) c.Set(x, y, y >= h - 1 ? C("A3E0C4") : C("84CDB0"), 12);
-            }
+            for (int k = 0; k < 18; k++) BGTrunk(c, c.RI(0, 256), c.RI(3, 8), 0, 1.5f, c.R() * 6f, C("4E9888"), C("6DB5A2"), C("438A7C"), 0.03f);
             Save(c, "Background/Far_Trees", new Vector2(0.5f, 0f), true);
         }
         // forêt milieu
         {
             var c = new Cv(256, 240, 3, true);
-            Color32 mBody = C("2B635D"), mLit = C("3F8379"), mDark = C("214E49"), can = C("1A4440"), canHi = C("2A5E55"), vine = C("1C4A44"), leaf = C("2E6E55");
+            Color32 mBody = C("2B635D"), mLit = C("3F8379"), mDark = C("214E49"), vine = C("1C4A44"), leaf = C("2E6E55");
+            System.Action<int, int, Color32> setY = (x, y, col) => c.Set(x, ((y % c.H) + c.H) % c.H, col, 12); // boucle en Y
             for (int k = 0; k < 6; k++)
             {
                 int cx = k * 256 / 6 + c.RI(-12, 12); int w = c.RI(9, 15);
-                BGTrunk(c, cx, w, 26, 3f, k * 1.7f, mBody, mLit, mDark, 0.06f);
+                BGTrunk(c, cx, w, 0, 3f, k * 1.7f, mBody, mLit, mDark, 0.06f);
                 for (int b = 0; b < 3; b++)
                 {
-                    int by = c.RI((int)(c.H * 0.35f), (int)(c.H * 0.8f)); int dir = b % 2 == 0 ? -1 : 1; int len = c.RI(14, 30);
-                    for (int i = 0; i < len; i++) for (int t = 0; t < 3; t++) c.Set(cx + dir * (w / 2 + i), by + i / 2 + t, t == 2 ? mLit : mBody, 12);
+                    int by = c.RI(0, c.H); int dir = b % 2 == 0 ? -1 : 1; int len = c.RI(14, 30);
+                    for (int i = 0; i < len; i++) for (int t = 0; t < 3; t++) setY(cx + dir * (w / 2 + i), by + i / 2 + t, t == 2 ? mLit : mBody);
                 }
             }
-            for (int x = 0; x < c.W; x += 7) Blob(c, x + c.RI(-3, 3), c.RI(c.H - 14, c.H + 6), c.RI(10, 19), can, 12);
-            for (int i = 0; i < c.px.Length; i++) if (c.px[i].Equals(can) && c.R() < 0.12f) c.px[i] = canHi;
+            // lianes qui pendent des branches hautes (hors image), réparties sur toute la hauteur
             for (int v = 0; v < 40; v++)
             {
-                int x = c.RI(0, 256); int y = c.H - 1; while (y > 0 && c.Op(x, y)) y--; int len = c.RI(15, 90);
+                int x = c.RI(0, 256); int y = c.RI(0, c.H); int len = c.RI(15, 90);
                 for (int i = 0; i < len; i++)
                 {
-                    int xx = x + Mathf.RoundToInt(Mathf.Sin(i * 0.12f + v) * 1.2f); c.Set(xx, y - i, vine, 12);
-                    if (i % 5 == 2) { c.Set(xx - 1, y - i, leaf, 12); c.Set(xx + 1, y - i - 1, leaf, 12); }
+                    int xx = x + Mathf.RoundToInt(Mathf.Sin(i * 0.12f + v) * 1.2f); setY(xx, y - i, vine);
+                    if (i % 5 == 2) { setY(xx - 1, y - i, leaf); setY(xx + 1, y - i - 1, leaf); }
                 }
             }
-            Color32 bushM = C("1F5048");
-            for (int x = 0; x < c.W; x += 9) Blob(c, x + c.RI(-3, 3), c.RI(0, 6), c.RI(9, 17), bushM, 12);
-            for (int i = 0; i < c.px.Length; i++) if (c.px[i].Equals(bushM) && c.R() < 0.15f) c.px[i] = C("2B6658");
             Save(c, "Background/Mid_Trees", new Vector2(0.5f, 0f), true);
         }
         // buissons proches
@@ -449,22 +443,7 @@ public static partial class JungleArtGenerator
         for (int y = 41; y <= 46; y++) { int half = (46 - y) * 3 + 2; for (int x = 24 - half; x <= 23 + half; x++) if (x >= 6 && x <= 41) c.Set(x, y, y == 46 || x == 24 - half ? SHi : SMid2, KStone); }
         Moss(c, KStone, 0.05f);
         for (int v = 0; v < 5; v++) Vine(c, 8 + v * 8, 33, 4 + (int)(Hash(v, 0, 3) * 10), v * 5);
-        // grand cristal qui flotte sous le linteau
-        for (int y = 0; y < 48; y++)
-            for (int x = 0; x < 48; x++)
-            {
-                float dx = x - 23.5f, dy = y - 21f; float m = Mathf.Abs(dx) * 1.3f + Mathf.Abs(dy);
-                if (m > 8f || c.Op(x, y)) continue;
-                c.Set(x, y, dy > 0 && dx < 0 ? GemL : dy > 0 ? GemM : dx < 0 ? GemM : GemD, 15);
-            }
-        c.Set(21, 24, GemH, 15); c.Set(22, 25, GemH, 15); c.Set(21, 25, GemH, 15);
-        Outline(c, kk => kk == KLeaf || kk == KVine || kk == KMoss ? LDeep : kk == 15 ? C("0E3B2B") : C("1A1412"));
-        var glow = GemL; glow.a = 60;
-        for (int y = 0; y < 48; y++) for (int x = 0; x < 48; x++)
-            {
-                float m = Mathf.Abs(x - 23.5f) * 1.3f + Mathf.Abs(y - 21f);
-                if (!c.Op(x, y) && m >= 10f && m <= 12f) c.Set(x, y, glow, 17);
-            }
+        Outline(c, kk => kk == KLeaf || kk == KVine || kk == KMoss ? LDeep : C("1A1412"));
         return Save(c, "Props/Shrine", new Vector2(0.5f, 0f));
     }
 
