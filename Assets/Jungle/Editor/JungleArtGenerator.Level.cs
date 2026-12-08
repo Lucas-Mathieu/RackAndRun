@@ -26,7 +26,8 @@ public static partial class JungleArtGenerator
     {
         for (int y = 0; y < c.H; y++)
         {
-            int sway = Mathf.RoundToInt(Mathf.Sin(y * 0.025f + ph) * swayAmp);
+            // un cycle entier sur la hauteur : le tronc se raccorde en haut et en bas (texture qui boucle en Y)
+            int sway = Mathf.RoundToInt(Mathf.Sin(y * Mathf.PI * 2f / c.H + ph) * swayAmp);
             int ww = w + (y < flare ? (flare - y) / 2 : 0);
             int x0 = cx + sway - ww / 2;
             for (int dx = 0; dx < ww; dx++)
@@ -53,45 +54,39 @@ public static partial class JungleArtGenerator
             }
             Save(c, "Background/Sky", new Vector2(0.5f, 0f), true);
         }
+        // Les deux forêts sont des colonnes de troncs SANS sol ni canopée, qui se raccordent en haut et en bas :
+        // la couche boucle en Y (ParallaxLayer.loopHeight), donc aucune hauteur de caméra ne montre de bord.
         // forêt lointaine
         {
             var c = new Cv(256, 240, 2, true);
-            for (int k = 0; k < 18; k++) BGTrunk(c, c.RI(0, 256), c.RI(3, 8), 12, 1.5f, c.R() * 6f, C("4E9888"), C("6DB5A2"), C("438A7C"), 0.03f);
-            for (int x = 0; x < c.W; x++)
-            {
-                int h = 22 + (int)(WaveX(c, x, 6, 3, 0) + WaveX(c, x, 3, 7, 1.3f) + WaveX(c, x, 1.5f, 17, 2f));
-                for (int y = 0; y < h; y++) c.Set(x, y, y >= h - 1 ? C("A3E0C4") : C("84CDB0"), 12);
-            }
+            for (int k = 0; k < 18; k++) BGTrunk(c, c.RI(0, 256), c.RI(3, 8), 0, 1.5f, c.R() * 6f, C("4E9888"), C("6DB5A2"), C("438A7C"), 0.03f);
             Save(c, "Background/Far_Trees", new Vector2(0.5f, 0f), true);
         }
         // forêt milieu
         {
             var c = new Cv(256, 240, 3, true);
-            Color32 mBody = C("2B635D"), mLit = C("3F8379"), mDark = C("214E49"), can = C("1A4440"), canHi = C("2A5E55"), vine = C("1C4A44"), leaf = C("2E6E55");
+            Color32 mBody = C("2B635D"), mLit = C("3F8379"), mDark = C("214E49"), vine = C("1C4A44"), leaf = C("2E6E55");
+            System.Action<int, int, Color32> setY = (x, y, col) => c.Set(x, ((y % c.H) + c.H) % c.H, col, 12); // boucle en Y
             for (int k = 0; k < 6; k++)
             {
                 int cx = k * 256 / 6 + c.RI(-12, 12); int w = c.RI(9, 15);
-                BGTrunk(c, cx, w, 26, 3f, k * 1.7f, mBody, mLit, mDark, 0.06f);
+                BGTrunk(c, cx, w, 0, 3f, k * 1.7f, mBody, mLit, mDark, 0.06f);
                 for (int b = 0; b < 3; b++)
                 {
-                    int by = c.RI((int)(c.H * 0.35f), (int)(c.H * 0.8f)); int dir = b % 2 == 0 ? -1 : 1; int len = c.RI(14, 30);
-                    for (int i = 0; i < len; i++) for (int t = 0; t < 3; t++) c.Set(cx + dir * (w / 2 + i), by + i / 2 + t, t == 2 ? mLit : mBody, 12);
+                    int by = c.RI(0, c.H); int dir = b % 2 == 0 ? -1 : 1; int len = c.RI(14, 30);
+                    for (int i = 0; i < len; i++) for (int t = 0; t < 3; t++) setY(cx + dir * (w / 2 + i), by + i / 2 + t, t == 2 ? mLit : mBody);
                 }
             }
-            for (int x = 0; x < c.W; x += 7) Blob(c, x + c.RI(-3, 3), c.RI(c.H - 14, c.H + 6), c.RI(10, 19), can, 12);
-            for (int i = 0; i < c.px.Length; i++) if (c.px[i].Equals(can) && c.R() < 0.12f) c.px[i] = canHi;
+            // lianes qui pendent des branches hautes (hors image), réparties sur toute la hauteur
             for (int v = 0; v < 40; v++)
             {
-                int x = c.RI(0, 256); int y = c.H - 1; while (y > 0 && c.Op(x, y)) y--; int len = c.RI(15, 90);
+                int x = c.RI(0, 256); int y = c.RI(0, c.H); int len = c.RI(15, 90);
                 for (int i = 0; i < len; i++)
                 {
-                    int xx = x + Mathf.RoundToInt(Mathf.Sin(i * 0.12f + v) * 1.2f); c.Set(xx, y - i, vine, 12);
-                    if (i % 5 == 2) { c.Set(xx - 1, y - i, leaf, 12); c.Set(xx + 1, y - i - 1, leaf, 12); }
+                    int xx = x + Mathf.RoundToInt(Mathf.Sin(i * 0.12f + v) * 1.2f); setY(xx, y - i, vine);
+                    if (i % 5 == 2) { setY(xx - 1, y - i, leaf); setY(xx + 1, y - i - 1, leaf); }
                 }
             }
-            Color32 bushM = C("1F5048");
-            for (int x = 0; x < c.W; x += 9) Blob(c, x + c.RI(-3, 3), c.RI(0, 6), c.RI(9, 17), bushM, 12);
-            for (int i = 0; i < c.px.Length; i++) if (c.px[i].Equals(bushM) && c.R() < 0.15f) c.px[i] = C("2B6658");
             Save(c, "Background/Mid_Trees", new Vector2(0.5f, 0f), true);
         }
         // buissons proches
