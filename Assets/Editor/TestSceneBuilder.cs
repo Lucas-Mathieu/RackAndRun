@@ -1,5 +1,9 @@
 using System.IO;
+using RackAndRun.CameraSystem;
+using RackAndRun.Combat;
+using RackAndRun.Enemies;
 using RackAndRun.Player;
+using RackAndRun.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -10,35 +14,57 @@ using UnityEngine.SceneManagement;
 namespace RackAndRun.EditorTools
 {
     /// <summary>
-    /// Génère une scène de test minimale pour le contrôleur du joueur :
-    /// un sol solide, une plateforme one-way et le joueur.
+    /// Génère une scène de test pour le contrôleur du joueur et le tir placeholder :
+    /// un grand sol fermé par deux murs, des plateformes one-way, un passage bas (accroupi),
+    /// un bloc, des ennemis placeholder et le joueur avec une caméra qui le suit.
     /// Menu : Tools > Créer scène de test.
     ///
-    /// La scène est créée dans un nouveau fichier ; les scènes existantes ne sont pas modifiées.
+    /// La scène est créée dans son propre fichier ; les autres scènes ne sont pas modifiées.
     /// </summary>
     public static class TestSceneBuilder
     {
         private const string ScenePath = "Assets/Scenes/TestController.unity";
         private const string SquareSpritePath = "Assets/Art/Placeholders/Square.png";
         private const string NoFrictionMaterialPath = "Assets/Settings/Physics/PlayerNoFriction.physicsMaterial2D";
+        private const string BulletPrefabPath = "Assets/Prefabs/Placeholders/PlaceholderBullet.prefab";
+        private const string EnemyPrefabPath = "Assets/Prefabs/Placeholders/PlaceholderEnemy.prefab";
         private const string InputActionsPath = "Assets/Settings/InputSystem_Actions.inputactions";
         private const string GroundLayerName = "Ground";
+        private const string EnemyLayerName = "Enemy";
+
+        // Hauteur du dessus du sol principal : sert de référence pour placer le reste.
+        private const float GroundTop = -3.5f;
 
         // Couleurs des placeholders.
         private static readonly Color PlayerColor = new Color(0.25f, 0.55f, 1f);
         private static readonly Color PlatformColor = new Color(1f, 0.6f, 0.15f);
         private static readonly Color GroundColor = new Color(0.25f, 0.45f, 0.2f);
+        private static readonly Color SolidBlockColor = new Color(0.35f, 0.35f, 0.4f);
+        private static readonly Color EnemyColor = new Color(0.85f, 0.2f, 0.2f);
+        private static readonly Color BulletColor = new Color(1f, 0.9f, 0.3f);
 
         [MenuItem("Tools/Créer scène de test")]
-        public static void CreateTestScene()
+        public static void CreateTestSceneFromMenu()
         {
+            Build(confirmWithUser: true);
+        }
+
+        /// <summary>Construit la scène. Sans confirmation, écrase la scène existante sans poser de question.</summary>
+        public static void Build(bool confirmWithUser)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                EditorUtility.DisplayDialog("Créer scène de test", "Quitte le Play mode avant de générer la scène.", "OK");
+                return;
+            }
+
             // 1. Proposer de sauvegarder la scène en cours avant d'en ouvrir une autre.
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            if (confirmWithUser && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             {
                 return;
             }
 
-            if (File.Exists(ScenePath) && !EditorUtility.DisplayDialog(
+            if (confirmWithUser && File.Exists(ScenePath) && !EditorUtility.DisplayDialog(
                     "Créer scène de test",
                     $"La scène {ScenePath} existe déjà. La remplacer ?",
                     "Remplacer", "Annuler"))
@@ -46,32 +72,37 @@ namespace RackAndRun.EditorTools
                 return;
             }
 
-            // 2. Layer et assets nécessaires.
+            // 2. Layers et assets nécessaires.
             int groundLayer = EnsureLayer(GroundLayerName);
-            if (groundLayer < 0)
+            int enemyLayer = EnsureLayer(EnemyLayerName);
+            if (groundLayer < 0 || enemyLayer < 0)
             {
                 EditorUtility.DisplayDialog("Créer scène de test",
-                    "Aucun layer libre pour créer \"Ground\". Libère un User Layer dans Project Settings > Tags and Layers.",
+                    "Pas assez de layers libres pour créer \"Ground\" et \"Enemy\". " +
+                    "Libère un User Layer dans Project Settings > Tags and Layers.",
                     "OK");
                 return;
             }
 
             Sprite square = GetOrCreateSquareSprite();
             PhysicsMaterial2D noFriction = GetOrCreateNoFrictionMaterial();
+            PlaceholderProjectile bulletPrefab = CreateBulletPrefab(square, groundLayer, enemyLayer);
+            GameObject enemyPrefab = CreateEnemyPrefab(square, enemyLayer);
 
             // 3. Nouvelle scène vide.
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            CreateCamera();
+            Camera camera = CreateCamera();
             CreateGlobalLight();
+            BuildLevel(square, groundLayer);
 
-            // Sol principal : solide, non traversable avec S.
-            CreateBlock("Ground", square, GroundColor, new Vector2(0f, -4f), new Vector2(30f, 1f), groundLayer, oneWay: false);
+            GameObject player = CreatePlayer(square, noFriction, groundLayer, bulletPrefab, camera);
+            SetupCameraFollow(camera, player.transform);
+            PlaceEnemies(enemyPrefab);
 
-            // Plateforme one-way : traversable par le dessous, on en descend avec S.
-            CreateBlock("OneWayPlatform", square, PlatformColor, new Vector2(1f, -1.2f), new Vector2(4f, 0.3f), groundLayer, oneWay: true);
+            // Viseur « + » rouge à la place du curseur de la souris.
+            new GameObject("Crosshair").AddComponent<CrosshairCursor>();
 
-            GameObject player = CreatePlayer(square, noFriction, groundLayer);
             Selection.activeGameObject = player;
 
             // 4. Sauvegarde.
@@ -81,21 +112,82 @@ namespace RackAndRun.EditorTools
         }
 
         // ------------------------------------------------------------------
+        // Niveau
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// Map de test d'environ 60 unités de large, de gauche à droite :
+        /// départ, plateformes one-way superposées, passage bas, bloc, zone dégagée.
+        /// </summary>
+        private static void BuildLevel(Sprite square, int groundLayer)
+        {
+            var level = new GameObject("Level").transform;
+
+            // Sol principal et murs aux extrémités pour ne pas tomber dans le vide.
+            CreateBlock(level, "Ground", square, GroundColor, new Vector2(10f, GroundTop - 0.5f), new Vector2(60f, 1f), groundLayer, oneWay: false);
+            CreateBlock(level, "WallLeft", square, SolidBlockColor, new Vector2(-20.5f, 2f), new Vector2(1f, 12f), groundLayer, oneWay: false);
+            CreateBlock(level, "WallRight", square, SolidBlockColor, new Vector2(40.5f, 2f), new Vector2(1f, 12f), groundLayer, oneWay: false);
+
+            // Plateformes one-way : traversables par le dessous, on en descend avec S.
+            CreateBlock(level, "OneWayPlatform", square, PlatformColor, new Vector2(1f, -1.2f), new Vector2(4f, 0.3f), groundLayer, oneWay: true);
+            CreateBlock(level, "OneWayPlatformHigh", square, PlatformColor, new Vector2(7f, 1.3f), new Vector2(4f, 0.3f), groundLayer, oneWay: true);
+
+            // Passage bas : 1,2 unité de hauteur libre, on ne passe qu'accroupi (Maj).
+            const float tunnelGap = 1.2f;
+            CreateBlock(level, "LowCeiling", square, SolidBlockColor, new Vector2(17f, GroundTop + tunnelGap + 0.75f), new Vector2(4f, 1.5f), groundLayer, oneWay: false);
+
+            // Bloc solide sur lequel sauter.
+            CreateBlock(level, "Block", square, SolidBlockColor, new Vector2(26f, GroundTop + 0.75f), new Vector2(3f, 1.5f), groundLayer, oneWay: false);
+        }
+
+        /// <summary>Ennemis répartis sur la map (sol, plateforme haute, zone dégagée).</summary>
+        private static void PlaceEnemies(GameObject enemyPrefab)
+        {
+            var parent = new GameObject("Enemies").transform;
+            const float enemyHalfHeight = 0.7f;
+
+            PlaceEnemy(enemyPrefab, parent, new Vector2(5f, GroundTop + enemyHalfHeight), 2.5f);
+            PlaceEnemy(enemyPrefab, parent, new Vector2(7f, 1.45f + enemyHalfHeight), 1.2f);
+            PlaceEnemy(enemyPrefab, parent, new Vector2(22f, GroundTop + enemyHalfHeight), 2f);
+            PlaceEnemy(enemyPrefab, parent, new Vector2(33f, GroundTop + enemyHalfHeight), 3f);
+            PlaceEnemy(enemyPrefab, parent, new Vector2(38f, GroundTop + enemyHalfHeight), 0f); // Cible fixe.
+        }
+
+        private static void PlaceEnemy(GameObject prefab, Transform parent, Vector2 position, float patrolDistance)
+        {
+            var enemy = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            enemy.transform.position = position;
+
+            var so = new SerializedObject(enemy.GetComponent<PlaceholderEnemy>());
+            so.FindProperty("_patrolDistance").floatValue = patrolDistance;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ------------------------------------------------------------------
         // Création des objets
         // ------------------------------------------------------------------
 
-        private static void CreateCamera()
+        private static Camera CreateCamera()
         {
             var go = new GameObject("Main Camera") { tag = "MainCamera" };
-            go.transform.position = new Vector3(0f, 0f, -10f);
+            go.transform.position = new Vector3(-4f, -1f, -10f);
 
             var camera = go.AddComponent<Camera>();
             camera.orthographic = true;
-            camera.orthographicSize = 5.5f;
+            camera.orthographicSize = 6f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.12f, 0.14f, 0.18f);
 
             go.AddComponent<AudioListener>();
+            return camera;
+        }
+
+        private static void SetupCameraFollow(Camera camera, Transform target)
+        {
+            var follow = camera.gameObject.AddComponent<PlaceholderCameraFollow>();
+            var so = new SerializedObject(follow);
+            so.FindProperty("_target").objectReferenceValue = target;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>Lumière globale 2D pour que les sprites (Sprite-Lit) soient visibles avec le renderer 2D URP.</summary>
@@ -107,10 +199,11 @@ namespace RackAndRun.EditorTools
             light.intensity = 1f;
         }
 
-        /// <summary>Crée un bloc statique (sol ou plateforme) avec un sprite carré mis à l'échelle.</summary>
-        private static void CreateBlock(string name, Sprite sprite, Color color, Vector2 position, Vector2 size, int layer, bool oneWay)
+        /// <summary>Crée un bloc statique (sol, mur ou plateforme) avec un sprite carré mis à l'échelle.</summary>
+        private static void CreateBlock(Transform parent, string name, Sprite sprite, Color color, Vector2 position, Vector2 size, int layer, bool oneWay)
         {
             var go = new GameObject(name) { layer = layer };
+            go.transform.SetParent(parent, false);
             go.transform.position = position;
             go.transform.localScale = new Vector3(size.x, size.y, 1f);
 
@@ -133,13 +226,14 @@ namespace RackAndRun.EditorTools
         }
 
         /// <summary>
-        /// Joueur : racine physique (Rigidbody2D + collider + PlayerController)
+        /// Joueur : racine physique (Rigidbody2D + collider + PlayerController + tir placeholder)
         /// et un enfant « Visual » qui porte le sprite et sera retourné selon la direction.
         /// </summary>
-        private static GameObject CreatePlayer(Sprite sprite, PhysicsMaterial2D material, int groundLayer)
+        private static GameObject CreatePlayer(Sprite sprite, PhysicsMaterial2D material, int groundLayer,
+            PlaceholderProjectile bulletPrefab, Camera camera)
         {
             var player = new GameObject("Player");
-            player.transform.position = new Vector3(-4f, -2.5f, 0f);
+            player.transform.position = new Vector3(-4f, GroundTop + 0.9f, 0f);
 
             var rb = player.AddComponent<Rigidbody2D>();
             rb.freezeRotation = true;
@@ -170,8 +264,6 @@ namespace RackAndRun.EditorTools
             noseRenderer.sortingOrder = 11;
 
             var controller = player.AddComponent<PlayerController>();
-
-            // Branche les champs sérialisés privés via SerializedObject.
             var so = new SerializedObject(controller);
             so.FindProperty("_groundLayer").intValue = 1 << groundLayer;
             so.FindProperty("_visual").objectReferenceValue = visual.transform;
@@ -180,7 +272,79 @@ namespace RackAndRun.EditorTools
             so.FindProperty("_crouchAction").objectReferenceValue = FindActionReference("Player", "Crouch");
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            var shooter = player.AddComponent<PlaceholderShooter>();
+            var shooterSo = new SerializedObject(shooter);
+            shooterSo.FindProperty("_attackAction").objectReferenceValue = FindActionReference("Player", "Attack");
+            shooterSo.FindProperty("_projectilePrefab").objectReferenceValue = bulletPrefab;
+            shooterSo.FindProperty("_camera").objectReferenceValue = camera;
+            shooterSo.FindProperty("_playerController").objectReferenceValue = controller;
+            shooterSo.ApplyModifiedPropertiesWithoutUndo();
+
             return player;
+        }
+
+        // ------------------------------------------------------------------
+        // Prefabs placeholder
+        // ------------------------------------------------------------------
+
+        /// <summary>Balle : petit rectangle jaune, touche le sol et les ennemis.</summary>
+        private static PlaceholderProjectile CreateBulletPrefab(Sprite sprite, int groundLayer, int enemyLayer)
+        {
+            var go = new GameObject("PlaceholderBullet");
+            go.transform.localScale = new Vector3(0.35f, 0.12f, 1f);
+
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.color = BulletColor;
+            renderer.sortingOrder = 20;
+
+            var projectile = go.AddComponent<PlaceholderProjectile>();
+            var so = new SerializedObject(projectile);
+            so.FindProperty("_hitLayers").intValue = (1 << groundLayer) | (1 << enemyLayer);
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            GameObject prefab = SaveAsPrefab(go, BulletPrefabPath);
+            return prefab.GetComponent<PlaceholderProjectile>();
+        }
+
+        /// <summary>Ennemi : rectangle rouge cinématique, collider trigger, 3 PV, réapparaît après sa mort.</summary>
+        private static GameObject CreateEnemyPrefab(Sprite sprite, int enemyLayer)
+        {
+            var go = new GameObject("PlaceholderEnemy") { layer = enemyLayer };
+            go.transform.localScale = new Vector3(0.8f, 1.4f, 1f);
+
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.color = EnemyColor;
+            renderer.sortingOrder = 5;
+
+            var rb = go.AddComponent<Rigidbody2D>();
+            rb.bodyType = RigidbodyType2D.Kinematic;
+
+            var collider = go.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one;
+            collider.isTrigger = true; // Ne bloque pas le joueur : c'est une simple cible.
+
+            go.AddComponent<Health>();
+
+            var enemy = go.AddComponent<PlaceholderEnemy>();
+            var so = new SerializedObject(enemy);
+            so.FindProperty("_renderer").objectReferenceValue = renderer;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            return SaveAsPrefab(go, EnemyPrefabPath);
+        }
+
+        /// <summary>Enregistre (ou remplace) un prefab puis détruit l'objet temporaire.</summary>
+        private static GameObject SaveAsPrefab(GameObject go, string path)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+
+            // On recharge l'asset depuis le disque : quand un prefab existant est remplacé,
+            // l'objet renvoyé par SaveAsPrefabAsset peut ne plus être une référence valide.
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path);
         }
 
         // ------------------------------------------------------------------
@@ -280,7 +444,7 @@ namespace RackAndRun.EditorTools
                 }
             }
 
-            Debug.LogWarning($"Action {mapName}/{actionName} introuvable : le PlayerController utilisera les actions du projet.");
+            Debug.LogWarning($"Action {mapName}/{actionName} introuvable : le script utilisera les actions du projet.");
             return null;
         }
     }
