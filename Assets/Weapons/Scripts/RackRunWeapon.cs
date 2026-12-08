@@ -61,7 +61,11 @@ namespace RackRun.Weapons
         [Header("Chargeur de rechange et cartouches libres")]
         [SerializeField] private LooseItemSettings _looseItems = LooseItemSettings.Default;
 
+        [Header("Insertion chargeur sur culasse fermée")]
+        [SerializeField] private ClosedBoltInsertSettings _closedBoltEffort = ClosedBoltInsertSettings.Default;
+
         protected LooseItemSettings LooseItems => _looseItems;
+        protected ClosedBoltInsertSettings ClosedBoltInsert => _closedBoltEffort;
 
         public MalfunctionSettings MalfunctionConfig
         {
