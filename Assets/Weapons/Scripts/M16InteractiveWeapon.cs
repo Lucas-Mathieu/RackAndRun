@@ -95,6 +95,8 @@ namespace RackRun.Weapons
         bool _startedPullFromSeated;
         float _magDropNow;         // Current visual drop distance (0 = seated, 0.007 = unseated on closed bolt, 0.019 = recoil-shaken, 0.135 = out)
         float _magDragStartDrop;
+        ClosedBoltPushTracker _closedBoltPush;
+        bool _hitClosedBoltWall;
         const float MagPullUnlatchMeters = 0.012f; // glisser de 12 mm vers le bas décroche le chargeur engagé sans bouton d'éjection
 
         // Chargeur hors de l'arme : l'ancien tombe hors champ, un plein arrive par le coin bas gauche de la vue
@@ -729,6 +731,8 @@ namespace RackRun.Weapons
             base.BeginMagDrag();
             _pullingSeatedMag = false;
             _startedPullFromSeated = false;
+            _hitClosedBoltWall = false;
+            _closedBoltPush.Reset();
             if (MagOut && !_looseMag.TryGrab()) return; // en chute : rien à saisir
             _draggingMag = true;
             _pullingSeatedMag = !MagOut && !_magUnseated;
@@ -788,12 +792,19 @@ namespace RackRun.Weapons
                     _magRailUpZero = metersUp;
                     _magRailDeltaZero = localDeltaMeters;
                     _magDragStartDrop = MagDropMeters - rise;
+                    _closedBoltPush.Reset();
                     UpdateMagDrag(0f);
                 }
                 return;
             }
 
             float up = metersUp - _magRailUpZero;
+            // On ne mesure l'élan qu'une fois dans les derniers 35 mm avant / après la butée culasse fermée
+            if (_magDragStartDrop - up <= UnseatedClosedBoltDrop + 0.035f)
+                _closedBoltPush.Sample(up, Time.unscaledDeltaTime, ClosedBoltInsert);
+            else
+                _closedBoltPush.Reset();
+
             Vector3 sinceCapture = localDeltaMeters - _magRailDeltaZero;
             Vector3 sideways = sinceCapture - MagInsertAxisLocal.normalized * Vector3.Dot(sinceCapture, MagInsertAxisLocal.normalized);
             sideways.x = 0f;
@@ -816,19 +827,33 @@ namespace RackRun.Weapons
             if (!_draggingMag || _a == null) return;
             bool boltClosed = _a.Carrier.X < M16Action.StripAt - 0.006;
 
-            // Above the closed-bolt resistance point (7 mm), drag feels heavier (0.30x gain) so you must push firmly!
+            // Culasse fermée : verrouiller le chargeur demande un effort réel (pousser loin, pousser vite, ou les deux)
             float targetDrop = _magDragStartDrop - metersUp;
             if (boltClosed && targetDrop < UnseatedClosedBoltDrop)
             {
+                if (!_hitClosedBoltWall)
+                {
+                    _hitClosedBoltWall = true;
+                    PlayClipOrFallback(MalfunctionAudio.MagUnseatedThud, WeaponAudio.SoundId.MagClick, 0.35f);
+                }
                 float over = UnseatedClosedBoltDrop - targetDrop;
-                targetDrop = UnseatedClosedBoltDrop - over * 0.30f;
+                float effort = _closedBoltPush.EvaluateEffort(over, ClosedBoltInsert);
+                if (effort >= 1f)
+                {
+                    SeatMagazineHome(withTapSound: true);
+                    _draggingMag = false;
+                    return;
+                }
+                _magDropNow = Mathf.Lerp(UnseatedClosedBoltDrop, 0.0025f, Mathf.Clamp01(effort));
+                return;
             }
+            if (targetDrop > UnseatedClosedBoltDrop + 0.015f) _hitClosedBoltWall = false;
             _magDropNow = Mathf.Clamp(targetDrop, 0f, MagDropMeters);
 
             // Live snap-in once pushed all the way past the catch!
             if (_magDropNow <= 0.0012f)
             {
-                SeatMagazineHome(withTapSound: boltClosed);
+                SeatMagazineHome(withTapSound: false);
                 _draggingMag = false;
             }
         }
@@ -954,6 +979,8 @@ namespace RackRun.Weapons
             base.BeginLooseRoundDrag(zone);
             if (zone != _spareMagZone || _spareMag == null) return;
             _spareHandoff = false;
+            _hitClosedBoltWall = false;
+            _closedBoltPush.Reset();
             _spareMag.TryGrab();
         }
 
