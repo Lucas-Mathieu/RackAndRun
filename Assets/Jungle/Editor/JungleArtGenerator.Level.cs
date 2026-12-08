@@ -10,7 +10,6 @@ public static partial class JungleArtGenerator
     static readonly Color32 ThDark = C("4A1A26"), ThMid = C("7A2E3A"), ThLight = C("C25A5A"), ThTip = C("F0C8A0"), VineD = C("23381A"), VineM = C("3D5E26");
     static readonly Color32 WoodD = C("3E2614"), WoodM = C("6E4526"), WoodL = C("9A6537"), WoodH = C("C08A4E"), Rope = C("C9B27A"), RopeD = C("8F7A4A");
     static readonly Color32 CapD = C("8E2A24"), CapM = C("C8443A"), CapL = C("EE7656"), Spot = C("F5EBD8"), StemD = C("B8A57C"), StemM = C("E6DBB6");
-    static readonly Color32 GemD = C("1E7A5A"), GemM = C("3FC28A"), GemL = C("9BF2C2"), GemH = C("F2FFF6");
     static readonly Color32 FlameD = C("D0483B"), FlameM = C("F28A3A"), FlameL = C("FFE07A");
     static readonly int[,] Bayer4 = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
 
@@ -449,22 +448,7 @@ public static partial class JungleArtGenerator
         for (int y = 41; y <= 46; y++) { int half = (46 - y) * 3 + 2; for (int x = 24 - half; x <= 23 + half; x++) if (x >= 6 && x <= 41) c.Set(x, y, y == 46 || x == 24 - half ? SHi : SMid2, KStone); }
         Moss(c, KStone, 0.05f);
         for (int v = 0; v < 5; v++) Vine(c, 8 + v * 8, 33, 4 + (int)(Hash(v, 0, 3) * 10), v * 5);
-        // grand cristal qui flotte sous le linteau
-        for (int y = 0; y < 48; y++)
-            for (int x = 0; x < 48; x++)
-            {
-                float dx = x - 23.5f, dy = y - 21f; float m = Mathf.Abs(dx) * 1.3f + Mathf.Abs(dy);
-                if (m > 8f || c.Op(x, y)) continue;
-                c.Set(x, y, dy > 0 && dx < 0 ? GemL : dy > 0 ? GemM : dx < 0 ? GemM : GemD, 15);
-            }
-        c.Set(21, 24, GemH, 15); c.Set(22, 25, GemH, 15); c.Set(21, 25, GemH, 15);
-        Outline(c, kk => kk == KLeaf || kk == KVine || kk == KMoss ? LDeep : kk == 15 ? C("0E3B2B") : C("1A1412"));
-        var glow = GemL; glow.a = 60;
-        for (int y = 0; y < 48; y++) for (int x = 0; x < 48; x++)
-            {
-                float m = Mathf.Abs(x - 23.5f) * 1.3f + Mathf.Abs(y - 21f);
-                if (!c.Op(x, y) && m >= 10f && m <= 12f) c.Set(x, y, glow, 17);
-            }
+        Outline(c, kk => kk == KLeaf || kk == KVine || kk == KMoss ? LDeep : C("1A1412"));
         return Save(c, "Props/Shrine", new Vector2(0.5f, 0f));
     }
 
