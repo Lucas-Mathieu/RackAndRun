@@ -1,4 +1,7 @@
 using System.IO;
+using RackAndRun.Combat;
+using RackAndRun.UI;
+using RackAndRun.Weapon;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -45,6 +48,12 @@ namespace RackAndRun.EditorTools
                 }
             }
 
+            Build();
+        }
+
+        /// <summary>Génère le prefab sans demander de confirmation.</summary>
+        public static void Build()
+        {
             EnsureFolder(MaterialFolder);
             _cubeMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
 
@@ -52,6 +61,7 @@ namespace RackAndRun.EditorTools
             try
             {
                 BuildBody(root.transform);
+                AddPlayerComponents(root);
                 GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 AssetDatabase.SaveAssets();
                 Selection.activeObject = prefab;
@@ -62,6 +72,23 @@ namespace RackAndRun.EditorTools
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        // Ce que les ennemis attendent de leur cible : tag Player, collision, vie, état de l'arme.
+        private static void AddPlayerComponents(GameObject root)
+        {
+            root.tag = "Player";
+
+            BoxCollider2D box = root.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(0.5f, 1.8f);
+            box.offset = new Vector2(0f, 0.9f);
+
+            var health = new SerializedObject(root.AddComponent<Health>());
+            health.FindProperty("_maxHealth").floatValue = 10f;
+            health.ApplyModifiedPropertiesWithoutUndo();
+
+            root.AddComponent<WeaponStatus>();
+            root.AddComponent<PlayerHealthUI>();
         }
 
         private static void BuildBody(Transform root)
