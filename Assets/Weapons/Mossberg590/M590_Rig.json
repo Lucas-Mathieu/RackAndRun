@@ -1,0 +1,2609 @@
+{
+ "source": {
+  "file": "Mossberg590.blend",
+  "sha256": "5e4efb6aefe935be2b920516e3d7b6a321ff245e2e89216fba50021df9cacf66"
+ },
+ "frames": "pivot_blender_mm: model world (X forward, Y gun-left, Z up). pivot_unity_m: the FBX in Unity, root at identity (X gun-right, Y up, Z forward). Every object's rest rotation is identity except the axis-scale springs.",
+ "angle_rule": "Spec angles are Blender angles, + about the Blender axis. Unity: transform.localRotation = Quaternion.AngleAxis(spec_deg - scene_angle_deg, axis_unity). Rest pose = the scene pose.",
+ "budget": {
+  "shotgun_lod0": 150000
+ },
+ "triangles": {
+  "shotgun_lod0": 85434
+ },
+ "lod": {
+  "lod0_renderers": [
+   "TriggerStop",
+   "TriggerSpring",
+   "TriggerPin",
+   "TriggerHousingPin",
+   "TriggerHousing",
+   "Trigger",
+   "StockBoltLockWasher",
+   "StockBoltFlatWasher",
+   "StockBolt",
+   "Stock",
+   "Shell_0_Hull",
+   "Shell_0_Head",
+   "SearSpring",
+   "SearPin",
+   "Sear",
+   "SafetyScrew",
+   "SafetyDetentSpring",
+   "SafetyDetentPlate",
+   "SafetyDetentBall",
+   "SafetyButton",
+   "SafetyBlock",
+   "RecoilPadScrewTop",
+   "RecoilPadScrewBot",
+   "RecoilPadPlugTop",
+   "RecoilPadPlugBot",
+   "RecoilPad",
+   "Receiver",
+   "RearSwivelStud",
+   "MainspringRetPin",
+   "MainspringPlunger",
+   "MainspringGuide",
+   "Mainspring",
+   "MagazineTube",
+   "MagazineSpringRetainer",
+   "MagazineSpring",
+   "MagazineFollower",
+   "MagazineCap",
+   "HousingRetainingSpring",
+   "HousingRetainingBall",
+   "HammerPin",
+   "Hammer",
+   "GhostRingScrewRear",
+   "GhostRingScrewFront",
+   "GhostRingBase",
+   "GhostRingAperture",
+   "FrontSwivelStud",
+   "FrontSightBlade",
+   "Forend",
+   "FiringPinSpring",
+   "FiringPinRetPin",
+   "FiringPinCollar",
+   "FiringPin",
+   "ExtractorSpringRH",
+   "ExtractorSpringLH",
+   "ExtractorRH",
+   "ExtractorPinRH",
+   "ExtractorPinLH",
+   "ExtractorLH",
+   "Elevator",
+   "EjectorScrew",
+   "Ejector",
+   "Disconnector",
+   "Connector",
+   "CartridgeStop",
+   "CartridgeInterrupter",
+   "BoltSlide",
+   "BoltLockPin",
+   "BoltLock",
+   "Bolt",
+   "Barrel",
+   "AntiRattleSpring",
+   "ActionSlideNut",
+   "ActionSlide",
+   "ActionLockPin",
+   "ActionLockLever",
+   "ActionLockHammerSpring",
+   "ActionLockDiscSpring"
+  ],
+  "lod1_renderers": [],
+  "note": "Root LODGroup with these lists. *_L1 renderers are children of the moving parts, so they follow them."
+ },
+ "internals_hidden_when_closed": [],
+ "control": {
+  "physics": {},
+  "follows_carrier": "",
+  "animated": [],
+  "open_calls": {},
+  "handover": ""
+ },
+ "grab_point_blender_mm": [
+  -86.2,
+  -0.02,
+  -40.94
+ ],
+ "grab_point_unity_m": [
+  2.2e-05,
+  -0.040937,
+  -0.086203
+ ],
+ "clips": {
+  "fps": 24,
+  "timing_note": "",
+  "list": [],
+  "poses": {}
+ },
+ "couplings": {
+  "note": "",
+  "shrink_mm": 0.05,
+  "rows": []
+ },
+ "disassembly": {
+  "captive": {},
+  "note": "",
+  "steps": [
+   {
+    "step": 1,
+    "unit": "SafetyButton",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "SafetyButton": "safe"
+    },
+    "action": "push the safety back to SAFE"
+   },
+   {
+    "step": 2,
+    "unit": "ActionSlide",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "ActionSlide": "half"
+    },
+    "action": "press the action lock lever and draw the fore-end back halfway: the bolt unlocks and comes back out of the barrel"
+   },
+   {
+    "step": 3,
+    "unit": "MagazineCap",
+    "parts": [
+     "MagazineCap",
+     "FrontSwivelStud"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "unscrewed off the front of the magazine tube",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 4,
+    "unit": "Barrel",
+    "parts": [
+     "Barrel",
+     "FrontSightBlade"
+    ],
+    "motion": "straight",
+    "gate": [
+     "MagazineCap"
+    ],
+    "note": "drawn forward out of the receiver and off the magazine tube",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 5,
+    "unit": "MagazineSpringRetainer",
+    "parts": [
+     "MagazineSpringRetainer"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Barrel"
+    ],
+    "note": "pried out of the front of the tube",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 6,
+    "unit": "MagazineSpring",
+    "parts": [
+     "MagazineSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "MagazineSpringRetainer"
+    ],
+    "note": "eased out of the front of the tube",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 7,
+    "unit": "MagazineFollower",
+    "parts": [
+     "MagazineFollower"
+    ],
+    "motion": "straight",
+    "gate": [
+     "MagazineSpring"
+    ],
+    "note": "out of the front of the tube",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 8,
+    "unit": "ActionSlide",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "ActionSlide": "shut"
+    },
+    "action": "push the fore-end forward: the bolt goes home"
+   },
+   {
+    "step": 9,
+    "unit": "TriggerHousingPin",
+    "parts": [
+     "TriggerHousingPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Barrel"
+    ],
+    "note": "pushed out from left to right",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 10,
+    "unit": "TriggerHousing",
+    "parts": [
+     "TriggerHousing",
+     "Hammer",
+     "HammerPin",
+     "Sear",
+     "SearPin",
+     "SearSpring",
+     "Trigger",
+     "TriggerPin",
+     "TriggerSpring",
+     "TriggerStop",
+     "Connector",
+     "Disconnector",
+     "ActionLockLever",
+     "ActionLockPin",
+     "ActionLockHammerSpring",
+     "ActionLockDiscSpring",
+     "Mainspring",
+     "MainspringGuide",
+     "MainspringPlunger",
+     "MainspringRetPin",
+     "HousingRetainingSpring",
+     "HousingRetainingBall"
+    ],
+    "motion": "straight",
+    "gate": [
+     "TriggerHousingPin"
+    ],
+    "note": "dropped out of the bottom of the receiver, front first",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 11,
+    "unit": "CartridgeStop",
+    "parts": [
+     "CartridgeStop"
+    ],
+    "motion": "straight",
+    "gate": [
+     "TriggerHousing"
+    ],
+    "note": "falls in out of its recess in the left wall and down",
+    "vec_blender": [
+     0,
+     -0.6,
+     -0.8
+    ],
+    "vec_unity": [
+     0.6,
+     -0.8,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 12,
+    "unit": "CartridgeInterrupter",
+    "parts": [
+     "CartridgeInterrupter"
+    ],
+    "motion": "straight",
+    "gate": [
+     "TriggerHousing"
+    ],
+    "note": "its stud drawn in out of the right wall, then down",
+    "vec_blender": [
+     0,
+     0.6,
+     -0.8
+    ],
+    "vec_unity": [
+     -0.6,
+     -0.8,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 13,
+    "unit": "ActionSlide",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "ActionSlide": "cuts"
+    },
+    "action": "draw the fore-end back until the bolt slide's sides line up with the clearance cuts in the receiver"
+   },
+   {
+    "step": 14,
+    "unit": "BoltSlide",
+    "parts": [
+     "BoltSlide"
+    ],
+    "motion": "straight",
+    "gate": [
+     "TriggerHousing"
+    ],
+    "note": "lifted off the bolt at the front and out of the bottom",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 15,
+    "unit": "Bolt",
+    "parts": [
+     "Bolt",
+     "BoltLock",
+     "BoltLockPin",
+     "FiringPin",
+     "FiringPinCollar",
+     "FiringPinSpring",
+     "FiringPinRetPin",
+     "ExtractorRH",
+     "ExtractorLH",
+     "ExtractorPinRH",
+     "ExtractorPinLH",
+     "ExtractorSpringRH",
+     "ExtractorSpringLH"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BoltSlide",
+     "Barrel"
+    ],
+    "note": "slid forward out of the barrel opening of the receiver",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 16,
+    "unit": "ActionSlide",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "ActionSlide": "shut"
+    },
+    "action": "push the fore-end home: its action bars forward of the elevator's arms"
+   },
+   {
+    "step": 17,
+    "unit": "Elevator",
+    "parts": [
+     "Elevator"
+    ],
+    "motion": "path",
+    "gate": [
+     "TriggerHousing",
+     "BoltSlide"
+    ],
+    "note": "its front swung down on the studs, its arms squeezed together off the studs' holes, and drawn out of the bottom",
+    "path": {
+     "centre_blender_mm": [
+      -155.3,
+      0.0,
+      -1.4
+     ],
+     "centre_unity_m": [
+      -0.0,
+      -0.0014,
+      -0.1553
+     ],
+     "seated_against": [],
+     "seat_mm": null,
+     "blender": [
+      {
+       "t_mm": [
+        0,
+        0,
+        0
+       ],
+       "r_deg": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "t_mm": [
+        0,
+        0,
+        0
+       ],
+       "r_deg": [
+        0,
+        12.0,
+        0
+       ]
+      },
+      {
+       "t_mm": [
+        0,
+        0,
+        -100.0
+       ],
+       "r_deg": [
+        0,
+        12.0,
+        0
+       ]
+      }
+     ],
+     "unity": [
+      {
+       "t_m": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        12.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0,
+        -0.1,
+        0.0
+       ],
+       "r_deg": [
+        12.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "action": "follow the path"
+   },
+   {
+    "step": 18,
+    "unit": "ActionSlide",
+    "parts": [
+     "ActionSlide",
+     "Forend",
+     "ActionSlideNut",
+     "AntiRattleSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Bolt",
+     "BoltSlide",
+     "Barrel",
+     "MagazineCap"
+    ],
+    "note": "slid forward off the magazine tube",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 19,
+    "unit": "ActionSlideNut",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "ActionSlide"
+    ],
+    "note": "unscrewed off the front of the slide tube",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "ActionSlide",
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 20,
+    "unit": "Forend",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "ActionSlideNut"
+    ],
+    "note": "slid forward off the slide tube",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "ActionSlide",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 21,
+    "unit": "AntiRattleSpring",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "Forend"
+    ],
+    "note": "slid off the tube",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "ActionSlide",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 22,
+    "unit": "RecoilPadPlugTop",
+    "parts": [
+     "RecoilPadPlugTop"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "picked out of the pad's face",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 23,
+    "unit": "RecoilPadPlugBot",
+    "parts": [
+     "RecoilPadPlugBot"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "picked out of the pad's face",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 24,
+    "unit": "RecoilPadScrewTop",
+    "parts": [
+     "RecoilPadScrewTop"
+    ],
+    "motion": "straight",
+    "gate": [
+     "RecoilPadPlugTop"
+    ],
+    "note": "unscrewed",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 25,
+    "unit": "RecoilPadScrewBot",
+    "parts": [
+     "RecoilPadScrewBot"
+    ],
+    "motion": "straight",
+    "gate": [
+     "RecoilPadPlugBot"
+    ],
+    "note": "unscrewed",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 26,
+    "unit": "RecoilPad",
+    "parts": [
+     "RecoilPad"
+    ],
+    "motion": "straight",
+    "gate": [
+     "RecoilPadScrewTop",
+     "RecoilPadScrewBot"
+    ],
+    "note": "pulled off the butt",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 27,
+    "unit": "StockBolt",
+    "parts": [
+     "StockBolt",
+     "StockBoltLockWasher",
+     "StockBoltFlatWasher"
+    ],
+    "motion": "straight",
+    "gate": [
+     "RecoilPad"
+    ],
+    "note": "unscrewed back through the stock with a long screwdriver",
+    "vec_blender": [
+     -0.9578,
+     0.0,
+     -0.2873
+    ],
+    "vec_unity": [
+     0.0,
+     -0.2873,
+     -0.9578
+    ],
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 28,
+    "unit": "StockBoltFlatWasher",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "StockBolt"
+    ],
+    "note": "off the bolt's end",
+    "vec_blender": [
+     0.9578,
+     -0.0,
+     0.2873
+    ],
+    "vec_unity": [
+     0.0,
+     0.2873,
+     0.9578
+    ],
+    "on_the_bench_of": "StockBolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 29,
+    "unit": "StockBoltLockWasher",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "StockBoltFlatWasher"
+    ],
+    "note": "off the bolt's end",
+    "vec_blender": [
+     0.9578,
+     -0.0,
+     0.2873
+    ],
+    "vec_unity": [
+     0.0,
+     0.2873,
+     0.9578
+    ],
+    "on_the_bench_of": "StockBolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 30,
+    "unit": "Stock",
+    "parts": [
+     "Stock",
+     "RearSwivelStud"
+    ],
+    "motion": "straight",
+    "gate": [
+     "StockBolt"
+    ],
+    "note": "drawn straight back off the receiver's tang",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 31,
+    "unit": "RearSwivelStud",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "Stock"
+    ],
+    "note": "unscrewed",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Stock",
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 32,
+    "unit": "BoltLockPin",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "Bolt"
+    ],
+    "note": "pushed out to the right",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 33,
+    "unit": "BoltLock",
+    "parts": [],
+    "motion": "lift",
+    "gate": [
+     "BoltLockPin"
+    ],
+    "note": "lifted out of the top of the bolt",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift off"
+   },
+   {
+    "step": 34,
+    "unit": "FiringPinRetPin",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "Bolt"
+    ],
+    "note": "drifted out upward",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 35,
+    "unit": "FiringPin",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "FiringPinRetPin",
+     "BoltLock"
+    ],
+    "note": "drawn out of the back of the bolt with its collar and spring",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 36,
+    "unit": "FiringPinSpring",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "FiringPin"
+    ],
+    "note": "off the front of the firing pin",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "FiringPin",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 37,
+    "unit": "FiringPinCollar",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "FiringPinSpring"
+    ],
+    "note": "off the front of the firing pin",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "FiringPin",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 38,
+    "unit": "ExtractorPinRH",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "Bolt"
+    ],
+    "note": "pushed out upward",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 39,
+    "unit": "ExtractorRH",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "ExtractorPinRH"
+    ],
+    "note": "lifted out of its recess",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 40,
+    "unit": "ExtractorSpringRH",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "ExtractorRH"
+    ],
+    "note": "out of its pocket behind the extractor",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 41,
+    "unit": "ExtractorPinLH",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "Bolt"
+    ],
+    "note": "pushed out upward",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 42,
+    "unit": "ExtractorLH",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "ExtractorPinLH"
+    ],
+    "note": "lifted out of its recess",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 43,
+    "unit": "ExtractorSpringLH",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "ExtractorLH"
+    ],
+    "note": "out of its pocket behind the extractor",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 44,
+    "unit": "Hammer",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "Hammer": "fired"
+    },
+    "action": "hold the hammer, pull the trigger and ease the hammer down"
+   },
+   {
+    "step": 45,
+    "unit": "MainspringRetPin",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "TriggerHousing"
+    ],
+    "note": "the spring pressed in, pushed out",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 46,
+    "unit": "Mainspring",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "MainspringRetPin"
+    ],
+    "note": "out of the back of the housing",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 47,
+    "unit": "MainspringPlunger",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "Mainspring",
+     "MainspringRetPin"
+    ],
+    "note": "its follower, out of the back",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 48,
+    "unit": "MainspringGuide",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "Mainspring",
+     "MainspringPlunger",
+     "MainspringRetPin"
+    ],
+    "note": "the hammer strut, unhooked off the hammer's pin and drawn back",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 49,
+    "unit": "Connector",
+    "parts": [],
+    "motion": "lift",
+    "gate": [
+     "TriggerHousing"
+    ],
+    "note": "lifted out of the top at the rear",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift off"
+   },
+   {
+    "step": 50,
+    "unit": "TriggerPin",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "TriggerHousing"
+    ],
+    "note": "pushed out",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 51,
+    "unit": "Trigger",
+    "parts": [],
+    "motion": "lift",
+    "gate": [
+     "TriggerPin",
+     "Connector",
+     "MainspringRetPin"
+    ],
+    "note": "lifted out of the top with its stop, off the disconnector's rear tip",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift off"
+   },
+   {
+    "step": 52,
+    "unit": "TriggerSpring",
+    "parts": [],
+    "motion": "lift",
+    "gate": [
+     "Trigger"
+    ],
+    "note": "off its seat",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift off"
+   },
+   {
+    "step": 53,
+    "unit": "HammerPin",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "TriggerHousing"
+    ],
+    "note": "pushed out",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 54,
+    "unit": "Hammer",
+    "parts": [],
+    "motion": "lift",
+    "gate": [
+     "HammerPin",
+     "MainspringGuide"
+    ],
+    "note": "lifted out of the top",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift off"
+   },
+   {
+    "step": 55,
+    "unit": "ActionLockPin",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "TriggerHousing"
+    ],
+    "note": "pushed out to the left",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 56,
+    "unit": "ActionLockDiscSpring",
+    "parts": [],
+    "motion": "lift",
+    "gate": [
+     "ActionLockPin",
+     "MainspringGuide"
+    ],
+    "note": "the disconnector and latch spring, lifted out",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift off"
+   },
+   {
+    "step": 57,
+    "unit": "ActionLockLever",
+    "parts": [
+     "ActionLockLever"
+    ],
+    "motion": "path",
+    "gate": [
+     "ActionLockPin",
+     "TriggerPin",
+     "Mainspring",
+     "MainspringPlunger",
+     "MainspringGuide"
+    ],
+    "note": "lifted, its front tipped up, over to the right and out with its spring",
+    "on_the_bench_of": "TriggerHousing",
+    "path": {
+     "centre_blender_mm": [
+      -136.5,
+      10.6,
+      -34.0
+     ],
+     "centre_unity_m": [
+      -0.0106,
+      -0.034,
+      -0.1365
+     ],
+     "seated_against": [],
+     "seat_mm": null,
+     "blender": [
+      {
+       "t_mm": [
+        0,
+        0,
+        0
+       ],
+       "r_deg": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "t_mm": [
+        0,
+        0,
+        5.0
+       ],
+       "r_deg": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "t_mm": [
+        -1.042,
+        0,
+        9.274
+       ],
+       "r_deg": [
+        0,
+        -6.0,
+        0
+       ]
+      },
+      {
+       "t_mm": [
+        -1.042,
+        -2.2,
+        9.274
+       ],
+       "r_deg": [
+        0,
+        -6.0,
+        0
+       ]
+      },
+      {
+       "t_mm": [
+        -1.042,
+        -2.2,
+        59.274
+       ],
+       "r_deg": [
+        0,
+        -6.0,
+        0
+       ]
+      }
+     ],
+     "unity": [
+      {
+       "t_m": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0,
+        0.005,
+        0.0
+       ],
+       "r_deg": [
+        0.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0,
+        0.009274,
+        -0.001042
+       ],
+       "r_deg": [
+        -6.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0022,
+        0.009274,
+        -0.001042
+       ],
+       "r_deg": [
+        -6.0,
+        0.0,
+        0.0
+       ]
+      },
+      {
+       "t_m": [
+        0.0022,
+        0.059274,
+        -0.001042
+       ],
+       "r_deg": [
+        -6.0,
+        0.0,
+        0.0
+       ]
+      }
+     ]
+    },
+    "action": "follow the path"
+   },
+   {
+    "step": 58,
+    "unit": "ActionLockHammerSpring",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "ActionLockLever"
+    ],
+    "note": "unhooked off the front of the lever",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "ActionLockLever",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 59,
+    "unit": "SearPin",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "TriggerHousing"
+    ],
+    "note": "the small cross pin at the front, pushed out",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 60,
+    "unit": "Disconnector",
+    "parts": [],
+    "motion": "lift",
+    "gate": [
+     "Trigger",
+     "TriggerPin",
+     "HammerPin",
+     "ActionLockPin",
+     "SearPin"
+    ],
+    "note": "lifted out of the top, off the action lock pin's and the sear pin's holes",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift off"
+   },
+   {
+    "step": 61,
+    "unit": "Sear",
+    "parts": [],
+    "motion": "lift",
+    "gate": [
+     "SearPin",
+     "Hammer",
+     "ActionLockLever"
+    ],
+    "note": "up and back out with its spring",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift off"
+   },
+   {
+    "step": 62,
+    "unit": "SearSpring",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "Sear"
+    ],
+    "note": "off the sear's side",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "Sear",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 63,
+    "unit": "HousingRetainingSpring",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "TriggerHousing"
+    ],
+    "note": "drawn out of its bore in the right side with the ball",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerHousing",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 64,
+    "unit": "HousingRetainingBall",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "HousingRetainingSpring"
+    ],
+    "note": "off the spring's end",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "HousingRetainingSpring",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 65,
+    "unit": "SafetyScrew",
+    "parts": [
+     "SafetyScrew"
+    ],
+    "motion": "straight",
+    "gate": [
+     "TriggerHousing"
+    ],
+    "note": "unscrewed out of the top of the tang",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 66,
+    "unit": "SafetyButton",
+    "parts": [
+     "SafetyButton"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SafetyScrew"
+    ],
+    "note": "lifted off",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 67,
+    "unit": "SafetyDetentPlate",
+    "parts": [
+     "SafetyDetentPlate"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SafetyButton"
+    ],
+    "note": "lifted off",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 68,
+    "unit": "SafetyDetentBall",
+    "parts": [
+     "SafetyDetentBall"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SafetyDetentPlate"
+    ],
+    "note": "out of its well",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 69,
+    "unit": "SafetyDetentSpring",
+    "parts": [
+     "SafetyDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SafetyDetentBall"
+    ],
+    "note": "out of its well",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 70,
+    "unit": "SafetyBlock",
+    "parts": [
+     "SafetyBlock"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SafetyScrew",
+     "TriggerHousing",
+     "Bolt"
+    ],
+    "note": "dropped inside the receiver and out of the bottom",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 71,
+    "unit": "EjectorScrew",
+    "parts": [
+     "EjectorScrew"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Bolt"
+    ],
+    "note": "backed out inward, its head reached through the ejection port",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 72,
+    "unit": "Ejector",
+    "parts": [
+     "Ejector"
+    ],
+    "motion": "straight",
+    "gate": [
+     "EjectorScrew"
+    ],
+    "note": "out to the right through the ejection port",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 73,
+    "unit": "GhostRingScrewFront",
+    "parts": [
+     "GhostRingScrewFront"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "unscrewed out of the receiver's top",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 74,
+    "unit": "GhostRingScrewRear",
+    "parts": [
+     "GhostRingScrewRear"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "unscrewed out of the receiver's top",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 75,
+    "unit": "GhostRingBase",
+    "parts": [
+     "GhostRingBase",
+     "GhostRingAperture"
+    ],
+    "motion": "straight",
+    "gate": [
+     "GhostRingScrewFront",
+     "GhostRingScrewRear"
+    ],
+    "note": "lifted off the top of the receiver",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 76,
+    "unit": "MagazineTube",
+    "parts": [
+     "MagazineTube"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Barrel",
+     "ActionSlide",
+     "MagazineFollower",
+     "Elevator",
+     "CartridgeStop",
+     "CartridgeInterrupter"
+    ],
+    "note": "unscrewed out of the front of the receiver (depot)",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 77,
+    "unit": "FrontSwivelStud",
+    "parts": [],
+    "motion": "straight",
+    "gate": [
+     "MagazineCap"
+    ],
+    "note": "unscrewed from the cap",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "MagazineCap",
+    "fit": "thread",
+    "action": "unscrew"
+   },
+   {
+    "step": 78,
+    "unit": "Receiver",
+    "parts": [
+     "Receiver"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ActionLockLever",
+     "ActionLockPin",
+     "Barrel",
+     "Bolt",
+     "BoltLock",
+     "BoltLockPin",
+     "BoltSlide",
+     "CartridgeInterrupter",
+     "CartridgeStop",
+     "Disconnector",
+     "Ejector",
+     "EjectorScrew",
+     "Elevator",
+     "GhostRingScrewFront",
+     "GhostRingScrewRear",
+     "HammerPin",
+     "HousingRetainingBall",
+     "MainspringRetPin",
+     "SafetyBlock",
+     "SafetyButton",
+     "SafetyDetentBall",
+     "SafetyDetentPlate",
+     "SafetyScrew",
+     "Sear",
+     "SearPin",
+     "SearSpring",
+     "Stock",
+     "StockBolt",
+     "Trigger",
+     "TriggerHousing",
+     "TriggerHousingPin",
+     "TriggerPin"
+    ],
+    "vec_blender": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "action": "lift or slide out"
+   }
+  ],
+  "not_solved": [],
+  "holds_together": {}
+ },
+ "joints": {
+  "ActionSlide": {
+   "kind": "slider",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    125.925,
+    0.0,
+    -27.125
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.027125,
+    0.125925
+   ],
+   "axis_blender": [
+    -1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "states": {
+    "shut": 0,
+    "cuts": 48.0,
+    "full": 92
+   },
+   "note": "the fore-end and its two bars, mm back along -X; the first 12 mm move only the bolt slide off the bolt lock",
+   "mass_g": null
+  },
+  "BoltSlide": {
+   "kind": "slider",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -60.0,
+    0.0,
+    -11.576
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.011576,
+    -0.06
+   ],
+   "axis_blender": [
+    -1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "note": "rides in the bars' notches: the same travel as the action slide",
+   "mass_g": null
+  },
+  "Bolt": {
+   "kind": "slider",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -54.05,
+    0.0,
+    1.025
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    0.001025,
+    -0.05405
+   ],
+   "axis_blender": [
+    -1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "states": {
+    "battery": 0,
+    "full": 80
+   },
+   "note": "follows the bolt slide after its 12 mm of lost motion",
+   "mass_g": null
+  },
+  "BoltLock": {
+   "kind": "hinge",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -53.0,
+    0.0,
+    6.2
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    0.0062,
+    -0.053
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "locked": 0,
+    "unlocked": 8
+   },
+   "note": "+ tilts its lug down out of the barrel's recess",
+   "mass_g": null
+  },
+  "FiringPin": {
+   "kind": "slider",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -55.625,
+    0.0,
+    0.0
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    0.0,
+    -0.055625
+   ],
+   "axis_blender": [
+    1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "note": "struck 2.45 mm forward to its stop",
+   "mass_g": null
+  },
+  "Hammer": {
+   "kind": "hinge",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -99.3,
+    0.0,
+    -30.5
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.0305,
+    -0.0993
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "built": 0,
+    "pressed": 23.0,
+    "cocked": 26.25,
+    "fired": 90.0
+   },
+   "note": "+ toward the firing pin; the slide presses it back to 23, the sear takes it at 26.25",
+   "mass_g": null
+  },
+  "Sear": {
+   "kind": "hinge",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -90.4,
+    0.0,
+    -37.09
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.03709,
+    -0.0904
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "holding": 0,
+    "released": 14.25
+   },
+   "note": "+ turns its catch forward from under the hammer's hook",
+   "mass_g": null
+  },
+  "Trigger": {
+   "kind": "hinge",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -152.5,
+    0.0,
+    -28.0
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.028,
+    -0.1525
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "rest": 0,
+    "trips": 6.25,
+    "stop": 8.75
+   },
+   "note": "+ is the pull",
+   "mass_g": null
+  },
+  "Disconnector": {
+   "kind": "slider",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -119.175,
+    -3.3,
+    -37.295
+   ],
+   "pivot_unity_m": [
+    0.0033,
+    -0.037295,
+    -0.119175
+   ],
+   "axis_blender": [
+    -1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "note": "drawn back by the trigger's lug, 0.12 mm a degree",
+   "mass_g": null
+  },
+  "Connector": {
+   "kind": "slider",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -184.2,
+    0.0,
+    -24.05
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.02405,
+    -0.1842
+   ],
+   "axis_blender": [
+    0,
+    0,
+    1
+   ],
+   "direction_unity": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "note": "lifted by the trigger's tail; the safety block stops it on SAFE",
+   "mass_g": null
+  },
+  "ActionLockLever": {
+   "kind": "hinge",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -136.5,
+    10.6,
+    -34.0
+   ],
+   "pivot_unity_m": [
+    -0.0106,
+    -0.034,
+    -0.1365
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "locked": 0,
+    "free": 3.0,
+    "tripped": 4.0
+   },
+   "note": "+ drops its hook below the action bar; the fired hammer turns it 4 deg",
+   "mass_g": null
+  },
+  "Elevator": {
+   "kind": "hinge",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -155.3,
+    0.0,
+    -1.4
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.0014,
+    -0.1553
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "up": 0,
+    "down": 13.6
+   },
+   "note": "+ swings its cradle down to take a shell (13.6 by the cams at the end of the stroke, 2026-12-04); the receiver stops it at 15.1",
+   "mass_g": null
+  },
+  "SafetyButton": {
+   "kind": "slider",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -176.591,
+    0.0,
+    10.392
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    0.010392,
+    -0.176591
+   ],
+   "axis_blender": [
+    0.97992,
+    0,
+    0.19937
+   ],
+   "direction_unity": [
+    0.0,
+    0.19937,
+    0.97992
+   ],
+   "states": {
+    "safe": 0,
+    "fire": 7.5
+   },
+   "note": "forward along the tang's channel to FIRE",
+   "mass_g": null
+  },
+  "ExtractorRH": {
+   "kind": "hinge",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -25.5,
+    -9.45,
+    1.7
+   ],
+   "pivot_unity_m": [
+    0.00945,
+    0.0017,
+    -0.0255
+   ],
+   "axis_blender": [
+    0,
+    0,
+    1
+   ],
+   "axis_unity": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "mass_g": null
+  },
+  "ExtractorLH": {
+   "kind": "hinge",
+   "parent": "M590",
+   "pivot_blender_mm": [
+    -25.5,
+    9.45,
+    1.7
+   ],
+   "pivot_unity_m": [
+    -0.00945,
+    0.0017,
+    -0.0255
+   ],
+   "axis_blender": [
+    0,
+    0,
+    1
+   ],
+   "axis_unity": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "mass_g": null
+  }
+ },
+ "springs": {
+  "FiringPinSpring": {
+   "method": "static"
+  },
+  "MagazineSpring": {
+   "method": "static"
+  },
+  "Mainspring": {
+   "method": "static"
+  },
+  "TriggerSpring": {
+   "method": "static"
+  },
+  "SearSpring": {
+   "method": "static"
+  },
+  "ActionLockHammerSpring": {
+   "method": "static"
+  },
+  "ActionLockDiscSpring": {
+   "method": "static"
+  },
+  "SafetyDetentSpring": {
+   "method": "static"
+  },
+  "HousingRetainingSpring": {
+   "method": "static"
+  },
+  "ExtractorSpringRH": {
+   "method": "static"
+  },
+  "ExtractorSpringLH": {
+   "method": "static"
+  }
+ },
+ "merged": {},
+ "frame_sets": {}
+}

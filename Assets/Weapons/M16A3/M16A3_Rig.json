@@ -1,0 +1,4307 @@
+{
+ "source": {
+  "file": "M16A3.blend",
+  "sha256": "0d38e74cc6087ec29948beea7287b9fb3e714c6d4822f0b77555e377923654a0"
+ },
+ "frames": "pivot_blender_mm: model world (X forward, Y gun-left, Z up). pivot_unity_m: the FBX in Unity, root at identity (X gun-right, Y up, Z forward). Every object's rest rotation is identity.",
+ "angle_rule": "Spec angles are Blender angles, + about the Blender axis. Unity: transform.localRotation = Quaternion.AngleAxis(spec_deg - scene_angle_deg, axis_unity). Rest pose = the scene pose.",
+ "budget": {
+  "rifle_lod0": 200000
+ },
+ "triangles": {
+  "rifle_lod0": 198744
+ },
+ "lod": {
+  "lod0_renderers": [
+   "WindageScrew",
+   "WindageKnobPin",
+   "WindageKnob",
+   "WindageDetentSpring",
+   "WindageDetentBall",
+   "UpperReceiver",
+   "TriggerSpring",
+   "TriggerPin",
+   "TriggerGuardSpringPin",
+   "TriggerGuardSpring",
+   "TriggerGuardPlunger",
+   "TriggerGuardPin",
+   "TriggerGuard",
+   "Trigger",
+   "TakedownPinDetentSpring",
+   "TakedownPinDetent",
+   "TakedownPin",
+   "SwivelScrew",
+   "SlipRingSpring",
+   "SlipRingRetainer",
+   "SlipRing",
+   "SelectorDetentSpring",
+   "SelectorDetent",
+   "Selector",
+   "ReceiverExtension",
+   "RearSlingSwivel",
+   "RearSightFlatSpring",
+   "RearSightBasePin",
+   "RearSightBaseDetentSpring",
+   "RearSightBaseDetentBall",
+   "RearSightBase",
+   "RearSightAperture",
+   "PortCoverSpring",
+   "PortCoverSnapRing",
+   "PortCoverPin",
+   "PortCoverLatchSpring",
+   "PortCoverLatchPin",
+   "PortCoverLatch",
+   "PortCover",
+   "PivotPinDetentSpring",
+   "PivotPinDetent",
+   "PivotPin",
+   "PistolGrip",
+   "MagCatchSpring",
+   "MagCatchButton",
+   "MagCatch",
+   "MagazineSpring",
+   "MagazineFollower",
+   "MagazineFloorplate",
+   "Magazine",
+   "LowerReceiver",
+   "HandguardTop",
+   "HandguardLinerTop",
+   "HandguardLinerBottom",
+   "HandguardCap",
+   "HandguardBottom",
+   "HammerSpring",
+   "HammerPinRetainer",
+   "HammerPin",
+   "Hammer",
+   "GripScrew",
+   "GripLockWasher",
+   "GasTubePin",
+   "GasTube",
+   "FrontSwivelRivet",
+   "FrontSlingSwivel",
+   "FrontSightTaperPin_1",
+   "FrontSightTaperPin_0",
+   "FrontSightPost",
+   "FrontSightDetentSpring",
+   "FrontSightDetent",
+   "FrontSightBase",
+   "ForwardAssistSpring",
+   "ForwardAssistPlunger",
+   "ForwardAssistPin",
+   "ForwardAssistPawlSpring",
+   "ForwardAssistPawlPin",
+   "ForwardAssistPawlDetent",
+   "ForwardAssistPawl",
+   "ForwardAssistCapPin",
+   "ForwardAssistCap",
+   "FiringPinRetainingPin",
+   "FiringPin",
+   "ExtractorSpringInsert",
+   "ExtractorSpring",
+   "ExtractorPin",
+   "Extractor",
+   "ElevationSpring",
+   "ElevationKnob",
+   "ElevationIndexScrew",
+   "ElevationIndex",
+   "ElevationDetentSpring",
+   "ElevationDetentBall",
+   "EjectorSpring",
+   "EjectorPin",
+   "Ejector",
+   "DisconnectorSpring",
+   "Disconnector",
+   "CompensatorSpacer",
+   "Compensator",
+   "ChargingHandleLatchSpring",
+   "ChargingHandleLatchPin",
+   "ChargingHandleLatch",
+   "ChargingHandle",
+   "Cartridge",
+   "CarrierKeyScrew_1",
+   "CarrierKeyScrew_0",
+   "CarrierKey",
+   "CamPin",
+   "Buttstock",
+   "ButtplateHingePin",
+   "ButtplateHinge",
+   "ButtplateDoorSpring",
+   "ButtplateDoorPlunger",
+   "ButtplateDoorPin",
+   "ButtplateDoor",
+   "Buttplate",
+   "ButtCapSpacer",
+   "ButtCapScrew",
+   "BufferWeight_5",
+   "BufferWeight_4",
+   "BufferWeight_3",
+   "BufferWeight_2",
+   "BufferWeight_1",
+   "BufferSpacer",
+   "BufferRetainerSpring",
+   "BufferRetainer",
+   "BufferPin",
+   "BufferDisc_5",
+   "BufferDisc_4",
+   "BufferDisc_3",
+   "BufferDisc_2",
+   "BufferDisc_1",
+   "BufferBumper",
+   "Buffer",
+   "BoltRing_2",
+   "BoltRing_1",
+   "BoltRing_0",
+   "BoltCatchSpring",
+   "BoltCatchPlunger",
+   "BoltCatchPin",
+   "BoltCatch",
+   "BoltCarrier",
+   "Bolt",
+   "BarrelNut",
+   "BarrelIndexPin",
+   "BarrelExtension",
+   "Barrel",
+   "AutoSearSpring",
+   "AutoSearPin",
+   "AutoSearBushing",
+   "AutoSear",
+   "ActionSpring"
+  ],
+  "lod1_renderers": [],
+  "note": "Root LODGroup with these lists. *_L1 renderers are children of the moving parts, so they follow them."
+ },
+ "internals_hidden_when_closed": [],
+ "control": {
+  "physics": {},
+  "follows_carrier": "",
+  "animated": [],
+  "open_calls": {},
+  "handover": ""
+ },
+ "grab_point_blender_mm": [
+  -183.21,
+  4.49,
+  22.57
+ ],
+ "grab_point_unity_m": [
+  -0.00449,
+  0.022566,
+  -0.183212
+ ],
+ "clips": {
+  "fps": 24,
+  "timing_note": "",
+  "list": [],
+  "poses": {}
+ },
+ "couplings": {
+  "note": "",
+  "shrink_mm": 0.05,
+  "rows": []
+ },
+ "disassembly": {
+  "captive": {},
+  "note": "Units are named by their part. A step on_the_bench_of X takes the unit off X once X is in the hand; the parts listed with a unit leave with it (a pin, screw or rivet leaves with its part, animated, and is never picked alone). Reassembly is the list backwards. The bare lower receiver is the last unit.",
+  "steps": [
+   {
+    "step": 1,
+    "unit": "MagCatchButton",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "MagCatchButton": "pressed"
+    },
+    "action": "press the magazine button on the right side"
+   },
+   {
+    "step": 2,
+    "unit": "Magazine",
+    "parts": [
+     "Magazine",
+     "MagazineFollower",
+     "MagazineFloorplate",
+     "MagazineSpring"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "drops out of the well",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 3,
+    "unit": "ChargingHandle",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "BoltCarrier": "back"
+    },
+    "action": "pull the charging handle back: the chambered round is extracted and thrown out of the port"
+   },
+   {
+    "step": 4,
+    "unit": "Cartridge",
+    "parts": [
+     "Cartridge"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Magazine"
+    ],
+    "note": "ejected out of the port, right and up",
+    "vec_blender": [
+     0.0,
+     -0.7071,
+     0.7071
+    ],
+    "vec_unity": [
+     0.7071,
+     0.7071,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 5,
+    "unit": "SlipRing",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "SlipRing": "back"
+    },
+    "action": "pull the slip ring back against its spring"
+   },
+   {
+    "step": 6,
+    "unit": "HandguardTop",
+    "parts": [
+     "HandguardTop",
+     "HandguardLinerTop"
+    ],
+    "motion": "lift",
+    "gate": [
+     "Cartridge"
+    ],
+    "note": "rear end lifted out over the slip ring, then out of the cap; the heat shield stays in it",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift off"
+   },
+   {
+    "step": 7,
+    "unit": "HandguardBottom",
+    "parts": [
+     "HandguardBottom",
+     "HandguardLinerBottom"
+    ],
+    "motion": "lift",
+    "gate": [
+     "Cartridge"
+    ],
+    "note": "the same part as the top half, turned over",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "action": "lift off"
+   },
+   {
+    "step": 8,
+    "unit": "TakedownPin",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "TakedownPin": "out"
+    },
+    "action": "push the takedown pin from the left to its stop: the upper swings open about the pivot pin"
+   },
+   {
+    "step": 9,
+    "unit": "PivotPin",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "PivotPin": "out"
+    },
+    "action": "push the pivot pin from the left to its stop"
+   },
+   {
+    "step": 10,
+    "unit": "UpperReceiver",
+    "parts": [
+     "UpperReceiver",
+     "ChargingHandle",
+     "ChargingHandleLatch",
+     "ChargingHandleLatchPin",
+     "ChargingHandleLatchSpring",
+     "ForwardAssistPlunger",
+     "ForwardAssistCap",
+     "ForwardAssistCapPin",
+     "ForwardAssistPawl",
+     "ForwardAssistPawlPin",
+     "ForwardAssistPawlDetent",
+     "ForwardAssistPawlSpring",
+     "ForwardAssistPin",
+     "ForwardAssistSpring",
+     "PortCover",
+     "PortCoverPin",
+     "PortCoverSnapRing",
+     "PortCoverSpring",
+     "PortCoverLatch",
+     "PortCoverLatchSpring",
+     "PortCoverLatchPin",
+     "RearSightBase",
+     "RearSightAperture",
+     "RearSightFlatSpring",
+     "WindageScrew",
+     "WindageKnob",
+     "WindageKnobPin",
+     "ElevationKnob",
+     "ElevationIndex",
+     "ElevationIndexScrew",
+     "ElevationSpring",
+     "RearSightBasePin",
+     "WindageDetentBall",
+     "WindageDetentSpring",
+     "ElevationDetentBall",
+     "ElevationDetentSpring",
+     "RearSightBaseDetentBall",
+     "RearSightBaseDetentSpring",
+     "BoltCarrier",
+     "CarrierKey",
+     "CarrierKeyScrew_0",
+     "CarrierKeyScrew_1",
+     "FiringPin",
+     "FiringPinRetainingPin",
+     "Bolt",
+     "CamPin",
+     "Extractor",
+     "ExtractorPin",
+     "ExtractorSpring",
+     "ExtractorSpringInsert",
+     "Ejector",
+     "EjectorSpring",
+     "EjectorPin",
+     "BoltRing_0",
+     "BoltRing_1",
+     "BoltRing_2",
+     "Barrel",
+     "BarrelExtension",
+     "BarrelIndexPin",
+     "BarrelNut",
+     "SlipRing",
+     "SlipRingRetainer",
+     "SlipRingSpring",
+     "FrontSightBase",
+     "FrontSightTaperPin_0",
+     "FrontSightTaperPin_1",
+     "FrontSlingSwivel",
+     "FrontSwivelRivet",
+     "HandguardCap",
+     "FrontSightPost",
+     "FrontSightDetent",
+     "FrontSightDetentSpring",
+     "GasTube",
+     "GasTubePin",
+     "Compensator",
+     "CompensatorSpacer"
+    ],
+    "motion": "lift",
+    "gate": [
+     "Magazine",
+     "Cartridge"
+    ],
+    "note": "the upper receiver group lifts off the lower with the carrier and the charging handle in it",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift off"
+   },
+   {
+    "step": 11,
+    "unit": "ChargingHandle",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "ChargingHandle": "back"
+    },
+    "action": "pull the charging handle back with the carrier"
+   },
+   {
+    "step": 12,
+    "unit": "BoltCarrier",
+    "parts": [
+     "BoltCarrier",
+     "CarrierKey",
+     "CarrierKeyScrew_0",
+     "CarrierKeyScrew_1",
+     "FiringPin",
+     "FiringPinRetainingPin",
+     "Bolt",
+     "CamPin",
+     "Extractor",
+     "ExtractorPin",
+     "ExtractorSpring",
+     "ExtractorSpringInsert",
+     "Ejector",
+     "EjectorSpring",
+     "EjectorPin",
+     "BoltRing_0",
+     "BoltRing_1",
+     "BoltRing_2"
+    ],
+    "motion": "straight",
+    "gate": [
+     "UpperReceiver"
+    ],
+    "note": "out of the rear of the upper",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 13,
+    "unit": "ChargingHandle",
+    "parts": [
+     "ChargingHandle",
+     "ChargingHandleLatch",
+     "ChargingHandleLatchPin",
+     "ChargingHandleLatchSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BoltCarrier"
+    ],
+    "note": "back to the key cut in the receiver, then down out of its channel",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 14,
+    "unit": "FiringPin",
+    "parts": [
+     "FiringPin",
+     "FiringPinRetainingPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BoltCarrier"
+    ],
+    "note": "its retaining pin out to the left first; the pin drops out of the rear of the carrier",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "BoltCarrier",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 15,
+    "unit": "Bolt",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "Bolt": "locked"
+    },
+    "action": "push the bolt in to its locked position and turn the cam pin a quarter turn"
+   },
+   {
+    "step": 16,
+    "unit": "CamPin",
+    "parts": [
+     "CamPin"
+    ],
+    "motion": "lift",
+    "gate": [
+     "FiringPin"
+    ],
+    "note": "lifted out of the carrier and the bolt",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "BoltCarrier",
+    "action": "lift off"
+   },
+   {
+    "step": 17,
+    "unit": "Bolt",
+    "parts": [
+     "Bolt",
+     "Extractor",
+     "ExtractorPin",
+     "ExtractorSpring",
+     "ExtractorSpringInsert",
+     "Ejector",
+     "EjectorSpring",
+     "EjectorPin",
+     "BoltRing_0",
+     "BoltRing_1",
+     "BoltRing_2"
+    ],
+    "motion": "straight",
+    "gate": [
+     "CamPin"
+    ],
+    "note": "drawn forward out of the carrier",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "BoltCarrier",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 18,
+    "unit": "Extractor",
+    "parts": [
+     "Extractor",
+     "ExtractorPin",
+     "ExtractorSpring",
+     "ExtractorSpringInsert"
+    ],
+    "motion": "lift",
+    "gate": [
+     "Bolt"
+    ],
+    "note": "its pin pushed out; the extractor lifts out with its spring in it",
+    "vec_blender": [
+     0.0,
+     -0.7071,
+     0.7071
+    ],
+    "vec_unity": [
+     0.7071,
+     0.7071,
+     0.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift off"
+   },
+   {
+    "step": 19,
+    "unit": "Buffer",
+    "parts": [
+     "Buffer",
+     "BufferBumper",
+     "BufferPin",
+     "BufferSpacer",
+     "BufferWeight_1",
+     "BufferDisc_1",
+     "BufferWeight_2",
+     "BufferDisc_2",
+     "BufferWeight_3",
+     "BufferDisc_3",
+     "BufferWeight_4",
+     "BufferDisc_4",
+     "BufferWeight_5",
+     "BufferDisc_5"
+    ],
+    "motion": "straight",
+    "gate": [
+     "UpperReceiver"
+    ],
+    "note": "hammer cocked: press the buffer in a quarter inch, press the retainer down; the buffer comes forward out of the extension",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 20,
+    "unit": "ActionSpring",
+    "parts": [
+     "ActionSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Buffer"
+    ],
+    "note": "follows the buffer out",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 21,
+    "unit": "ExtractorSpring",
+    "parts": [
+     "ExtractorSpring",
+     "ExtractorSpringInsert"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Extractor"
+    ],
+    "note": "twisted anticlockwise out of the extractor's pocket",
+    "vec_blender": [
+     0.0,
+     0.7071,
+     -0.7071
+    ],
+    "vec_unity": [
+     -0.7071,
+     -0.7071,
+     0.0
+    ],
+    "on_the_bench_of": "Extractor",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 22,
+    "unit": "Ejector",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "Ejector": "in"
+    },
+    "action": "press the ejector in"
+   },
+   {
+    "step": 23,
+    "unit": "Ejector",
+    "parts": [
+     "Ejector",
+     "EjectorPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Extractor"
+    ],
+    "note": "its pin out; the ejector comes forward out of the bolt face",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 24,
+    "unit": "EjectorSpring",
+    "parts": [
+     "EjectorSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Ejector"
+    ],
+    "note": "out of its hole after the ejector",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 25,
+    "unit": "BoltRing_0",
+    "parts": [
+     "BoltRing_0",
+     "BoltRing_1",
+     "BoltRing_2"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Bolt"
+    ],
+    "note": "the three rings spread over the tail's flange and off as one stack (one pinch)",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Bolt",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 26,
+    "unit": "BoltRing_1",
+    "parts": [
+     "BoltRing_1"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BoltRing_0"
+    ],
+    "note": "separated from the stack",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "BoltRing_0",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 27,
+    "unit": "BoltRing_2",
+    "parts": [
+     "BoltRing_2"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BoltRing_1"
+    ],
+    "note": "separated from the stack",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "BoltRing_0",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 28,
+    "unit": "CarrierKey",
+    "parts": [
+     "CarrierKey",
+     "CarrierKeyScrew_0",
+     "CarrierKeyScrew_1"
+    ],
+    "motion": "lift",
+    "gate": [
+     "Bolt"
+    ],
+    "note": "the two staked screws unscrewed upward with it; the key lifts off its seat (beyond the manual)",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "BoltCarrier",
+    "fit": "stake",
+    "action": "lift off"
+   },
+   {
+    "step": 29,
+    "unit": "ChargingHandleLatch",
+    "parts": [
+     "ChargingHandleLatch",
+     "ChargingHandleLatchPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ChargingHandle"
+    ],
+    "note": "its spring pin out; the latch comes out of the handle's left side",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "ChargingHandle",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 30,
+    "unit": "ChargingHandleLatchSpring",
+    "parts": [
+     "ChargingHandleLatchSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ChargingHandleLatch"
+    ],
+    "note": "out of its bore",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "ChargingHandle",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 31,
+    "unit": "FrontSightDetent",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "FrontSightDetent": "pressed"
+    },
+    "action": "press the front sight detent down"
+   },
+   {
+    "step": 32,
+    "unit": "FrontSightPost",
+    "parts": [
+     "FrontSightPost"
+    ],
+    "motion": "straight",
+    "gate": [
+     "UpperReceiver"
+    ],
+    "note": ".164-36 UNF, four clicks a turn",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "unscrew",
+    "tool": null,
+    "pitch_mm": 0.7056,
+    "thread_mm": null,
+    "hand": "right"
+   },
+   {
+    "step": 33,
+    "unit": "FrontSightDetent",
+    "parts": [
+     "FrontSightDetent"
+    ],
+    "motion": "straight",
+    "gate": [
+     "FrontSightPost"
+    ],
+    "note": "out of its well beside the post",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 34,
+    "unit": "FrontSightDetentSpring",
+    "parts": [
+     "FrontSightDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "FrontSightDetent"
+    ],
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 35,
+    "unit": "GasTube",
+    "parts": [
+     "GasTube",
+     "GasTubePin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "HandguardTop",
+     "HandguardBottom"
+    ],
+    "note": "its spring pin out of the front sight; the tube slides back into the receiver to clear the sight, lifts, and comes out forward",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 36,
+    "unit": "Compensator",
+    "parts": [
+     "Compensator"
+    ],
+    "motion": "straight",
+    "gate": [
+     "UpperReceiver"
+    ],
+    "note": "1/2-28 on the muzzle",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "fit": "thread",
+    "action": "unscrew",
+    "tool": null,
+    "pitch_mm": 0.9071,
+    "thread_mm": null,
+    "hand": "right"
+   },
+   {
+    "step": 37,
+    "unit": "CompensatorSpacer",
+    "parts": [
+     "CompensatorSpacer"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Compensator"
+    ],
+    "note": "the peel washer, off the muzzle",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 38,
+    "unit": "Barrel",
+    "parts": [
+     "Barrel",
+     "BarrelExtension",
+     "BarrelIndexPin",
+     "BarrelNut",
+     "SlipRing",
+     "SlipRingRetainer",
+     "SlipRingSpring",
+     "FrontSightBase",
+     "FrontSightTaperPin_0",
+     "FrontSightTaperPin_1",
+     "FrontSlingSwivel",
+     "FrontSwivelRivet",
+     "HandguardCap"
+    ],
+    "motion": "straight",
+    "gate": [
+     "GasTube",
+     "HandguardTop",
+     "HandguardBottom",
+     "BoltCarrier"
+    ],
+    "note": "the barrel nut, 1 1/4-18 UNEF, off the receiver",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "fit": "thread",
+    "action": "unscrew",
+    "tool": null,
+    "pitch_mm": 1.4111,
+    "thread_mm": null,
+    "hand": "right"
+   },
+   {
+    "step": 39,
+    "unit": "SlipRingRetainer",
+    "parts": [
+     "SlipRingRetainer"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Barrel"
+    ],
+    "note": "snapped off the barrel nut rearward",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Barrel",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 40,
+    "unit": "SlipRingSpring",
+    "parts": [
+     "SlipRingSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SlipRingRetainer"
+    ],
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Barrel",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 41,
+    "unit": "SlipRing",
+    "parts": [
+     "SlipRing"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SlipRingSpring"
+    ],
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Barrel",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 42,
+    "unit": "FrontSlingSwivel",
+    "parts": [
+     "FrontSlingSwivel",
+     "FrontSwivelRivet"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Barrel"
+    ],
+    "note": "the tubular rivet drilled and driven out; the swivel drops from the sight's lower ears",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Barrel",
+    "fit": "rivet",
+    "action": "drill off the closed end and drive it out",
+    "tool": ""
+   },
+   {
+    "step": 43,
+    "unit": "PortCover",
+    "parts": [
+     "PortCover",
+     "PortCoverPin",
+     "PortCoverSnapRing",
+     "PortCoverSpring",
+     "PortCoverLatch",
+     "PortCoverLatchSpring",
+     "PortCoverLatchPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BoltCarrier"
+    ],
+    "note": "the retaining ring off, the hinge pin slid out to the rear; the cover comes off its lugs",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 44,
+    "unit": "PortCoverSpring",
+    "parts": [
+     "PortCoverSpring"
+    ],
+    "motion": "lift",
+    "gate": [
+     "PortCover"
+    ],
+    "note": "the torsion spring off the cover",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "PortCover",
+    "action": "lift off"
+   },
+   {
+    "step": 45,
+    "unit": "WindageKnob",
+    "parts": [
+     "WindageKnob",
+     "WindageKnobPin",
+     "WindageDetentBall",
+     "WindageDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "UpperReceiver"
+    ],
+    "note": "its spring pin out; the knob pulls off the windage screw to the right",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 46,
+    "unit": "WindageDetentBall",
+    "parts": [
+     "WindageDetentBall",
+     "WindageDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "WindageKnob"
+    ],
+    "note": "ball and spring out of the knob's inner face as a pair",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "WindageKnob",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 47,
+    "unit": "WindageDetentSpring",
+    "parts": [
+     "WindageDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "WindageDetentBall"
+    ],
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "WindageDetentBall",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 48,
+    "unit": "WindageScrew",
+    "parts": [
+     "WindageScrew"
+    ],
+    "motion": "straight",
+    "gate": [
+     "WindageKnob"
+    ],
+    "note": "turned out to the left",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "fit": "thread",
+    "action": "unscrew",
+    "tool": null,
+    "pitch_mm": null,
+    "thread_mm": null,
+    "hand": "right"
+   },
+   {
+    "step": 49,
+    "unit": "RearSightAperture",
+    "parts": [
+     "RearSightAperture"
+    ],
+    "motion": "lift",
+    "gate": [
+     "WindageScrew"
+    ],
+    "note": "out of the base",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift off"
+   },
+   {
+    "step": 50,
+    "unit": "RearSightFlatSpring",
+    "parts": [
+     "RearSightFlatSpring"
+    ],
+    "motion": "lift",
+    "gate": [
+     "RearSightAperture"
+    ],
+    "note": "out of the base under the aperture",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift off"
+   },
+   {
+    "step": 51,
+    "unit": "ElevationSpring",
+    "parts": [
+     "ElevationSpring",
+     "RearSightBasePin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "RearSightFlatSpring"
+    ],
+    "note": "its spring pin out of the receiver; the spring drops out through the underside of the carry handle",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 52,
+    "unit": "RearSightBase",
+    "parts": [
+     "RearSightBase"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ElevationSpring"
+    ],
+    "note": "the elevation knob is turned until the base's stem runs out",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "fit": "thread",
+    "action": "unscrew",
+    "tool": null,
+    "pitch_mm": null,
+    "thread_mm": null,
+    "hand": "right"
+   },
+   {
+    "step": 53,
+    "unit": "RearSightBaseDetentBall",
+    "parts": [
+     "RearSightBaseDetentBall",
+     "RearSightBaseDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "RearSightBase"
+    ],
+    "note": "ball and spring out of their hole into the base's well, as a pair",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 54,
+    "unit": "RearSightBaseDetentSpring",
+    "parts": [
+     "RearSightBaseDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "RearSightBaseDetentBall"
+    ],
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "RearSightBaseDetentBall",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 55,
+    "unit": "ElevationKnob",
+    "parts": [
+     "ElevationKnob",
+     "ElevationIndex",
+     "ElevationIndexScrew"
+    ],
+    "motion": "straight",
+    "gate": [
+     "RearSightBase"
+    ],
+    "note": "pushed out of the carry handle's window sideways with a slight turn",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 56,
+    "unit": "ElevationDetentBall",
+    "parts": [
+     "ElevationDetentBall",
+     "ElevationDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ElevationKnob"
+    ],
+    "note": "ball and spring out of their hole under the knob, as a pair",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 57,
+    "unit": "ElevationDetentSpring",
+    "parts": [
+     "ElevationDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ElevationDetentBall"
+    ],
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "ElevationDetentBall",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 58,
+    "unit": "ElevationIndex",
+    "parts": [
+     "ElevationIndex",
+     "ElevationIndexScrew"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ElevationKnob"
+    ],
+    "note": "its screw out; the index ring comes off the knob",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "ElevationKnob",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 59,
+    "unit": "ForwardAssistPlunger",
+    "parts": [
+     "ForwardAssistPlunger",
+     "ForwardAssistCap",
+     "ForwardAssistCapPin",
+     "ForwardAssistPawl",
+     "ForwardAssistPawlPin",
+     "ForwardAssistPawlDetent",
+     "ForwardAssistPawlSpring",
+     "ForwardAssistPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BoltCarrier"
+    ],
+    "note": "its spring pin out; the assembly comes out of its bore to the rear right",
+    "vec_blender": [
+     -0.9397,
+     -0.342,
+     0.0
+    ],
+    "vec_unity": [
+     0.342,
+     0.0,
+     -0.9397
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 60,
+    "unit": "ForwardAssistSpring",
+    "parts": [
+     "ForwardAssistSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ForwardAssistPlunger"
+    ],
+    "note": "follows the plunger out",
+    "vec_blender": [
+     -0.9397,
+     -0.342,
+     0.0
+    ],
+    "vec_unity": [
+     0.342,
+     0.0,
+     -0.9397
+    ],
+    "on_the_bench_of": "UpperReceiver",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 61,
+    "unit": "ForwardAssistPawl",
+    "parts": [
+     "ForwardAssistPawl",
+     "ForwardAssistPawlPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ForwardAssistPlunger"
+    ],
+    "note": "its spring pin out; the pawl comes out of the plunger",
+    "vec_blender": [
+     -0.342,
+     0.9397,
+     0.0
+    ],
+    "vec_unity": [
+     -0.9397,
+     0.0,
+     -0.342
+    ],
+    "on_the_bench_of": "ForwardAssistPlunger",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 62,
+    "unit": "ForwardAssistPawlDetent",
+    "parts": [
+     "ForwardAssistPawlDetent"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ForwardAssistPawl"
+    ],
+    "vec_blender": [
+     -0.342,
+     0.9397,
+     0.0
+    ],
+    "vec_unity": [
+     -0.9397,
+     0.0,
+     -0.342
+    ],
+    "on_the_bench_of": "ForwardAssistPlunger",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 63,
+    "unit": "ForwardAssistPawlSpring",
+    "parts": [
+     "ForwardAssistPawlSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ForwardAssistPawlDetent"
+    ],
+    "vec_blender": [
+     -0.342,
+     0.9397,
+     0.0
+    ],
+    "vec_unity": [
+     -0.9397,
+     0.0,
+     -0.342
+    ],
+    "on_the_bench_of": "ForwardAssistPlunger",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 64,
+    "unit": "PistolGrip",
+    "parts": [
+     "PistolGrip",
+     "GripScrew",
+     "GripLockWasher"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Magazine"
+    ],
+    "note": "the grip screw out of the bottom with its lock washer; the grip pulls down along its 60 deg axis",
+    "vec_blender": [
+     -0.5,
+     0.0,
+     -0.866
+    ],
+    "vec_unity": [
+     0.0,
+     -0.866,
+     -0.5
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 65,
+    "unit": "SelectorDetentSpring",
+    "parts": [
+     "SelectorDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "PistolGrip"
+    ],
+    "note": "drops out of the hole the grip covered",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 66,
+    "unit": "SelectorDetent",
+    "parts": [
+     "SelectorDetent"
+    ],
+    "motion": "straight",
+    "gate": [
+     "SelectorDetentSpring"
+    ],
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 67,
+    "unit": "Buttstock",
+    "parts": [
+     "Buttstock",
+     "Buttplate",
+     "ButtCapScrew",
+     "ButtplateHinge",
+     "ButtplateHingePin",
+     "ButtplateDoor",
+     "ButtplateDoorPlunger",
+     "ButtplateDoorPin",
+     "ButtplateDoorSpring",
+     "RearSlingSwivel",
+     "SwivelScrew"
+    ],
+    "motion": "straight",
+    "gate": [
+     "UpperReceiver"
+    ],
+    "note": "the butt-cap screw out of the butt plate's upper hole; the stock slides off the extension rearward",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 68,
+    "unit": "ButtCapSpacer",
+    "parts": [
+     "ButtCapSpacer"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Buttstock"
+    ],
+    "note": "off the end of the extension",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 69,
+    "unit": "TakedownPinDetentSpring",
+    "parts": [
+     "TakedownPinDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Buttstock"
+    ],
+    "note": "out of the rear of the lower (the stock held it)",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 70,
+    "unit": "TakedownPinDetent",
+    "parts": [
+     "TakedownPinDetent"
+    ],
+    "motion": "straight",
+    "gate": [
+     "TakedownPinDetentSpring"
+    ],
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 71,
+    "unit": "TakedownPin",
+    "parts": [
+     "TakedownPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "TakedownPinDetent",
+     "UpperReceiver"
+    ],
+    "note": "pulled out to the right",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 72,
+    "unit": "PivotPin",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "PivotPin": "free"
+    },
+    "action": "depress the pivot pin's detent through the pin's hole and turn the pin a quarter turn"
+   },
+   {
+    "step": 73,
+    "unit": "PivotPin",
+    "parts": [
+     "PivotPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "UpperReceiver"
+    ],
+    "note": "drawn out to the right",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 74,
+    "unit": "PivotPinDetent",
+    "parts": [
+     "PivotPinDetent"
+    ],
+    "motion": "straight",
+    "gate": [
+     "PivotPin"
+    ],
+    "note": "forward out of the lug",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 75,
+    "unit": "PivotPinDetentSpring",
+    "parts": [
+     "PivotPinDetentSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "PivotPinDetent"
+    ],
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 76,
+    "unit": "BoltCatch",
+    "parts": [
+     "BoltCatch",
+     "BoltCatchPin"
+    ],
+    "motion": "lift",
+    "gate": [
+     "UpperReceiver"
+    ],
+    "note": "its spring pin out rearward; the catch lifts out of its slot to the left",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift off"
+   },
+   {
+    "step": 77,
+    "unit": "BoltCatchPlunger",
+    "parts": [
+     "BoltCatchPlunger"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BoltCatch"
+    ],
+    "note": "out of its hole under the catch",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 78,
+    "unit": "BoltCatchSpring",
+    "parts": [
+     "BoltCatchSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BoltCatchPlunger"
+    ],
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 79,
+    "unit": "MagCatchButton",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "MagCatchButton": "in"
+    },
+    "action": "press the magazine button in past flush"
+   },
+   {
+    "step": 80,
+    "unit": "MagCatch",
+    "parts": [
+     "MagCatch"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Magazine"
+    ],
+    "note": "turned anticlockwise off the button's shaft",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "fit": "thread",
+    "action": "unscrew",
+    "tool": null,
+    "pitch_mm": null,
+    "thread_mm": null,
+    "hand": "right"
+   },
+   {
+    "step": 81,
+    "unit": "MagCatchButton",
+    "parts": [
+     "MagCatchButton"
+    ],
+    "motion": "straight",
+    "gate": [
+     "MagCatch"
+    ],
+    "note": "out to the right",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 82,
+    "unit": "MagCatchSpring",
+    "parts": [
+     "MagCatchSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "MagCatchButton"
+    ],
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 83,
+    "unit": "Selector",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "Selector": "auto"
+    },
+    "action": "turn the selector to AUTO"
+   },
+   {
+    "step": 84,
+    "unit": "AutoSear",
+    "parts": [
+     "AutoSear",
+     "AutoSearPin",
+     "AutoSearBushing",
+     "AutoSearSpring"
+    ],
+    "motion": "lift",
+    "gate": [
+     "UpperReceiver",
+     "Buffer"
+    ],
+    "note": "its pin out; the sear lifts out of the top of the pocket",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift off"
+   },
+   {
+    "step": 85,
+    "unit": "Selector",
+    "parts": [
+     "Selector"
+    ],
+    "motion": "straight",
+    "gate": [
+     "AutoSear",
+     "SelectorDetent"
+    ],
+    "note": "slides out to the left",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 86,
+    "unit": "Hammer",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "Hammer": "forward"
+    },
+    "action": "ease the hammer forward"
+   },
+   {
+    "step": 87,
+    "unit": "Hammer",
+    "parts": [
+     "Hammer",
+     "HammerPin",
+     "HammerPinRetainer",
+     "HammerSpring"
+    ],
+    "motion": "lift",
+    "gate": [
+     "Selector",
+     "AutoSear",
+     "UpperReceiver"
+    ],
+    "note": "its pin out; the hammer lifts out with its spring on it",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift off"
+   },
+   {
+    "step": 88,
+    "unit": "Trigger",
+    "parts": [
+     "Trigger",
+     "TriggerPin",
+     "TriggerSpring",
+     "Disconnector",
+     "DisconnectorSpring"
+    ],
+    "motion": "lift",
+    "gate": [
+     "Hammer",
+     "Selector"
+    ],
+    "note": "its pin driven out from the left; the trigger lifts out of the pocket with its disconnector",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift off"
+   },
+   {
+    "step": 89,
+    "unit": "Disconnector",
+    "parts": [
+     "Disconnector"
+    ],
+    "motion": "lift",
+    "gate": [
+     "Trigger"
+    ],
+    "note": "off the trigger",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Trigger",
+    "action": "lift off"
+   },
+   {
+    "step": 90,
+    "unit": "TriggerGuard",
+    "parts": [
+     "TriggerGuard",
+     "TriggerGuardPin",
+     "TriggerGuardPlunger",
+     "TriggerGuardSpring",
+     "TriggerGuardSpringPin"
+    ],
+    "motion": "straight",
+    "gate": [],
+    "note": "its pin out of the rear ears; the front plunger pressed, the guard comes away downward",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 91,
+    "unit": "ReceiverExtension",
+    "parts": [
+     "ReceiverExtension"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Buttstock",
+     "ButtCapSpacer",
+     "Buffer",
+     "ActionSpring"
+    ],
+    "note": "1 3/16-16 UN off the lower",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "fit": "thread",
+    "action": "unscrew",
+    "tool": null,
+    "pitch_mm": 1.5875,
+    "thread_mm": 13.41,
+    "hand": "right",
+    "turns": 8.4
+   },
+   {
+    "step": 92,
+    "unit": "BufferRetainer",
+    "parts": [
+     "BufferRetainer"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ReceiverExtension"
+    ],
+    "note": "up out of its hole",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 93,
+    "unit": "BufferRetainerSpring",
+    "parts": [
+     "BufferRetainerSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BufferRetainer"
+    ],
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "action": "lift or slide out"
+   },
+   {
+    "step": 94,
+    "unit": "HammerSpring",
+    "parts": [
+     "HammerSpring"
+    ],
+    "motion": "lift",
+    "gate": [
+     "Hammer"
+    ],
+    "note": "off the hammer's hubs",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "Hammer",
+    "action": "lift off"
+   },
+   {
+    "step": 95,
+    "unit": "TriggerSpring",
+    "parts": [
+     "TriggerSpring"
+    ],
+    "motion": "lift",
+    "gate": [
+     "Trigger"
+    ],
+    "note": "off the trigger's hubs",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "Trigger",
+    "action": "lift off"
+   },
+   {
+    "step": 96,
+    "unit": "DisconnectorSpring",
+    "parts": [
+     "DisconnectorSpring"
+    ],
+    "motion": "lift",
+    "gate": [
+     "Disconnector"
+    ],
+    "note": "wound out of the trigger's recess",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Trigger",
+    "action": "lift off"
+   },
+   {
+    "step": 97,
+    "unit": "Buttplate",
+    "parts": [
+     "Buttplate",
+     "ButtCapScrew",
+     "ButtplateHinge",
+     "ButtplateHingePin",
+     "ButtplateDoor",
+     "ButtplateDoorPlunger",
+     "ButtplateDoorPin",
+     "ButtplateDoorSpring",
+     "RearSlingSwivel",
+     "SwivelScrew"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Buttstock"
+    ],
+    "note": "the swivel screw out of the bottom of the stock; the butt plate group comes off the stock's rear",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Buttstock",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 98,
+    "unit": "RearSlingSwivel",
+    "parts": [
+     "RearSlingSwivel",
+     "SwivelScrew"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Buttplate"
+    ],
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Buttplate",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 99,
+    "unit": "ButtplateDoorPlunger",
+    "parts": [],
+    "motion": "action",
+    "gate": [],
+    "state": {
+     "ButtplateDoorPlunger": "pressed"
+    },
+    "action": "press the door's plunger"
+   },
+   {
+    "step": 100,
+    "unit": "ButtplateDoor",
+    "parts": [
+     "ButtplateDoor",
+     "ButtplateHinge",
+     "ButtplateHingePin",
+     "ButtplateDoorPlunger",
+     "ButtplateDoorPin",
+     "ButtplateDoorSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Buttplate"
+    ],
+    "note": "the door assembly lifts out of the butt plate",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Buttplate",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 101,
+    "unit": "ButtplateHinge",
+    "parts": [
+     "ButtplateHinge",
+     "ButtplateHingePin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ButtplateDoor"
+    ],
+    "note": "its pin out; hinge and door separate",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "on_the_bench_of": "ButtplateDoor",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 102,
+    "unit": "MagazineFloorplate",
+    "parts": [
+     "MagazineFloorplate"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Magazine"
+    ],
+    "note": "the spring's end pressed out of its hole; the plate slides forward out from under the box's four tabs (magazine_build: it goes in from the front)",
+    "vec_blender": [
+     0.9588,
+     0.0,
+     0.284
+    ],
+    "vec_unity": [
+     0.0,
+     0.284,
+     0.9588
+    ],
+    "on_the_bench_of": "Magazine",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 103,
+    "unit": "MagazineSpring",
+    "parts": [
+     "MagazineSpring",
+     "MagazineFollower"
+    ],
+    "motion": "straight",
+    "gate": [
+     "MagazineFloorplate"
+    ],
+    "note": "spring and follower jiggled out of the bottom as one (TM -10: do not remove the follower from the spring)",
+    "vec_blender": [
+     0,
+     0,
+     -1
+    ],
+    "vec_unity": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "on_the_bench_of": "Magazine",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 104,
+    "unit": "FrontSightBase",
+    "parts": [
+     "FrontSightBase",
+     "FrontSightTaperPin_0",
+     "FrontSightTaperPin_1"
+    ],
+    "motion": "straight",
+    "gate": [
+     "GasTube",
+     "Compensator",
+     "CompensatorSpacer",
+     "FrontSightPost",
+     "FrontSightDetentSpring",
+     "FrontSlingSwivel"
+    ],
+    "note": "its two taper pins driven out to the right; the sight driven forward off its journal",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "Barrel",
+    "fit": "press",
+    "action": "pressed on: drive it off its seat"
+   },
+   {
+    "step": 105,
+    "unit": "HandguardCap",
+    "parts": [
+     "HandguardCap"
+    ],
+    "motion": "straight",
+    "gate": [
+     "FrontSightBase"
+    ],
+    "note": "forward off the barrel",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "Barrel",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 106,
+    "unit": "BarrelNut",
+    "parts": [
+     "BarrelNut"
+    ],
+    "motion": "straight",
+    "gate": [
+     "HandguardCap",
+     "SlipRing"
+    ],
+    "note": "forward off the barrel",
+    "vec_blender": [
+     1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "on_the_bench_of": "Barrel",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 107,
+    "unit": "BarrelExtension",
+    "parts": [
+     "BarrelExtension",
+     "BarrelIndexPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Barrel"
+    ],
+    "note": "13/16-16 off the barrel's breech end",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Barrel",
+    "fit": "thread",
+    "action": "unscrew",
+    "tool": null,
+    "pitch_mm": 1.5875,
+    "thread_mm": null,
+    "hand": "right"
+   },
+   {
+    "step": 108,
+    "unit": "BarrelIndexPin",
+    "parts": [
+     "BarrelIndexPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BarrelExtension"
+    ],
+    "note": "driven up out of the extension",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "BarrelExtension",
+    "fit": "press",
+    "action": "pressed on: drive it off its seat"
+   },
+   {
+    "step": 109,
+    "unit": "BufferBumper",
+    "parts": [
+     "BufferBumper",
+     "BufferPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "Buffer"
+    ],
+    "note": "its spring pin out; the bumper pulls out of the body's open rear end",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Buffer",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 110,
+    "unit": "BufferSpacer",
+    "parts": [
+     "BufferSpacer"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BufferBumper"
+    ],
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Buffer",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 111,
+    "unit": "BufferWeight_1",
+    "parts": [
+     "BufferWeight_1",
+     "BufferDisc_1"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BufferSpacer"
+    ],
+    "note": "a weight with its disc (section 3: five pairs, not ten pulls)",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Buffer",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 112,
+    "unit": "BufferWeight_2",
+    "parts": [
+     "BufferWeight_2",
+     "BufferDisc_2"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BufferWeight_1"
+    ],
+    "note": "a weight with its disc (section 3: five pairs, not ten pulls)",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Buffer",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 113,
+    "unit": "BufferWeight_3",
+    "parts": [
+     "BufferWeight_3",
+     "BufferDisc_3"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BufferWeight_2"
+    ],
+    "note": "a weight with its disc (section 3: five pairs, not ten pulls)",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Buffer",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 114,
+    "unit": "BufferWeight_4",
+    "parts": [
+     "BufferWeight_4",
+     "BufferDisc_4"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BufferWeight_3"
+    ],
+    "note": "a weight with its disc (section 3: five pairs, not ten pulls)",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Buffer",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 115,
+    "unit": "BufferWeight_5",
+    "parts": [
+     "BufferWeight_5",
+     "BufferDisc_5"
+    ],
+    "motion": "straight",
+    "gate": [
+     "BufferWeight_4"
+    ],
+    "note": "a weight with its disc (section 3: five pairs, not ten pulls)",
+    "vec_blender": [
+     -1,
+     0,
+     0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "on_the_bench_of": "Buffer",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 116,
+    "unit": "ForwardAssistCap",
+    "parts": [
+     "ForwardAssistCap",
+     "ForwardAssistCapPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ForwardAssistPawlSpring"
+    ],
+    "note": "its spring pin out; the cap comes off the plunger",
+    "vec_blender": [
+     -0.9397,
+     -0.342,
+     0.0
+    ],
+    "vec_unity": [
+     0.342,
+     0.0,
+     -0.9397
+    ],
+    "on_the_bench_of": "ForwardAssistPlunger",
+    "fit": "press",
+    "action": "pressed on: drive it off its seat"
+   },
+   {
+    "step": 117,
+    "unit": "PortCoverLatch",
+    "parts": [
+     "PortCoverLatch",
+     "PortCoverLatchPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "PortCoverSpring"
+    ],
+    "note": "its pin out; the latch comes out of the cover's boss",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "PortCover",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 118,
+    "unit": "PortCoverLatchSpring",
+    "parts": [
+     "PortCoverLatchSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "PortCoverLatch"
+    ],
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "PortCover",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 119,
+    "unit": "ButtplateDoorPlunger",
+    "parts": [
+     "ButtplateDoorPlunger",
+     "ButtplateDoorPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ButtplateHinge"
+    ],
+    "note": "its pin out; the plunger slides out of the door",
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "ButtplateDoor",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 120,
+    "unit": "ButtplateDoorSpring",
+    "parts": [
+     "ButtplateDoorSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ButtplateDoorPlunger"
+    ],
+    "vec_blender": [
+     0,
+     0,
+     1
+    ],
+    "vec_unity": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "on_the_bench_of": "ButtplateDoor",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 121,
+    "unit": "TriggerGuardPlunger",
+    "parts": [
+     "TriggerGuardPlunger",
+     "TriggerGuardSpringPin"
+    ],
+    "motion": "straight",
+    "gate": [
+     "TriggerGuard"
+    ],
+    "note": "its spring pin out; the plunger comes out of the guard's front bore",
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerGuard",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 122,
+    "unit": "TriggerGuardSpring",
+    "parts": [
+     "TriggerGuardSpring"
+    ],
+    "motion": "straight",
+    "gate": [
+     "TriggerGuardPlunger"
+    ],
+    "vec_blender": [
+     0,
+     -1,
+     0
+    ],
+    "vec_unity": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "TriggerGuard",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 123,
+    "unit": "AutoSearSpring",
+    "parts": [
+     "AutoSearSpring",
+     "AutoSearBushing"
+    ],
+    "motion": "straight",
+    "gate": [
+     "AutoSear"
+    ],
+    "note": "the bushing out of the sear's bore with the spring on it",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "AutoSear",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 124,
+    "unit": "AutoSearBushing",
+    "parts": [
+     "AutoSearBushing"
+    ],
+    "motion": "straight",
+    "gate": [
+     "AutoSearSpring"
+    ],
+    "note": "the spring slid off it",
+    "vec_blender": [
+     0,
+     1,
+     0
+    ],
+    "vec_unity": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "on_the_bench_of": "AutoSearSpring",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 125,
+    "unit": "ExtractorSpringInsert",
+    "parts": [
+     "ExtractorSpringInsert"
+    ],
+    "motion": "straight",
+    "gate": [
+     "ExtractorSpring"
+    ],
+    "note": "out of the spring's flared end (the manual forbids it: here for depth)",
+    "vec_blender": [
+     0.0,
+     0.7071,
+     -0.7071
+    ],
+    "vec_unity": [
+     -0.7071,
+     -0.7071,
+     0.0
+    ],
+    "on_the_bench_of": "ExtractorSpring",
+    "action": "lift or slide out"
+   },
+   {
+    "step": 126,
+    "unit": "LowerReceiver",
+    "parts": [
+     "LowerReceiver"
+    ],
+    "motion": "straight",
+    "gate": [
+     "AutoSear",
+     "AutoSearBushing",
+     "AutoSearPin",
+     "AutoSearSpring",
+     "BarrelExtension",
+     "BarrelIndexPin",
+     "BarrelNut",
+     "BoltCatch",
+     "BoltCatchPlunger",
+     "BoltCatchSpring",
+     "BufferRetainer",
+     "BufferRetainerSpring",
+     "CamPin",
+     "CarrierKey",
+     "CarrierKeyScrew_0",
+     "CarrierKeyScrew_1",
+     "ChargingHandle",
+     "Disconnector",
+     "DisconnectorSpring",
+     "ForwardAssistCap",
+     "ForwardAssistPawl",
+     "ForwardAssistPin",
+     "ForwardAssistPlunger",
+     "ForwardAssistSpring",
+     "GasTube",
+     "GripScrew",
+     "Hammer",
+     "HammerPin",
+     "HammerPinRetainer",
+     "HammerSpring",
+     "HandguardBottom",
+     "HandguardLinerBottom",
+     "MagCatch",
+     "MagCatchButton",
+     "MagCatchSpring",
+     "Magazine",
+     "MagazineFollower",
+     "MagazineSpring",
+     "PivotPin",
+     "PivotPinDetent",
+     "PivotPinDetentSpring",
+     "PortCover",
+     "PortCoverLatchPin",
+     "PortCoverPin",
+     "PortCoverSnapRing",
+     "PortCoverSpring",
+     "ReceiverExtension",
+     "Selector",
+     "SelectorDetent",
+     "SelectorDetentSpring",
+     "SlipRing",
+     "SlipRingRetainer",
+     "SlipRingSpring",
+     "TakedownPin",
+     "Trigger",
+     "TriggerGuard",
+     "TriggerGuardPin",
+     "TriggerGuardSpring",
+     "TriggerGuardSpringPin",
+     "TriggerPin",
+     "TriggerSpring",
+     "UpperReceiver"
+    ],
+    "vec_blender": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "vec_unity": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "action": "lift or slide out"
+   }
+  ],
+  "not_solved": [],
+  "holds_together": {}
+ },
+ "joints": {
+  "BoltCarrier": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -94.132,
+    0.003,
+    0.498
+   ],
+   "pivot_unity_m": [
+    -3e-06,
+    0.000498,
+    -0.094132
+   ],
+   "axis_blender": [
+    -1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "states": {
+    "battery": 0,
+    "back": 96.22
+   },
+   "note": "the carrier group runs back 96.2 mm (Buffer stroke_in); the bolt unlocks in its first 7.5 mm",
+   "mass_g": 247.74
+  },
+  "Bolt": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -32.398,
+    0.0,
+    0.0
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    0.0,
+    -0.032398
+   ],
+   "axis_blender": [
+    1,
+    0,
+    0
+   ],
+   "axis_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "locked": 0,
+    "unlocked": 22.5
+   },
+   "note": "turned by the cam pin in the carrier's track (sheet 8448507: .042 dwell, 22.5 deg over .213, .070 straight)",
+   "mass_g": 38.2
+  },
+  "CamPin": {
+   "kind": "scripted",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -33.122,
+    2.536,
+    4.983
+   ],
+   "pivot_unity_m": [
+    -0.002536,
+    0.004983,
+    -0.033122
+   ],
+   "note": "rides with the bolt; turns with it",
+   "mass_g": 7.52
+  },
+  "FiringPin": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -43.603,
+    0.0,
+    0.0
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    0.0,
+    -0.043603
+   ],
+   "axis_blender": [
+    1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "states": {
+    "rest": 0,
+    "fired": 2.819
+   },
+   "note": "driven forward by the hammer",
+   "mass_g": 8.01
+  },
+  "Extractor": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -16.866,
+    -1.922,
+    1.922
+   ],
+   "pivot_unity_m": [
+    0.001922,
+    0.001922,
+    -0.016866
+   ],
+   "axis_blender": [
+    0.0,
+    -0.7071067094802856,
+    -0.7071068286895752
+   ],
+   "axis_unity": [
+    -0.707107,
+    0.707107,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "rest": 0,
+    "open": 3.281
+   },
+   "note": "opens over the case rim",
+   "mass_g": 3.8
+  },
+  "Ejector": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -2.805,
+    3.021,
+    -3.012
+   ],
+   "pivot_unity_m": [
+    -0.003021,
+    -0.003012,
+    -0.002805
+   ],
+   "axis_blender": [
+    1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "states": {
+    "proud": 0,
+    "flush": -2.883
+   },
+   "note": "pressed in by the case head in battery",
+   "mass_g": 0.4
+  },
+  "ChargingHandle": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -97.868,
+    -0.003,
+    19.984
+   ],
+   "pivot_unity_m": [
+    3e-06,
+    0.019984,
+    -0.097868
+   ],
+   "axis_blender": [
+    -1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "states": {
+    "home": 0,
+    "back": 104.94
+   },
+   "note": "pulls the carrier back; does not follow it forward under recoil",
+   "mass_g": null
+  },
+  "ChargingHandleLatch": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -166.891,
+    6.35,
+    21.939
+   ],
+   "pivot_unity_m": [
+    -0.00635,
+    0.021939,
+    -0.166891
+   ],
+   "axis_blender": [
+    0,
+    0,
+    1
+   ],
+   "axis_unity": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "latched": 0,
+    "released": 8.0
+   },
+   "note": "pressed open at the handle's left wing",
+   "mass_g": null
+  },
+  "Hammer": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -92.583,
+    0.0,
+    -31.852
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.031852,
+    -0.092583
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "cocked": 0,
+    "forward_lower_only": 62.75
+   },
+   "note": "+ about +Y swings the head up and forward (falls on the firing pin in battery; forward_lower_only is its stop with the upper off)",
+   "mass_g": 34.08
+  },
+  "Trigger": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -113.995,
+    0.0,
+    -39.827
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.039827,
+    -0.113995
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "cocked": 0
+   },
+   "note": "nose up when squeezed",
+   "mass_g": 28.0
+  },
+  "Disconnector": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -113.995,
+    0.0,
+    -39.827
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.039827,
+    -0.113995
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "note": "rides on the trigger, on the same pin",
+   "mass_g": 8.77
+  },
+  "AutoSear": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -142.5,
+    0.0,
+    -19.5
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.0195,
+    -0.1425
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "note": "tripped by the carrier's shoulder at battery; set by the selector on AUTO",
+   "mass_g": 6.69
+  },
+  "Selector": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -142.57,
+    0.0,
+    -34.112
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.034112,
+    -0.14257
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "safe": 90.0,
+    "semi": 0,
+    "auto": -90.0
+   },
+   "note": "SAFE / SEMI / AUTO (selector_build's angles)",
+   "mass_g": 13.97
+  },
+  "BoltCatch": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -79.21,
+    15.672,
+    -20.803
+   ],
+   "pivot_unity_m": [
+    -0.015672,
+    -0.020803,
+    -0.07921
+   ],
+   "axis_blender": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "axis_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "scene_angle_deg": 0,
+   "note": "lifted by the empty magazine's follower or the lower paddle",
+   "mass_g": null
+  },
+  "MagCatchButton": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -79.375,
+    -12.925,
+    -36.614
+   ],
+   "pivot_unity_m": [
+    0.012925,
+    -0.036614,
+    -0.079375
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "direction_unity": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "note": "pressed in from the right",
+   "mass_g": null
+  },
+  "MagCatch": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -79.375,
+    0.0,
+    -36.614
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.036614,
+    -0.079375
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "direction_unity": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "note": "moves left with the button, out of the magazine's notch",
+   "mass_g": null
+  },
+  "TakedownPin": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -162.966,
+    0.0,
+    -22.327
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.022327,
+    -0.162966
+   ],
+   "axis_blender": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "direction_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "states": {
+    "closed": 0,
+    "open": 19.3
+   },
+   "note": "pushed from the left to its stop (captive)",
+   "mass_g": 5.94
+  },
+  "PivotPin": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -1.041,
+    0.0,
+    -22.327
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.022327,
+    -0.001041
+   ],
+   "axis_blender": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "direction_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "states": {
+    "closed": 0,
+    "open": 22.35
+   },
+   "note": "pushed from the left to its stop (captive)",
+   "mass_g": 8.38
+  },
+  "UpperReceiver": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -1.041,
+    0.0,
+    -22.327
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.022327,
+    -0.001041
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "note": "swings open about the pivot pin, rear up (+ about +Y), once the takedown pin is out",
+   "mass_g": null
+  },
+  "Magazine": {
+   "kind": "detachable",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -70.587,
+    0.0,
+    -39.789
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.039789,
+    -0.070587
+   ],
+   "note": "drops down the well",
+   "mass_g": null
+  },
+  "MagazineFollower": {
+   "kind": "scripted",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    220.091,
+    0.0,
+    -66.281
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.066281,
+    0.220091
+   ],
+   "note": "poses per round count: magazine_load_table_unity.json and quest/magazine_load_table.json",
+   "mass_g": null
+  },
+  "Buffer": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -248.855,
+    -0.027,
+    -0.352
+   ],
+   "pivot_unity_m": [
+    2.7e-05,
+    -0.000352,
+    -0.248855
+   ],
+   "axis_blender": [
+    -1,
+    0,
+    0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "states": {
+    "home": 0,
+    "back": 96.22
+   },
+   "note": "pushed back by the carrier; the action spring compresses",
+   "mass_g": null
+  },
+  "BufferRetainer": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -177.812,
+    0.012,
+    -19.249
+   ],
+   "pivot_unity_m": [
+    -1.2e-05,
+    -0.019249,
+    -0.177812
+   ],
+   "axis_blender": [
+    -0.10452846437692642,
+    -0.0,
+    -0.9945219159126282
+   ],
+   "direction_unity": [
+    0.0,
+    -0.994522,
+    -0.104528
+   ],
+   "note": "pressed down to free the buffer",
+   "mass_g": null
+  },
+  "ForwardAssistPlunger": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -167.975,
+    -22.291,
+    0.001
+   ],
+   "pivot_unity_m": [
+    0.022291,
+    1e-06,
+    -0.167975
+   ],
+   "axis_blender": [
+    0.9396926164627075,
+    0.3420201539993286,
+    0.0
+   ],
+   "direction_unity": [
+    -0.34202,
+    0.0,
+    0.939693
+   ],
+   "states": {
+    "rest": 0,
+    "pushed": 7.22
+   },
+   "note": "its pawl drives the carrier's serrations (.125 pitch)",
+   "mass_g": null
+  },
+  "ForwardAssistPawl": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -160.419,
+    -20.42,
+    -0.032
+   ],
+   "pivot_unity_m": [
+    0.02042,
+    -3.2e-05,
+    -0.160419
+   ],
+   "axis_blender": [
+    0,
+    0,
+    1
+   ],
+   "axis_unity": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "note": "rides in the plunger",
+   "mass_g": null
+  },
+  "PortCover": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -48.463,
+    -12.603,
+    1.569
+   ],
+   "pivot_unity_m": [
+    0.012603,
+    0.001569,
+    -0.048463
+   ],
+   "axis_blender": [
+    1,
+    0,
+    0
+   ],
+   "axis_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "scene_angle_deg": 0,
+   "note": "sprung open by the carrier's first movement, closed by hand",
+   "mass_g": null
+  },
+  "SlipRing": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    16.027,
+    0.0,
+    0.0
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    0.0,
+    0.016027
+   ],
+   "axis_blender": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "direction_unity": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "states": {
+    "home": 0,
+    "back": 3.05
+   },
+   "note": "pulled back to free the handguards",
+   "mass_g": 23.24
+  },
+  "FrontSightPost": {
+   "kind": "scripted",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    364.541,
+    0.0,
+    58.801
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    0.058801,
+    0.364541
+   ],
+   "note": "screwed up and down by quarter turns (four clicks a turn, 0.0069 in a click)",
+   "mass_g": 1.98
+  },
+  "FrontSightDetent": {
+   "kind": "slider",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    369.697,
+    -0.005,
+    52.832
+   ],
+   "pivot_unity_m": [
+    5e-06,
+    0.052832,
+    0.369697
+   ],
+   "axis_blender": [
+    0,
+    0,
+    -1
+   ],
+   "direction_unity": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "note": "pressed down to turn the post",
+   "mass_g": 0.61
+  },
+  "TriggerGuard": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -124.905,
+    0.0,
+    -77.699
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.077699,
+    -0.124905
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "up": 0,
+    "down": -114.0
+   },
+   "note": "swings down (winter trigger) once its front plunger is pressed",
+   "mass_g": null
+  },
+  "ButtplateDoor": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    -447.927,
+    0.0,
+    -77.953
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.077953,
+    -0.447927
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "note": "opens on its hinge pin for the cleaning kit",
+   "mass_g": 24.12
+  },
+  "FrontSlingSwivel": {
+   "kind": "hinge",
+   "parent": "M16A3",
+   "pivot_blender_mm": [
+    334.188,
+    0.0,
+    -17.526
+   ],
+   "pivot_unity_m": [
+    -0.0,
+    -0.017526,
+    0.334188
+   ],
+   "axis_blender": [
+    0,
+    1,
+    0
+   ],
+   "axis_unity": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "scene_angle_deg": 0,
+   "states": {
+    "rest": 0
+   },
+   "note": "swings [-75.0, 75.0] deg",
+   "mass_g": 13.43
+  }
+ },
+ "springs": {
+  "ChargingHandleLatchSpring": {
+   "method": "static"
+  },
+  "ForwardAssistPawlSpring": {
+   "method": "static"
+  },
+  "ForwardAssistSpring": {
+   "method": "static"
+  },
+  "ElevationSpring": {
+   "method": "static"
+  },
+  "WindageDetentSpring": {
+   "method": "static"
+  },
+  "ElevationDetentSpring": {
+   "method": "static"
+  },
+  "RearSightBaseDetentSpring": {
+   "method": "static"
+  },
+  "PortCoverLatchSpring": {
+   "method": "static"
+  },
+  "PortCoverSpring": {
+   "method": "static"
+  },
+  "FrontSightDetentSpring": {
+   "method": "static"
+  },
+  "PivotPinDetentSpring": {
+   "method": "static"
+  },
+  "TakedownPinDetentSpring": {
+   "method": "static"
+  },
+  "ActionSpring": {
+   "method": "static"
+  },
+  "BufferRetainerSpring": {
+   "method": "static"
+  },
+  "BoltCatchSpring": {
+   "method": "static"
+  },
+  "MagCatchSpring": {
+   "method": "static"
+  },
+  "TriggerGuardSpring": {
+   "method": "static"
+  },
+  "HammerSpring": {
+   "method": "static"
+  },
+  "TriggerSpring": {
+   "method": "static"
+  },
+  "DisconnectorSpring": {
+   "method": "static"
+  },
+  "SelectorDetentSpring": {
+   "method": "static"
+  },
+  "AutoSearSpring": {
+   "method": "static"
+  },
+  "HammerPinRetainer": {
+   "method": "static"
+  },
+  "ButtplateDoorSpring": {
+   "method": "static"
+  },
+  "MagazineSpring": {
+   "method": "static"
+  }
+ },
+ "merged": {},
+ "frame_sets": {}
+}
