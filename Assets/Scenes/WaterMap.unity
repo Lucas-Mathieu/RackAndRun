@@ -39212,7 +39212,7 @@ Tilemap:
       - {fileID: -6696184952800023112, guid: 4bb7756b0aa1b4dd0a677984fa6d94f5, type: 2}
       - {fileID: -2378785610024650043, guid: 4bb7756b0aa1b4dd0a677984fa6d94f5, type: 2}
       - {fileID: 2909193626222849240, guid: 4bb7756b0aa1b4dd0a677984fa6d94f5, type: 2}
-      m_AnimationSpeed: 4.198125
+      m_AnimationSpeed: 5.136546
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 11, y: 99, z: 0}
@@ -39356,6 +39356,62 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7230884898446408864, guid: 0a5e2eb094bd9467094735039e3e267d, type: 3}
   m_PrefabInstance: {fileID: 833579954}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &922991900
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 922991901}
+  - component: {fileID: 922991902}
+  m_Layer: 0
+  m_Name: DivingGear
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &922991901
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 922991900}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1537023397}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &922991902
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 922991900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40b584c07ea1ce945895a0ebff860645, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Visuals.DivingGear
+  _scanInterval: 0.5
+  _frameColor: {r: 0.16470589, g: 0.12941177, b: 0.11372549, a: 1}
+  _glassColor: {r: 0.22745098, g: 0.60784316, b: 0.6392157, a: 1}
+  _tubeColor: {r: 0.9490196, g: 0.5411765, b: 0.22745098, a: 1}
+  _tipColor: {r: 1, g: 0.8784314, b: 0.47843137, a: 1}
+  _breathInterval: {x: 1.2, y: 2.4}
+  _bubblesPerBreath: {x: 2, y: 4}
+  _bubbleSpacing: 0.22
+  _bubbleRiseSpeed: 1.6
+  _bubbleLifetime: 1.4
+  _bubbleWobble: 0.08
+  _bubbleColor: {r: 0.76862746, g: 0.9490196, b: 0.9019608, a: 1}
 --- !u!1 &976109892
 GameObject:
   m_ObjectHideFlags: 0
@@ -39592,55 +39648,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5407718575725283014, guid: b89a27df213704331a0caa38253aae00, type: 3}
   m_PrefabInstance: {fileID: 1074068184}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &1089557180
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1089557181}
-  - component: {fileID: 1089557182}
-  m_Layer: 0
-  m_Name: DivingGear
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1089557181
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1089557180}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1537023397}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1089557182
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1089557180}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 40b584c07ea1ce945895a0ebff860645, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Visuals.DivingGear
-  _scanInterval: 0.5
-  _frameColor: {r: 0.16470589, g: 0.12941177, b: 0.11372549, a: 1}
-  _glassColor: {r: 0.22745098, g: 0.60784316, b: 0.6392157, a: 1}
-  _tubeColor: {r: 0.9490196, g: 0.5411765, b: 0.22745098, a: 1}
-  _tipColor: {r: 1, g: 0.8784314, b: 0.47843137, a: 1}
 --- !u!1001 &1125103249
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -40422,7 +40429,7 @@ Transform:
   - {fileID: 629033227}
   - {fileID: 1211800436}
   - {fileID: 1871327021}
-  - {fileID: 1089557181}
+  - {fileID: 922991901}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1583502694
