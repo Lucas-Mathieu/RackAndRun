@@ -42,7 +42,7 @@ namespace RackRun.Weapons
     /// <summary>
     /// Base interactive weapon controller for Rack &amp; Run powered directly by Lockwork's pure-C# IMechanism physics simulation.
     /// Handles sub-stepped action simulation, visual recoil kick, ejected brass/shell physics, targeted cutaway/X-ray,
-    /// escalating dynamic &amp; scripted malfunctions with custom AudioClip slots and step-by-step fix highlights,
+    /// escalating dynamic &amp; scripted malfunctions with step-by-step fix highlights,
     /// and exposes a clean 2D-mouse control interface + WeaponState for Enemy AI.
     /// </summary>
     [DisallowMultipleComponent]
@@ -54,15 +54,14 @@ namespace RackRun.Weapons
         [Header("Incidents de tir et risque dynamique")]
         [SerializeField] private MalfunctionSettings _malfunctionSettings = MalfunctionSettings.Default;
 
-        [Header("Audio des incidents de tir (glisser les AudioClip ici)")]
-        [Tooltip("Sons joués automatiquement quand un incident survient ou est résolu. Si un slot spécifique est vide, GenericMalfunction est joué.")]
-        [SerializeField] private MalfunctionAudioSlots _malfunctionAudio;
-
         [Header("Chargeur de rechange et cartouches libres")]
         [SerializeField] private LooseItemSettings _looseItems = LooseItemSettings.Default;
 
         [Header("Insertion chargeur sur culasse fermée")]
         [SerializeField] private ClosedBoltInsertSettings _closedBoltEffort = ClosedBoltInsertSettings.Default;
+
+        [Header("Sons (repris de Lockwork)")]
+        [SerializeField] private WeaponSoundSettings _sounds = WeaponSoundSettings.Default;
 
         protected LooseItemSettings LooseItems => _looseItems;
         protected ClosedBoltInsertSettings ClosedBoltInsert => _closedBoltEffort;
@@ -71,11 +70,6 @@ namespace RackRun.Weapons
         {
             get => _malfunctionSettings;
             set => _malfunctionSettings = value;
-        }
-        public MalfunctionAudioSlots MalfunctionAudio
-        {
-            get => _malfunctionAudio;
-            set => _malfunctionAudio = value;
         }
 
         public IMechanism Action { get; protected set; }
@@ -104,9 +98,15 @@ namespace RackRun.Weapons
         public event Action<MalfunctionType, string> OnMalfunctionTriggered;
         public event Action<MalfunctionType> OnMalfunctionCleared;
 
-        AudioSource _clipSource;
         readonly List<Transform> _fixHighlightBuf = new List<Transform>();
         float _recentShotTimer;
+
+        // Sons
+        WeaponVoice _voice;
+        string _lastHammerCatch = "";
+        bool _soundStateKnown;
+        bool _prevMagSeated;
+        int _prevTubeRounds;
 
         // Simulation & stylish recoil feel
         public float SimTimeScale = 1.0f;
@@ -150,20 +150,13 @@ namespace RackRun.Weapons
         protected virtual void OnDisable()
         {
             All.Remove(this);
+            WeaponSfx.StopRails(this);
         }
 
         protected virtual void Awake()
         {
             var anim = GetComponent<Animator>();
             if (anim) anim.enabled = false;
-
-            _clipSource = GetComponent<AudioSource>();
-            if (!_clipSource)
-            {
-                _clipSource = gameObject.AddComponent<AudioSource>();
-                _clipSource.playOnAwake = false;
-                _clipSource.spatialBlend = 0f;
-            }
 
             _baseWorldPos = transform.position;
             _baseWorldRot = transform.rotation;
@@ -173,6 +166,7 @@ namespace RackRun.Weapons
 
             CacheRestPoses();
             InitWeapon();
+            _voice = new WeaponVoice(_sounds, WeaponSoundStems);
             Cutaway = new WeaponCutaway(transform, GetOuterPartNames(), GetCutawayRules());
             BuildControlZones();
             HookActionEvents();
@@ -265,10 +259,61 @@ namespace RackRun.Weapons
         protected abstract void BeforeSim(float dt);
         protected abstract void PoseRig(float dt);
         protected abstract void SpawnEjectedVisual(bool live);
-        protected abstract WeaponAudio.SoundId ShotSound { get; }
         protected virtual float RecoilBackImpulse => 0.014f;
         protected virtual float RecoilPitchImpulse => 0.75f;
         protected virtual float RecoilBoltKickScale => 0.0012f;
+
+        // ---- Sons ----
+
+        /// <summary>Les prises propres à l'arme qui remplacent les génériques (racines de fichiers dans Resources/Sfx).</summary>
+        protected virtual IReadOnlyDictionary<WeaponSfxId, string> WeaponSoundStems => null;
+        /// <summary>Vitesse (m/s) de la pièce principale à laquelle sa butée arrière sonne à plein volume (Lockwork : Recoil.RearLoud).</summary>
+        protected virtual float DefaultRearLoudSpeed => 3f;
+        /// <summary>Idem pour le retour en batterie (Lockwork : Recoil.HomeLoud).</summary>
+        protected virtual float DefaultHomeLoudSpeed => 3.5f;
+
+        /// <summary>Joue un bruit mécanique de l'arme (volume relatif, multiplié par les volumes de l'Inspector).</summary>
+        protected void PlaySfx(WeaponSfxId id, float volume)
+        {
+            if (_voice == null || volume <= 0f) return;
+            if (id == WeaponSfxId.Shot)
+            {
+                float shot = volume * _sounds.ShotVolume * _sounds.MasterVolume;
+                WeaponSfx.Play(_voice.Pick(id), shot, _sounds.PitchJitter, shot: true, tailVolume: shot * _sounds.ShotTailVolume);
+                return;
+            }
+            WeaponSfx.Play(_voice.Pick(id), volume * _sounds.MechanicsVolume * _sounds.MasterVolume, _sounds.PitchJitter);
+        }
+
+        /// <summary>
+        /// Chargeur engagé ou retiré, cartouche entrée dans le tube : lus sur l'état de la simulation à chaque image, quel
+        /// que soit le geste qui les a produits (glisser, clic, raccourci de test).
+        /// </summary>
+        void UpdateStateSounds()
+        {
+            bool seated = Action.MagSeated;
+            int tube = Action.FeedKind == FeedKind.Tube ? Action.MagRounds : 0;
+            if (_soundStateKnown)
+            {
+                if (Action.FeedKind == FeedKind.DetachableBox && seated != _prevMagSeated)
+                    PlaySfx(seated ? WeaponSfxId.MagIn : WeaponSfxId.MagOut, seated ? 0.9f : 0.6f);
+                if (tube > _prevTubeRounds)
+                    PlaySfx(WeaponSfxId.RoundClick, 0.6f);
+            }
+            _soundStateKnown = true;
+            _prevMagSeated = seated;
+            _prevTubeRounds = tube;
+        }
+
+        /// <summary>La pièce principale tirée ou accompagnée à la main : frottement sur ses rails et ressort récupérateur.</summary>
+        void UpdateRailsSound()
+        {
+            float speed = Mathf.Abs((float)Action.V);
+            // Un cycle de tir dure un vingtième de seconde et a ses deux chocs : seule une main lente fait frotter
+            bool byHand = (IsDraggingAnyControl || QuickRacking) && speed < 3f;
+            float shut = Action.Stroke > 1e-6 ? Mathf.Clamp01((float)(Action.S / Action.Stroke)) : 0f;
+            WeaponSfx.Rails(this, byHand ? speed : 0f, shut, _sounds.RailsVolume * _sounds.MasterVolume);
+        }
 
         // ---- Malfunction Virtual Hooks ----
 
@@ -330,14 +375,6 @@ namespace RackRun.Weapons
             return UnityEngine.Random.value < CurrentMalfunctionRisk;
         }
 
-        protected void PlayClipOrFallback(AudioClip clip, WeaponAudio.SoundId fallback, float volume = 0.85f)
-        {
-            if (clip && _clipSource)
-                _clipSource.PlayOneShot(clip, volume);
-            else
-                WeaponAudio.Play(fallback, volume);
-        }
-
         protected void ReportMalfunction(MalfunctionType type, string title, string hint, bool lowerRisk = true)
         {
             bool changed = ActiveMalfunction != type;
@@ -347,9 +384,6 @@ namespace RackRun.Weapons
             if (changed && type != MalfunctionType.None)
             {
                 if (lowerRisk) LowerRiskAfterMalfunction();
-                var clip = _malfunctionAudio.GetClipFor(type);
-                if (clip && _clipSource)
-                    _clipSource.PlayOneShot(clip, 0.9f);
                 OnMalfunctionTriggered?.Invoke(type, title);
             }
         }
@@ -363,10 +397,6 @@ namespace RackRun.Weapons
             IncidentHint = "";
             LastClearedNotice = string.IsNullOrEmpty(clearedMsg) ? $"Résolu : {GetMalfunctionShortName(prev)}" : clearedMsg;
             LastClearedTimer = 2.0f;
-            if (_malfunctionAudio.MalfunctionCleared && _clipSource)
-                _clipSource.PlayOneShot(_malfunctionAudio.MalfunctionCleared, 0.85f);
-            else
-                WeaponAudio.Play(WeaponAudio.SoundId.SelectorDetent, 0.65f);
             OnMalfunctionCleared?.Invoke(prev);
         }
 
@@ -444,32 +474,68 @@ namespace RackRun.Weapons
             Action.OnShot += () =>
             {
                 _recentShotTimer = 0.14f;
-                WeaponAudio.Play(ShotSound, 0.85f);
+                PlaySfx(WeaponSfxId.Shot, 1f);
                 AddRecoil(RecoilBackImpulse, RecoilPitchImpulse);
                 EscalateRiskFromShot();
                 OnShotForDynamicRisk();
             };
-            Action.OnDry += () => WeaponAudio.Play(WeaponAudio.SoundId.DryClick, 0.70f);
-            Action.OnEject += live => SpawnEjectedVisual(live);
+            Action.OnEject += live =>
+            {
+                PlaySfx(live ? WeaponSfxId.Feed : WeaponSfxId.Case, 0.3f);
+                SpawnEjectedVisual(live);
+            };
+            Action.OnDry += () => PlaySfx(WeaponSfxId.Dry, 0.9f);
+            Action.OnFeedStart += () => PlaySfx(WeaponSfxId.Feed, 0.6f);
             Action.OnImpact += (id, speed, end) =>
             {
+                PlayImpactSound(id, (float)speed, end);
                 if (speed < 0.25) return;
-                if (id == "cover")
-                    WeaponAudio.Play(WeaponAudio.SoundId.CoverSnap, Mathf.Clamp01((float)speed / 30f) * 0.55f);
-                else if (id == Action.MainMember || id == "bolt" || id == "carrier" || id == "slide" || id == "forend")
+                if (id == Action.MainMember || id == "bolt" || id == "carrier" || id == "slide" || id == "forend")
                 {
                     float sNorm = Mathf.Clamp01((float)speed / 6f);
-                    WeaponAudio.Play(end == MemberEnd.Max ? WeaponAudio.SoundId.BoltRear : WeaponAudio.SoundId.BoltHome, sNorm * 0.55f);
                     float kick = (end == MemberEnd.Max ? 1f : -0.65f) * RecoilBoltKickScale * sNorm;
                     _recoilBackVel += kick * 26f;
                     _recoilPitchVel += (end == MemberEnd.Max ? 0.25f : -0.35f) * sNorm * 14f;
                 }
             };
-            Action.OnCaught += id =>
+            Action.OnCaught += PlayCatchSound;
+        }
+
+        /// <summary>Une pièce en butée : la pièce principale à ses deux bouts, le volet de fenêtre, la poignée d'armement.</summary>
+        void PlayImpactSound(string id, float v, MemberEnd end)
+        {
+            if (id == Action.MainMember)
             {
-                if (id == "bolt catch" || id == "slide stop")
-                    WeaponAudio.Play(WeaponAudio.SoundId.SelectorDetent, 0.55f);
-            };
+                float rear = _sounds.RearLoudSpeed > 0f ? _sounds.RearLoudSpeed : DefaultRearLoudSpeed;
+                float home = _sounds.HomeLoudSpeed > 0f ? _sounds.HomeLoudSpeed : DefaultHomeLoudSpeed;
+                if (end == MemberEnd.Max) PlaySfx(WeaponSfxId.CarrierRear, Mathf.Clamp01(v / Mathf.Max(0.01f, rear)));
+                else PlaySfx(WeaponSfxId.CarrierHome, Mathf.Clamp01(v / Mathf.Max(0.01f, home)));
+            }
+            // Volet de tôle emboutie claquant sur sa butée, puis repris par son loquet
+            else if (id == "cover" && end == MemberEnd.Max && v > 0.5f) PlaySfx(WeaponSfxId.SeatSheet, Mathf.Clamp01(v / 40f) * 0.5f);
+            else if (id == "cover" && end == MemberEnd.Min && v > 0.2f) PlaySfx(WeaponSfxId.Detent, 0.5f);
+            else if (id == "handle" && end == MemberEnd.Min && v > 0.05f) PlaySfx(WeaponSfxId.SeatSmall, Mathf.Clamp01(v / 2f));
+        }
+
+        /// <summary>Un cran qui prend une pièce : chien armé ou relâché par le séparateur, culasse prise ouverte, verrou de pompe.</summary>
+        void PlayCatchSound(string id)
+        {
+            switch (id)
+            {
+                case "trigger sear":
+                case "sear":
+                    // Pris par la gâchette juste après le séparateur : c'est la détente qu'on relâche après un tir
+                    PlaySfx(_lastHammerCatch == "disconnector" ? WeaponSfxId.TriggerReset : WeaponSfxId.HammerCock, 0.45f);
+                    break;
+                case "bolt catch":
+                case "slide stop":
+                    PlaySfx(WeaponSfxId.Seat, 0.6f);
+                    break;
+                case "action lock":
+                    PlaySfx(WeaponSfxId.Detent, 0.3f);
+                    break;
+            }
+            if (id == "trigger sear" || id == "sear" || id == "disconnector" || id == "auto sear") _lastHammerCatch = id;
         }
 
         protected void AddRecoil(float backMeters, float pitchDeg)
@@ -522,6 +588,8 @@ namespace RackRun.Weapons
 
             UpdateMalfunctionState(dt);
             UpdateWeaponStateEnum();
+            UpdateStateSounds();
+            UpdateRailsSound();
 
             UpdateRecoil(dt);
             PoseRig(dt);
@@ -646,7 +714,7 @@ namespace RackRun.Weapons
         {
             if (Action == null || Action.Modes == null || Action.Modes.Count <= 1) return;
             Action.Mode = (Action.Mode + 1) % Action.Modes.Count;
-            WeaponAudio.Play(WeaponAudio.SoundId.SelectorDetent, 0.70f);
+            PlaySfx(WeaponSfxId.Selector, 0.6f);
         }
 
         public virtual void BeginSlideDrag() { QuickRacking = false; IsDraggingAnyControl = true; }

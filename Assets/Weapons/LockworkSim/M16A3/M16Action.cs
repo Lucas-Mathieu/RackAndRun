@@ -197,6 +197,12 @@ namespace Lockwork.M16A3
             ChargingHandle.Force(() => ChargingHandle.Mass * -GravZ);         // its weight along the bore, + rearward
             _handleHand = Handle(ChargingHandle, pushMax: 60, pullMax: 400);
             Contact("handle on key", ChargingHandle, Carrier, Curve.Follow(0, 1), Side.Above);       // the carrier is at least as far back as the handle
+            // Le levier n'a pas d'élan propre : la clé le pousse, le frottement de son verrou sur la carcasse l'arrête. Lâché arme ouverte, il suit la
+            // carcasse jusqu'à l'arrêtoir et reste là où elle s'arrête (sans ça il filait seul jusqu'au bout sur son élan). Il ne s'en sépare que si
+            // l'inclinaison de l'arme vainc son frottement, ou si on le tient.
+            Contact("handle rides key", ChargingHandle, Carrier, Curve.Follow(0, 1), Side.Below,
+                () => !_handleHand.Holding && ChargingHandle.X > 0.001 && ChargingHandle.X >= Carrier.X - 0.0005 && Carrier.V <= 0.05
+                      && ChargingHandle.Mass * Math.Abs(GravZ) <= ChargingHandle.Friction);
             // the latch's tooth drops into the receiver's recess at home and holds it there; a hand on the handle presses the latch (at the left wing) and frees it
             HandleLatch = Catch("handle latch", ChargingHandle, 0, +1, () => !_handleHand.Holding);
 

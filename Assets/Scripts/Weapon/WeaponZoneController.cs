@@ -27,7 +27,11 @@ namespace RackAndRun.Weapon
         [Tooltip("Largeur et hauteur de la partie cadrée, en mètres. Réduire la largeur grossit l'arme.")]
         [SerializeField] private Vector2 _focusSize;
 
+        [Tooltip("Ce que l'arme envoie dans la zone de jeu à chaque coup (projectiles, dispersion, dégâts).")]
+        [SerializeField] private WeaponBallisticsProfile _ballistics;
+
         public RackRunWeapon Weapon => _weapon;
+        public WeaponBallisticsProfile Ballistics => _ballistics;
         public string ShortName => _shortName;
         public Vector2 FocusCenter => _focusCenter;
         public Vector2 FocusSize => _focusSize;
@@ -104,6 +108,10 @@ namespace RackAndRun.Weapon
 
         /// <summary>État de l'arme active, lisible par l'IA ennemie et le HUD de jeu.</summary>
         public WeaponState ActiveWeaponState => _active ? _active.State : WeaponState.Ready;
+
+        /// <summary>Profil balistique de l'arme active (null si elle n'en a pas).</summary>
+        public WeaponBallisticsProfile ActiveBallistics =>
+            _activeIndex >= 0 && _activeIndex < _weapons.Length ? _weapons[_activeIndex].Ballistics : null;
 
         /// <summary>Déclenché à chaque coup réellement parti (pas sur un clic à vide ni pendant un incident).</summary>
         public event System.Action ShotFired;

@@ -12,6 +12,9 @@ namespace RackAndRun.Combat
         private float _damage;
         private string _ownerTag;
 
+        /// <summary>Vitesse de vol, lue par les tireurs pour anticiper le déplacement de leur cible.</summary>
+        public float Speed => _speed;
+
         public void Launch(Vector2 direction, float damage, GameObject owner)
         {
             _damage = damage;

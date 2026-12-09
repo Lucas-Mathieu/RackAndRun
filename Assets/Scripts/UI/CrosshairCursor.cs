@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace RackAndRun.UI
 {
@@ -25,11 +26,30 @@ namespace RackAndRun.UI
         [Tooltip("Espace vide au centre en pixels (0 = « + » plein).")]
         [SerializeField, Range(0, 16)] private int _centerGap = 3;
 
+        [Tooltip("Découpage de l'écran. Renseigné, le viseur ne s'affiche que dans la zone de jeu : " +
+                 "sur la zone de l'arme, la souris retrouve le curseur normal pour manipuler.")]
+        [SerializeField] private SplitScreenLayout _layout;
+
         private Texture2D _texture;
+        private bool _visible;
 
         private void OnEnable()
         {
             SetVisible(true);
+        }
+
+        private void Update()
+        {
+            if (_layout == null || Mouse.current == null)
+            {
+                return;
+            }
+
+            bool inGameZone = _layout.GetZone(Mouse.current.position.ReadValue()) == ScreenZone.Game;
+            if (inGameZone != _visible)
+            {
+                SetVisible(inGameZone);
+            }
         }
 
         private void OnDisable()
@@ -58,6 +78,7 @@ namespace RackAndRun.UI
         /// <summary>Affiche le viseur, ou rétablit le curseur système.</summary>
         public void SetVisible(bool visible)
         {
+            _visible = visible;
             if (!visible)
             {
                 Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);

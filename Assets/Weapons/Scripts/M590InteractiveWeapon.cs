@@ -10,7 +10,12 @@ namespace RackRun.Weapons
     /// Interactive Mossberg 590A1 powered directly by Lockwork's M590Action, M590Rig, and M590RigFx.
     /// Features real pump-action cycling, tang safety, cocked action lock lever, targeted cutaway
     /// (receiver, chamber, trigger housing, and tube shells visible), escalating dynamic &amp; scripted
-    /// malfunctions (Short-Stroke, Dud, Stovepipe, Tube Double Feed), and hands-in-action clearing.
+    /// malfunctions (Short-Stroke, Dud, Stovepipe, Double Feed, Tube Double Feed), and hands-in-action clearing.
+    /// <para>
+    /// Jusqu'à trois cartouches peuvent se trouver dans le boîtier en même temps, chacune a son propre visuel :
+    /// celle de la chambre (en cours d'alimentation, chambrée ou tirée par l'extracteur), celle de l'élévateur,
+    /// et celle qu'un arrêtoir défaillant laisse filer sous l'élévateur.
+    /// </para>
     /// </summary>
     public sealed class M590InteractiveWeapon : RackRunWeapon
     {
@@ -42,6 +47,22 @@ namespace RackRun.Weapons
         [Tooltip("Durée (secondes) du trajet d'une cartouche glissée par la fenêtre d'éjection jusqu'à l'élévateur.")]
         [SerializeField, Range(0.05f, 0.5f)] private float _chamberInsertTime = 0.16f;
 
+        [Header("Alimentation : cartouche lâchée par la culasse")]
+        [Tooltip("Longueur de cartouche (millimètres) engagée dans la chambre à partir de laquelle elle y reste coincée quand on ramène la pompe en arrière. En dessous, elle redescend avec l'élévateur. Une cartouche restée dans la chambre provoque une double alimentation si la pompe revient à fond.")]
+        [SerializeField, Range(2f, 40f)] private float _chamberHoldInsertMm = 10f;
+        [Tooltip("Jeu (millimètres) entre l'étui et la chambre : règle de combien la cartouche lâchée par la culasse pique du culot.")]
+        [SerializeField, Range(0.1f, 1.5f)] private float _chamberClearanceMm = 0.45f;
+        [Tooltip("Course de culasse (millimètres) sur laquelle la cartouche quitte l'élévateur et s'aligne sur la chambre au début de l'alimentation. Petit = à-coup visible en pompant lentement.")]
+        [SerializeField, Range(1f, 20f)] private float _stripSettleMm = 8f;
+        [Tooltip("Durée (secondes) de la retombée sur l'élévateur d'une cartouche pas assez engagée dans la chambre.")]
+        [SerializeField, Range(0.03f, 0.4f)] private float _fallBackTime = 0.12f;
+
+        [Header("Sûreté : halo")]
+        [Tooltip("Entoure le bouton de sûreté d'un halo à la couleur de l'état (vert en sûreté, rouge en feu). La sûreté garde sa taille et son orientation.")]
+        [SerializeField] private bool _safetyGlow = true;
+        [SerializeField] private Color _safetySafeColor = new Color(0.16f, 0.72f, 0.34f, 1f);
+        [SerializeField] private Color _safetyFireColor = new Color(0.90f, 0.13f, 0.10f, 1f);
+
         PartRest[] _slide, _bolt, _safety, _shell;
         PartRest _firingPin, _fpCollar, _lock, _hammer, _guide, _plunger, _mainspring;
         PartRest _sear, _searSpring, _trigger, _tstop, _disc, _conn, _lever, _elev, _follower, _magSpring;
@@ -49,8 +70,10 @@ namespace RackRun.Weapons
         Transform[] _tubeShells;
         MeshRenderer[] _shellR;
 
-        // Visible second crimson 12ga shell wedged halfway out of the tube under the elevator during TubeDoubleFeed
+        // Deuxième cartouche sortie du tube sous l'élévateur (double alimentation du tube)
         GameObject _wedgedTubeShell;
+        // Cartouche posée sur l'élévateur : un visuel à elle, celle de la chambre peut être présente en même temps
+        GameObject _liftShell;
 
         TwoEndSpringMesh _magSpringMesh, _mainspringMesh, _fpSpringMesh, _detentSpringMesh, _exSpringRH, _exSpringLH, _trigSpringMesh;
         TorsionSpringMesh _searTorsion, _leverTorsion;
@@ -79,15 +102,25 @@ namespace RackRun.Weapons
         float _pumpStrokePeakX;
         bool _pumpStrokeActive;
 
+        // Retombée sur l'élévateur d'une cartouche lâchée par la culasse (-1 = aucune en cours)
+        float _fallBack = -1f;
+        int _seenFellBack;
+        Vector3 _lastFedPos, _fallFromPos;
+        Quaternion _lastFedRot = Quaternion.identity, _fallFromRot = Quaternion.identity;
+        // Part de la cartouche sortie sous l'élévateur encore dans le tube : elle y tient la pile en avant
+        float _stackExtra;
+
         // ---- Malfunction States ----
         bool _stovepipeActive;
-        bool _tubeDoubleFeedActive;
+        /// <summary>Une cartouche est sortie du tube sous l'élévateur (l'état est celui de la simulation).</summary>
+        bool TubeJam => _a != null && _a.ShellUnder;
         int _seenDuds;
         MalfunctionType _pendingDynamic = MalfunctionType.None;
         bool _pendingDynamicArmed;
 
-        // Hands-in-action drag for stovepipe hull or wedged tube shell
+        // Hands-in-action drag : douille en cheminée, cartouche restée dans la chambre, cartouche de l'élévateur, cartouche sous l'élévateur
         bool _draggingJammed;
+        WeaponControlZone _jamDragZone;
         Vector3 _jamDragOffset;
 
         // Lockwork M590RigFx two-stage hull ejection
@@ -115,6 +148,8 @@ namespace RackRun.Weapons
         WeaponControlZone _actionLockZone;
         WeaponControlZone _loadPortZone;
         WeaponControlZone _jammedShellZone;
+        WeaponControlZone _liftShellZone;
+        WeaponControlZone _wedgedShellZone;
 
         // ---- Cartouches libres : le joueur les porte une à une jusqu'à la fenêtre de chargement ----
         readonly List<Transform> _looseShellVisuals = new List<Transform>();
@@ -124,7 +159,8 @@ namespace RackRun.Weapons
         const float LooseShellLength = 0.0645f;
         const float LooseShellRadius = 0.0115f;
         const float LooseShellPitch = 0.028f;
-        const float WedgedShellOut = 0.026f;   // double alimentation : longueur de la 2e cartouche sortie du tube
+        const float JamPushIntoTube = 0.022f;  // poussée vers l'avant qui renvoie une cartouche dans le tube
+        const float JamPullOut = 0.024f;       // traction vers le bas qui sort une cartouche par la fenêtre de chargement
 
         static readonly Vector3 Back = Vector3.back;
         static readonly Vector3 Head = B(-16, 0, 0);
@@ -150,7 +186,9 @@ namespace RackRun.Weapons
         const float EjectorArm = 20.22f;
         const float LetBackTime = 0.05f;
         const double StovepipeBoltMin = 0.044;       // Bolt blocked 44 mm back (forend 56 mm back)
-        const double TubeDoubleFeedBoltMin = 0.042;  // Elevator wedged, blocking bolt 42 mm back
+        const float ChamberMouthMm = -16f;           // entrée de la chambre le long du canon (repère du modèle, mm)
+        const float LiftedHeadMm = -83.4f;           // culot de la cartouche posée sur l'élévateur
+        const float BoltLetGoMm = 3f;                // recul de la culasse sur lequel la cartouche lâchée prend son appui
 
         static readonly float[] TrigDeg = { 0, 1.2f, 6.25f, 8.75f };
         static readonly float[] SearDeg = { 0, 0, 14.25f, 21f };
@@ -170,16 +208,30 @@ namespace RackRun.Weapons
             MalfunctionType.ShortStroke,
             MalfunctionType.Dud,
             MalfunctionType.Stovepipe,
+            MalfunctionType.DoubleFeed,
             MalfunctionType.TubeDoubleFeed
         };
 
         static Vector3 B(float x, float y, float z) => new Vector3(-y, z, x) * 0.001f;
         static Vector3 BDir(float x, float y, float z) => new Vector3(-y, z, x).normalized;
 
-        protected override WeaponAudio.SoundId ShotSound => WeaponAudio.SoundId.Shot12ga;
         protected override float RecoilBackImpulse => 0.022f;
         protected override float RecoilPitchImpulse => 1.35f;
         protected override float RecoilBoltKickScale => 0.0010f;
+
+        // Sons propres au M590A1 (Lockwork, M590Weapon.Sounds) : son coup de 12, sa pompe et son clic à vide.
+        // La sûreté de queue de détente claque comme un cran (Lockwork : Sfx.Id.Detent).
+        static readonly Dictionary<WeaponSfxId, string> SoundStems = new Dictionary<WeaponSfxId, string>
+        {
+            { WeaponSfxId.Shot, "m590_shot" },
+            { WeaponSfxId.CarrierRear, "m590_pump_back" },
+            { WeaponSfxId.CarrierHome, "m590_pump_home" },
+            { WeaponSfxId.Dry, "m590_dry" },
+            { WeaponSfxId.Selector, "detent" },
+        };
+        protected override IReadOnlyDictionary<WeaponSfxId, string> WeaponSoundStems => SoundStems;
+        protected override float DefaultRearLoudSpeed => 2f;
+        protected override float DefaultHomeLoudSpeed => 2f;
         public override MalfunctionType[] SupportedMalfunctions => M590Malfunctions;
 
         public override string AmmoLabel
@@ -212,6 +264,7 @@ namespace RackRun.Weapons
             _a.Tube.Set(7, null, MagKind.Good);
             _a.DebugChamber(RoundKind.Good);
             _a.Mode = 0; // SAFE
+            _a.ChamberHolds = _chamberHoldInsertMm * 0.001;
 
             _slide = GetParts("ActionSlide", "Forend", "ActionSlideNut", "AntiRattleSpring", "BoltSlide");
             _bolt = GetParts("Bolt", "BoltLockPin", "FiringPinCollar", "FiringPinSpring", "FiringPinRetPin", "ExtractorRH", "ExtractorLH", "ExtractorPinRH", "ExtractorPinLH", "ExtractorSpringRH", "ExtractorSpringLH");
@@ -254,13 +307,18 @@ namespace RackRun.Weapons
 
             BuildTubeShells();
 
-            // Create wedged second shell visual for TubeDoubleFeed under the elevator
+            // Visuels des cartouches en plus de celle de la chambre : sous l'élévateur, et sur l'élévateur
             if (_shell.Length > 0)
             {
                 _wedgedTubeShell = CloneShellVisual(true);
                 _wedgedTubeShell.name = "WedgedTubeShell";
                 _wedgedTubeShell.transform.SetParent(transform, false);
                 _wedgedTubeShell.SetActive(false);
+
+                _liftShell = CloneShellVisual(true);
+                _liftShell.name = "LiftShell";
+                _liftShell.transform.SetParent(transform, false);
+                _liftShell.SetActive(false);
             }
 
             BuildLooseShellVisuals();
@@ -437,18 +495,13 @@ namespace RackRun.Weapons
             if (_elev != null && _elev.T) _loadPortZone.Parts.Add(_elev.T);
             Controls.Add(_loadPortZone);
 
-            _jammedShellZone = new WeaponControlZone
-            {
-                Id = "jammed_shell",
-                Label = "Cartouche cal. 12 coincée (Glisser pour dégager !)",
-                Kind = ControlKind.JammedRoundDrag,
-                ScreenPickRadiusPx = 38f,
-                ClickThroughReceiver = true,
-                IsInteractable = false
-            };
+            // Une zone par cartouche qu'on peut saisir dans le boîtier : le geste n'est pas le même pour chacune
+            _jammedShellZone = MakeJamZone("jammed_shell", 38f);
             for (int i = 0; i < _shell.Length; i++) if (_shell[i].T) _jammedShellZone.Parts.Add(_shell[i].T);
-            if (_wedgedTubeShell) _jammedShellZone.Parts.Add(_wedgedTubeShell.transform);
-            Controls.Add(_jammedShellZone);
+            _liftShellZone = MakeJamZone("lifted_shell", 26f);
+            AddChildren(_liftShellZone, _liftShell);
+            _wedgedShellZone = MakeJamZone("wedged_shell", 30f);
+            AddChildren(_wedgedShellZone, _wedgedTubeShell);
 
             _looseRounds.Clear();
             for (int i = 0; i < _looseShellVisuals.Count; i++)
@@ -469,6 +522,28 @@ namespace RackRun.Weapons
                 round.Present(0.15f + i * 0.07f);
                 _looseRounds.Add(round);
             }
+        }
+
+        WeaponControlZone MakeJamZone(string id, float pickRadiusPx)
+        {
+            var zone = new WeaponControlZone
+            {
+                Id = id,
+                Label = "Cartouche cal. 12 coincée (Glisser pour dégager !)",
+                Kind = ControlKind.JammedRoundDrag,
+                ScreenPickRadiusPx = pickRadiusPx,
+                ClickThroughReceiver = true,
+                IsInteractable = false
+            };
+            Controls.Add(zone);
+            return zone;
+        }
+
+        /// <summary>Les maillages d'un visuel cloné sont sur ses enfants (culot, étui) : ce sont eux qui sont visés et surlignés.</summary>
+        static void AddChildren(WeaponControlZone zone, GameObject visual)
+        {
+            if (!visual) return;
+            for (int c = 0; c < visual.transform.childCount; c++) zone.Parts.Add(visual.transform.GetChild(c));
         }
 
         // ---- Cartouches libres ----
@@ -501,7 +576,7 @@ namespace RackRun.Weapons
                 float onRail = Vector3.Dot(off, dir);
                 float aside = (off - dir * onRail).magnitude;
                 float leave = RailCaptureRadius + _tubeRailLeaveMm * 0.001f;
-                if (aside > leave || onRail < -leave || !TubeLoadable || _tubeDoubleFeedActive)
+                if (aside > leave || onRail < -leave || !TubeLoadable || TubeJam)
                 {
                     // Décrochée : elle revient sous le pointeur, hors de la zone de capture (pas de raccroche immédiate)
                     EndInsertion();
@@ -519,7 +594,7 @@ namespace RackRun.Weapons
             }
 
             round.Carry(localDeltaMeters);
-            if (round.Current != LooseRound.Phase.Carried || _tubeDoubleFeedActive || _insert != InsertKind.None) return;
+            if (round.Current != LooseRound.Phase.Carried || TubeJam || _insert != InsertKind.None) return;
 
             // Pompe en avant : le tube, par son rail sous la fenêtre de chargement
             if (TubeLoadable && MagazineSpots.TestCapture(round.Position - TubeRailStart, TubeEntryDir, TubeRailLead, RailCaptureRadius, out float along, out _))
@@ -620,7 +695,7 @@ namespace RackRun.Weapons
                 return;
             }
             // Double alimentation pendant l'insertion : la cartouche est rendue
-            if (_tubeDoubleFeedActive)
+            if (TubeJam)
             {
                 if (_carriedRound == round) _carriedRound = null;
                 round.Release();
@@ -654,7 +729,6 @@ namespace RackRun.Weapons
                         _suppressLoadPush = true;
                         if (TubeLoadable && _a.LoadTube())
                         {
-                            WeaponAudio.Play(WeaponAudio.SoundId.RoundClick, 0.75f);
                             round.Present(0.22f); // elle est dans l'arme : une autre arrive du coin
                         }
                         else
@@ -701,7 +775,7 @@ namespace RackRun.Weapons
                     {
                         if (_a.ElevatorTakes && _a.PlaceOnElevator())
                         {
-                            WeaponAudio.Play(WeaponAudio.SoundId.RoundClick, 0.75f);
+                            PlaySfx(WeaponSfxId.RoundClick, 0.5f);
                             round.Present(0.22f);
                         }
                         else round.Release();
@@ -734,9 +808,10 @@ namespace RackRun.Weapons
             Rect view = GetViewArea(fallbackView);
             // Les cartouches neuves partent de sous l'écran
             float entryY = GetViewHiddenBelow(fallbackView) - MagazineSpots.OffScreenMargin - LooseShellRadius;
-            bool blocked = _a == null || _tubeDoubleFeedActive;
+            bool blocked = _a == null || TubeJam;
             bool pumpForward = _a != null && _a.Forend.X <= _tubeLoadMaxPumpTravelMm * 0.001f;
-            string label = !blocked && TubeLoadable ? "Cartouche cal. 12 (Glisser sous la fenêtre de chargement puis la pousser dans le tube)"
+            string label = TubeJam ? "Cartouche cal. 12 (Dégagez d'abord la cartouche sortie sous l'élévateur)"
+                : !blocked && TubeLoadable ? "Cartouche cal. 12 (Glisser sous la fenêtre de chargement puis la pousser dans le tube)"
                 : !blocked && _a.ElevatorTakes ? "Cartouche cal. 12 (Pompe en arrière : glisser jusqu'à la fenêtre d'éjection)"
                 : pumpForward ? "Cartouche cal. 12 (Magasin plein : tirez ou actionnez la pompe)"
                 : "Cartouche cal. 12 (Pompe ouverte : le tube est fermé)";
@@ -835,6 +910,17 @@ namespace RackRun.Weapons
                         lowerRisk: true);
                     break;
 
+                case MalfunctionType.DoubleFeed:
+                    // Comme après un aller de pompe arrêté à mi-course puis un retour à fond : une cartouche reste
+                    // engagée dans la chambre, l'arrêtoir en lâche une autre sur l'élévateur
+                    if (!_a.Breech.OnLifter && _a.Tube.Count == 0) _a.Tube.Set(5, null, MagKind.Good);
+                    _a.SetHanging(0.030);
+                    if (!_a.Breech.OnLifter) _a.Breech.LoadLifter(_a.Tube.Release().Value);
+                    double liftStop = M590Action.CamTravel(M590Action.LiftStopsAt);
+                    if (_a.Forend.X < liftStop) { _a.Forend.X = liftStop; _a.Forend.V = 0; }
+                    ReportDoubleFeed(lowerRisk: true);
+                    break;
+
                 case MalfunctionType.TubeDoubleFeed:
                     if (_a.Tube.Count < 2) _a.Tube.Set(5, null, MagKind.Good);
                     ActivateTubeDoubleFeedInternal(lowerRisk: true);
@@ -845,32 +931,65 @@ namespace RackRun.Weapons
         void ResetJamFlagsForInject()
         {
             _stovepipeActive = false;
-            _tubeDoubleFeedActive = false;
             _pendingDynamic = MalfunctionType.None;
             _pendingDynamicArmed = false;
-            _draggingJammed = false;
-            _jamDragOffset = Vector3.zero;
-            if (_wedgedTubeShell) _wedgedTubeShell.SetActive(false);
-            if (_a != null && _a.Breech != null) _a.Breech.ExternalMin = 0;
+            StopJamDrag();
+            if (_a == null || _a.Breech == null) return;
+            _a.Breech.ExternalMin = 0;
+            // Les cartouches en trop retournent dans le tube : le nouvel incident part d'une arme saine
+            if (_a.ShellUnder) _a.ClearUnder(outOfThePort: false);
+            if (_a.Breech.Feeding) _a.TakeHanging();
+            if (_a.Breech.OnLifter && !_a.Tube.Full)
+            {
+                _a.Breech.OnLifter = false;
+                _a.Tube.Load(_a.Breech.LifterKind);
+            }
         }
 
+        /// <summary>
+        /// L'arrêtoir de cartouche lâche une cartouche de trop. Pompe en arrière, elle attend derrière celle de
+        /// l'élévateur et glisse dessous quand la pompe repart ; pompe en avant, elle sort aussitôt sous l'élévateur
+        /// relevé. La culasse se referme normalement : c'est au coup suivant que la pompe ne revient plus à fond.
+        /// </summary>
         void ActivateTubeDoubleFeedInternal(bool lowerRisk)
         {
-            if (_a == null || _a.Breech == null) return;
-            _tubeDoubleFeedActive = true;
-            _jamDragOffset = Vector3.zero;
-            if (!_a.Breech.OnLifter && _a.Tube.Count > 0)
+            if (_a == null || _a.Breech == null || _a.ShellUnder) return;
+            StopJamDrag();
+            bool elevatorDown = _a.Elevator.X > M590Action.UnderFrom;
+            if (elevatorDown && !_a.Breech.OnLifter && !_a.Breech.Feeding && _a.Tube.Count > 1)
                 _a.Breech.LoadLifter(_a.Tube.Release().Value);
-            if (_a.Tube.Count > 0) _a.Tube.Release(); // Second shell slipped halfway out under elevator!
-            _a.Breech.ExternalMin = TubeDoubleFeedBoltMin;
-            double needForend = M590Action.UnlockTravel + TubeDoubleFeedBoltMin + 0.012;
-            if (_a.Forend.X < needForend) { _a.Forend.X = needForend; _a.Forend.V = 0; }
-            if (_wedgedTubeShell) _wedgedTubeShell.SetActive(true);
+            if (_a.Tube.Count == 0) return;
+            _a.LetUnder(_a.Tube.Release().Value);
             ReportMalfunction(
                 MalfunctionType.TubeDoubleFeed,
-                "DOUBLE ALIMENTATION TUBE (Cartouche coincée sous l'élévateur !)",
-                "Saisissez et GLISSEZ la cartouche rouge vers l'avant dans le tube (ou vers le bas hors du boîtier) !",
+                "DOUBLE ALIMENTATION TUBE (l'arrêtoir a lâché une cartouche de trop)",
+                TubeJamHint(),
                 lowerRisk: lowerRisk);
+        }
+
+        bool WedgedUnderElevator => TubeJam && _a.UnderOut > 0.5 * (M590Action.UnderOutMin + M590Action.UnderOutMax);
+
+        string TubeJamHint()
+        {
+            return WedgedUnderElevator
+                ? "Cartouche sous l'élévateur : la pompe ne revient plus à fond. Repoussez-la vers l'AVANT dans le tube (ou tirez-la vers le BAS)"
+                : "Une 2e cartouche suit la première : elle glissera sous l'élévateur dès que la pompe repartira vers l'avant";
+        }
+
+        void ReportDoubleFeed(bool lowerRisk)
+        {
+            ReportMalfunction(
+                MalfunctionType.DoubleFeed,
+                "DOUBLE ALIMENTATION (deux cartouches dans le boîtier)",
+                DoubleFeedHint(),
+                lowerRisk: lowerRisk);
+        }
+
+        string DoubleFeedHint()
+        {
+            return _a != null && _a.LiftedBackToTube
+                ? "Retirez la cartouche de la chambre (glissez-la vers l'ARRIÈRE), ou repoussez celle de l'élévateur vers l'AVANT dans le tube"
+                : "Retirez la cartouche de la chambre (glissez-la vers l'ARRIÈRE), ou tirez la pompe à fond pour repousser l'autre dans le tube";
         }
 
         // ---- Control Interactions ----
@@ -908,72 +1027,141 @@ namespace RackRun.Weapons
         {
             base.BeginJammedRoundDrag(zone);
             _draggingJammed = true;
+            _jamDragZone = zone;
             _jamDragOffset = Vector3.zero;
         }
 
         public override void UpdateJammedRoundDrag(WeaponControlZone zone, Vector3 localDeltaMeters)
         {
-            if (!_draggingJammed || _a == null || _a.Breech == null) return;
+            if (!_draggingJammed || zone != _jamDragZone || _a == null || _a.Breech == null) return;
 
-            if (_stovepipeActive)
+            if (zone == _jammedShellZone)
             {
-                _jamDragOffset = Vector3.ClampMagnitude(localDeltaMeters, 0.055f);
-                if (localDeltaMeters.magnitude > 0.024f)
+                if (_stovepipeActive)
                 {
-                    ClearStovepipeVisual(localDeltaMeters);
+                    _jamDragOffset = Vector3.ClampMagnitude(localDeltaMeters, 0.055f);
+                    if (localDeltaMeters.magnitude > 0.024f)
+                    {
+                        ClearStovepipeVisual(localDeltaMeters);
+                    }
                 }
-                return;
+                else if (_a.IsDoubleFed) DragHangingShell(localDeltaMeters);
             }
-
-            if (_tubeDoubleFeedActive)
-            {
-                // Allow either shoving forward back into the magazine tube (+Z) OR pulling down out of the bottom port (-Y)!
-                Vector3 clamped = new Vector3(
-                    Mathf.Clamp(localDeltaMeters.x, -0.015f, 0.015f),
-                    Mathf.Clamp(localDeltaMeters.y, -0.055f, 0.008f),
-                    Mathf.Clamp(localDeltaMeters.z, -0.012f, 0.055f));
-                _jamDragOffset = clamped;
-
-                if (clamped.z > 0.022f)
-                {
-                    // Pushed cleanly back into the magazine tube!
-                    _draggingJammed = false;
-                    _jamDragOffset = Vector3.zero;
-                    _tubeDoubleFeedActive = false;
-                    if (_wedgedTubeShell) _wedgedTubeShell.SetActive(false);
-                    _a.Breech.ExternalMin = 0;
-                    _a.Tube.Load(RoundKind.Good);
-                    WeaponAudio.Play(WeaponAudio.SoundId.RoundClick, 0.85f);
-                    ClearReportedMalfunction("Cartouche repoussée dans le tube — pompe libérée !");
-                }
-                else if (clamped.y < -0.024f)
-                {
-                    // Pulled straight down out of the bottom loading port!
-                    _draggingJammed = false;
-                    _jamDragOffset = Vector3.zero;
-                    _tubeDoubleFeedActive = false;
-                    if (_wedgedTubeShell) _wedgedTubeShell.SetActive(false);
-                    _a.Breech.ExternalMin = 0;
-                    var go = CloneShellVisual(true);
-                    SpawnFlyingCase(go, TubeHead + Back * 0.030f + clamped, Quaternion.identity, new Vector3(0.4f, -0.8f, -0.2f), new Vector3(3f, 2f, 5f), Vector3.forward * LiveCentre);
-                    ClearReportedMalfunction("Cartouche dégagée par le bas — pompe libérée !");
-                }
-            }
+            else if (zone == _liftShellZone) DragLiftedShell(localDeltaMeters);
+            else if (zone == _wedgedShellZone) DragWedgedShell(localDeltaMeters);
         }
 
         public override void EndJammedRoundDrag(WeaponControlZone zone)
         {
             base.EndJammedRoundDrag(zone);
+            StopJamDrag();
+        }
+
+        void StopJamDrag()
+        {
             _draggingJammed = false;
+            _jamDragZone = null;
             _jamDragOffset = Vector3.zero;
+        }
+
+        /// <summary>Déplacement donné par la main à la cartouche de <paramref name="zone"/> (nul si ce n'est pas elle qu'on tient).</summary>
+        Vector3 JamDragOffsetFor(WeaponControlZone zone)
+        {
+            return _draggingJammed && zone != null && _jamDragZone == zone ? _jamDragOffset : Vector3.zero;
+        }
+
+        /// <summary>
+        /// Double alimentation : la cartouche restée dans la chambre. Elle ne peut que reculer dans l'axe du canon
+        /// tant que son ogive y est engagée, puis elle sort par la fenêtre d'éjection.
+        /// </summary>
+        void DragHangingShell(Vector3 delta)
+        {
+            float inChamber = Mathf.Max(0f, (float)_a.InChamber);
+            // Elle ne recule pas plus loin que la tête de culasse
+            float room = Mathf.Max(0.004f, (float)_a.Bolt.X - FedBoltPlace() - 0.001f);
+            float need = Mathf.Min(inChamber + 0.006f, room);
+            float back = Mathf.Clamp(-delta.z, 0f, room);
+            float free = Mathf.Clamp01((back - inChamber) / 0.006f);
+            _jamDragOffset = new Vector3(0f, Mathf.Clamp(delta.y, 0f, 0.03f) * free, -back);
+            if (back < need) return;
+
+            Vector3 at = _lastFedPos + _jamDragOffset;
+            Quaternion rot = _lastFedRot;
+            StopJamDrag();
+            if (_a.TakeHanging() == null) return;
+            PlaySfx(WeaponSfxId.RoundClick, 0.5f);
+            SpawnFlyingCase(CloneShellVisual(true), at, rot, new Vector3(0.9f, 0.5f, -0.4f), new Vector3(2f, 5f, 3f), Vector3.forward * LiveCentre);
+        }
+
+        /// <summary>
+        /// Double alimentation : la cartouche de l'élévateur. Élévateur baissé, elle est dans l'axe du tube : on l'y
+        /// repousse au-delà de l'arrêtoir, comme au chargement.
+        /// </summary>
+        void DragLiftedShell(Vector3 delta)
+        {
+            if (!_a.IsDoubleFed || !_a.LiftedBackToTube)
+            {
+                _jamDragOffset = Vector3.zero;
+                return;
+            }
+            float push = Mathf.Clamp(delta.z, 0f, 0.05f);
+            _jamDragOffset = new Vector3(0f, 0f, push);
+            if (push < JamPushIntoTube) return;
+
+            StopJamDrag();
+            if (!_a.PushLiftedBack()) return;
+            CommitIntoTube(TubeHead.z - B(LiftedHeadMm, 0f, 0f).z - push);
+        }
+
+        /// <summary>
+        /// Double alimentation du tube : la cartouche sortie sous l'élévateur. On la repousse dans le tube par la
+        /// fenêtre de chargement (l'élévateur est relevé, comme pour charger), ou on la sort par le bas.
+        /// </summary>
+        void DragWedgedShell(Vector3 delta)
+        {
+            if (!TubeJam) return;
+            float outNow = (float)_a.UnderOut;
+            Vector3 clamped = new Vector3(0f, Mathf.Clamp(delta.y, -0.055f, 0.004f), Mathf.Clamp(delta.z, -0.006f, outNow));
+            _jamDragOffset = clamped;
+
+            if (clamped.z >= Mathf.Min(JamPushIntoTube, outNow - 0.002f))
+            {
+                float left = outNow - clamped.z;
+                StopJamDrag();
+                if (!_a.ClearUnder(outOfThePort: false)) return;
+                CommitIntoTube(left);
+                ClearReportedMalfunction("Cartouche repoussée dans le tube — pompe libérée !");
+            }
+            else if (clamped.y < -JamPullOut)
+            {
+                WedgedShellPose(outNow, out Vector3 at, out Quaternion rot);
+                StopJamDrag();
+                if (!_a.ClearUnder(outOfThePort: true)) return;
+                PlaySfx(WeaponSfxId.RoundClick, 0.5f);
+                SpawnFlyingCase(CloneShellVisual(true), at + clamped, rot, new Vector3(0.4f, -0.8f, -0.2f), new Vector3(3f, 2f, 5f), Vector3.forward * LiveCentre);
+                ClearReportedMalfunction("Cartouche dégagée par le bas — pompe libérée !");
+            }
+        }
+
+        /// <summary>
+        /// Une cartouche tenue à la main vient d'entrer dans le tube, son culot encore à <paramref name="headBehindMouth"/>
+        /// mètres en arrière de l'entrée : la pile finit sa glissade depuis là, sans à-coup.
+        /// </summary>
+        void CommitIntoTube(float headBehindMouth)
+        {
+            float y = 1f - Mathf.Clamp01(headBehindMouth / Pitch);
+            // Réciproque de SmoothStep : là où en est la glissade de la pile (StackBehind) pour ce reste de course
+            float u = 0.5f - Mathf.Sin(Mathf.Asin(1f - 2f * y) / 3f);
+            _loadPushSeed = Mathf.Clamp01(u) * LoadPushTime;
+            _stackExtra = 0f;
         }
 
         void ClearStovepipeVisual(Vector3 pullDirLocal)
         {
-            _draggingJammed = false;
-            _jamDragOffset = Vector3.zero;
+            StopJamDrag();
             _stovepipeActive = false;
             if (_a != null && _a.Breech != null) _a.Breech.ExternalMin = 0;
+            PlaySfx(WeaponSfxId.Case, 0.45f);
             var go = CloneShellVisual(false);
             Vector3 vel = pullDirLocal.sqrMagnitude > 1e-4f
                 ? pullDirLocal.normalized * 1.4f + new Vector3(0.9f, 0.5f, 0f)
@@ -992,7 +1180,7 @@ namespace RackRun.Weapons
                     break;
                 case ControlKind.ActionLock:
                     _leverHoldTimer = 2.5f;
-                    WeaponAudio.Play(WeaponAudio.SoundId.SelectorDetent, 0.65f);
+                    PlaySfx(WeaponSfxId.Detent, 0.25f);
                     break;
                 case ControlKind.MagRelease:
                     // Plus de chargement d'un clic : le joueur porte une cartouche libre jusqu'à la fenêtre
@@ -1003,25 +1191,22 @@ namespace RackRun.Weapons
         /// <summary>Charge une cartouche sans geste du joueur. Raccourci de test : aucune commande du jeu n'y mène.</summary>
         public override void ToggleMagazineOrLoad()
         {
-            if (_a == null || _tubeDoubleFeedActive) return;
+            if (_a == null || TubeJam) return;
             // Même règle que pour une cartouche portée : tube si la pompe est en avant, chambre si elle est en arrière
-            if (TubeLoadable && _a.LoadTube())
-                WeaponAudio.Play(WeaponAudio.SoundId.RoundClick, 0.75f);
-            else if (_a.ElevatorTakes && _a.PlaceOnElevator())
-                WeaponAudio.Play(WeaponAudio.SoundId.RoundClick, 0.75f);
+            if (TubeLoadable && _a.LoadTube()) return;
+            if (_a.ElevatorTakes) _a.PlaceOnElevator();
         }
 
         protected override void BeforeSim(float dt)
         {
             if (_a == null) return;
 
+            // Réglable en jeu : en dessous de cet engagement, la cartouche lâchée redescend avec l'élévateur
+            _a.ChamberHolds = _chamberHoldInsertMm * 0.001;
+
+            // Les doubles alimentations arrêtent la pompe dans la simulation elle-même (M590Action.TwoShells)
             if (_a.Breech != null)
-            {
-                double ext = 0.0;
-                if (_stovepipeActive) ext = Math.Max(ext, StovepipeBoltMin);
-                if (_tubeDoubleFeedActive) ext = Math.Max(ext, TubeDoubleFeedBoltMin);
-                _a.Breech.ExternalMin = ext;
-            }
+                _a.Breech.ExternalMin = _stovepipeActive ? StovepipeBoltMin : 0.0;
 
             // Trigger pending dynamic Stovepipe or Tube Double Feed at the exact mechanical moment during the player's pump!
             if (_pendingDynamicArmed)
@@ -1034,8 +1219,10 @@ namespace RackRun.Weapons
                     _a.Breech.ExternalMin = StovepipeBoltMin;
                     ReportMalfunction(MalfunctionType.Stovepipe, "CHEMINÉE (Douille cal. 12 coincée dans la fenêtre)", "Tirez la pompe franchement en arrière (ou glissez la douille rouge hors de la fenêtre)", lowerRisk: true);
                 }
-                else if (_pendingDynamic == MalfunctionType.TubeDoubleFeed && _a.Forend.X >= M590Action.ReleaseAt - 0.002 && _a.Tube.Count >= 1)
+                else if (_pendingDynamic == MalfunctionType.TubeDoubleFeed && _a.Forend.X >= M590Action.ReleaseAt - 0.002
+                         && _a.Breech.OnLifter && !_a.Breech.Feeding && _a.Tube.Count >= 1)
                 {
+                    // L'arrêtoir vient de lâcher une cartouche sur l'élévateur : il en laisse filer une seconde
                     _pendingDynamic = MalfunctionType.None;
                     _pendingDynamicArmed = false;
                     ActivateTubeDoubleFeedInternal(lowerRisk: true);
@@ -1050,29 +1237,61 @@ namespace RackRun.Weapons
             _a.LeverPressed = _leverHoldTimer > 0f;
 
             if (_safetyZone != null)
+            {
                 _safetyZone.Label = $"Sûreté [{ModeLabel}] (Cliquer pour basculer)";
+                // Halo à la couleur de l'état sur le bouton lui-même
+                Color glow = _a.Safe ? _safetySafeColor : _safetyFireColor;
+                glow.a = 0.90f;
+                _safetyZone.GlowThroughReceiver = _safetyGlow;
+                _safetyZone.GlowColor = glow;
+                // Halo coupé depuis l'Inspector : il n'est plus rafraîchi, on l'éteint
+                if (!_safetyGlow && Cutaway != null)
+                    for (int i = 0; i < _safetyZone.Parts.Count; i++)
+                        Cutaway.SetThroughReceiverGlow(_safetyZone.Parts[i], false, Color.clear);
+            }
 
             if (_actionLockZone != null)
             {
                 bool lockedCocked = _a.Forend.X < 0.004 && _a.Hammer.X < M590Action.TripsLock && !_a.LeverPressed;
                 _actionLockZone.IsInteractable = lockedCocked;
+
+                // Pas de surbrillance quand l'arme est prête à tirer sans incident : le déverrouillage reste cliquable,
+                // mais le halo ne signale que les cas où il faut vraiment y passer (chambre vide ou douille, incident).
+                bool readyToFire = _a.Chamber == Chamber.Live && ActiveMalfunction == MalfunctionType.None;
+                bool glow = lockedCocked && !readyToFire;
+                _actionLockZone.GlowThroughReceiver = glow;
+                // Halo coupé : il n'est plus rafraîchi, on l'éteint
+                if (!glow && Cutaway != null)
+                    for (int i = 0; i < _actionLockZone.Parts.Count; i++)
+                        Cutaway.SetThroughReceiverGlow(_actionLockZone.Parts[i], false, Color.clear);
             }
 
             if (_loadPortZone != null)
             {
-                _loadPortZone.IsInteractable = !_tubeDoubleFeedActive && (TubeLoadable || _a.ElevatorTakes);
+                _loadPortZone.IsInteractable = !TubeJam && (TubeLoadable || _a.ElevatorTakes);
                 _loadPortZone.Label = TubeLoadable
                     ? $"Fenêtre de chargement ({_a.Tube.Count}/7) — Glissez-y une cartouche libre"
                     : _a.ElevatorTakes ? "Fenêtre d'éjection — Glissez-y une cartouche libre pour la poser sur l'élévateur"
                     : _a.TubeTakes ? "Pompe ouverte — le tube est fermé" : "Magasin plein (7/7)";
             }
 
+            bool doubleFed = _a.IsDoubleFed;
             if (_jammedShellZone != null)
             {
-                _jammedShellZone.IsInteractable = _stovepipeActive || _tubeDoubleFeedActive;
+                _jammedShellZone.IsInteractable = _stovepipeActive || doubleFed;
                 _jammedShellZone.Label = _stovepipeActive
                     ? "Douille cal. 12 en cheminée (Glisser hors de la fenêtre !)"
-                    : "Cartouche cal. 12 coincée (Glisser vers l'AVANT dans le tube ou vers le BAS !)";
+                    : "Cartouche restée dans la chambre (Glisser vers l'ARRIÈRE pour la retirer)";
+            }
+            if (_liftShellZone != null)
+            {
+                _liftShellZone.IsInteractable = doubleFed && _a.LiftedBackToTube;
+                _liftShellZone.Label = "Cartouche sur l'élévateur (Glisser vers l'AVANT pour la repousser dans le tube)";
+            }
+            if (_wedgedShellZone != null)
+            {
+                _wedgedShellZone.IsInteractable = WedgedUnderElevator;
+                _wedgedShellZone.Label = "Cartouche sous l'élévateur (Glisser vers l'AVANT dans le tube ou vers le BAS !)";
             }
         }
 
@@ -1103,6 +1322,11 @@ namespace RackRun.Weapons
                         lowerRisk: false);
                 }
             }
+
+            // Double alimentation née du geste du joueur : une cartouche est restée dans la chambre et la pompe,
+            // ramenée à fond, en a fait lâcher une autre sur l'élévateur
+            if (_a.IsDoubleFed && (ActiveMalfunction == MalfunctionType.None || ActiveMalfunction == MalfunctionType.ShortStroke))
+                ReportDoubleFeed(lowerRisk: false);
 
             // Clearing checks
             if (ActiveMalfunction == MalfunctionType.Dud)
@@ -1135,10 +1359,19 @@ namespace RackRun.Weapons
                         : "Étape 2/2 : Tirez la pompe À FOND en arrière (92 mm) puis refermez";
                 }
             }
+            else if (ActiveMalfunction == MalfunctionType.DoubleFeed)
+            {
+                if (!_a.IsDoubleFed)
+                    ClearReportedMalfunction("Double alimentation résolue — pompe libérée !");
+                else
+                    IncidentHint = DoubleFeedHint();
+            }
             else if (ActiveMalfunction == MalfunctionType.TubeDoubleFeed)
             {
-                if (!_tubeDoubleFeedActive)
+                if (!TubeJam)
                     ClearReportedMalfunction("Double alimentation résolue !");
+                else
+                    IncidentHint = TubeJamHint();
             }
         }
 
@@ -1166,6 +1399,12 @@ namespace RackRun.Weapons
                 case MalfunctionType.Stovepipe:
                     for (int i = 0; i < _shell.Length; i++) if (_shell[i].T) targets.Add(_shell[i].T);
                     if (_pumpZone != null) targets.AddRange(_pumpZone.Parts);
+                    break;
+
+                case MalfunctionType.DoubleFeed:
+                    for (int i = 0; i < _shell.Length; i++) if (_shell[i].T) targets.Add(_shell[i].T);
+                    if (_a.LiftedBackToTube && _liftShell) targets.Add(_liftShell.transform);
+                    else if (!_a.LiftedBackToTube && _pumpZone != null) targets.AddRange(_pumpZone.Parts);
                     break;
 
                 case MalfunctionType.TubeDoubleFeed:
@@ -1251,26 +1490,97 @@ namespace RackRun.Weapons
 
             StepLetBack(dt);
             StepHull(dt);
+            StepStack(Time.deltaTime);
             PoseTube();
             PoseLooseRounds();
             PoseChamberShell(b);
+            PoseLiftShell(Time.deltaTime);
             PoseWedgedTubeShell();
+        }
+
+        /// <summary>
+        /// Cartouche sortie du tube sous l'élévateur, sortie de <paramref name="outOfTube"/> mètres : dans l'axe du
+        /// tube, culot en arrière. L'ogive reste dans le tube, elle ne peut que piquer du culot de quelques degrés
+        /// à mesure qu'elle sort, jusqu'à ce que son bourrelet accroche le dessous de l'élévateur.
+        /// </summary>
+        static void WedgedShellPose(float outOfTube, out Vector3 pos, out Quaternion rot)
+        {
+            float f = Mathf.InverseLerp((float)M590Action.UnderOutMin, (float)M590Action.UnderOutMax, outOfTube);
+            pos = TubeHead + Back * outOfTube + Vector3.down * (0.0015f * f);
+            rot = Quaternion.AngleAxis(-3f * f, Vector3.right);
         }
 
         void PoseWedgedTubeShell()
         {
             if (!_wedgedTubeShell) return;
-            if (_wedgedTubeShell.activeSelf != _tubeDoubleFeedActive)
-                _wedgedTubeShell.SetActive(_tubeDoubleFeedActive);
-            if (!_tubeDoubleFeedActive) return;
+            bool on = TubeJam;
+            if (_wedgedTubeShell.activeSelf != on) _wedgedTubeShell.SetActive(on);
+            if (!on) return;
 
-            // Deuxième cartouche lâchée par l'arrêtoir de cartouche : elle sort du tube dans son axe, culot en arrière, et
-            // s'arrête contre le dessous de l'élévateur. L'ogive reste dans le tube (environ 40 % de la cartouche dehors),
-            // donc elle ne peut que basculer de quelques degrés, culot vers le bas.
-            Vector3 p = TubeHead + Back * WedgedShellOut + Vector3.down * 0.0015f + _jamDragOffset;
-            Quaternion r = Quaternion.AngleAxis(-3f, Vector3.right);
-            _wedgedTubeShell.transform.localPosition = p;
+            WedgedShellPose((float)_a.UnderOut, out Vector3 p, out Quaternion r);
+            _wedgedTubeShell.transform.localPosition = p + JamDragOffsetFor(_wedgedShellZone);
             _wedgedTubeShell.transform.localRotation = r;
+        }
+
+        /// <summary>
+        /// Cartouche posée sur l'élévateur : elle le suit dans sa course. Elle a son propre visuel, celle de la
+        /// chambre pouvant être présente en même temps (double alimentation, douille encore sur la tête de culasse).
+        /// </summary>
+        void PoseLiftShell(float dt)
+        {
+            if (!_liftShell) return;
+            var br = _a.Breech;
+
+            // Une cartouche pas assez engagée dans la chambre vient de redescendre avec l'élévateur : elle part de là où elle était
+            if (_a.FellBack != _seenFellBack)
+            {
+                _seenFellBack = _a.FellBack;
+                _fallBack = 0f;
+                _fallFromPos = _lastFedPos;
+                _fallFromRot = _lastFedRot;
+            }
+
+            bool on = br.OnLifter;
+            if (_liftShell.activeSelf != on) _liftShell.SetActive(on);
+            if (!on)
+            {
+                _fallBack = -1f;
+                return;
+            }
+
+            float deg = Mathf.Abs((float)_a.ElevatorDeg);
+            ShellAt(LiftedHeadMm, LerpTbl(LiftDeg, LiftHeadZ, deg), LerpTbl(LiftDeg, LiftPitch, deg), out Vector3 at, out Quaternion rot);
+            if (_letBack >= 0f)
+            {
+                // Lâchée par l'arrêtoir : elle sort du tube dans son axe puis se pose sur l'élévateur
+                float u = Mathf.Clamp01(_letBack / LetBackTime);
+                float x = u * u;
+                float drop = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.75f, 1f, x));
+                Vector3 along = Vector3.Lerp(TubeHead, at, x);
+                along.y = Mathf.Lerp(TubeHead.y, at.y, drop);
+                at = along;
+                rot = Quaternion.Slerp(Quaternion.identity, rot, drop);
+            }
+            if (_fallBack >= 0f)
+            {
+                _fallBack += dt / Mathf.Max(0.02f, _fallBackTime);
+                float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_fallBack));
+                at = Vector3.Lerp(_fallFromPos, at, e);
+                rot = Quaternion.Slerp(_fallFromRot, rot, e);
+                if (_fallBack >= 1f) _fallBack = -1f;
+            }
+
+            // Repoussée à la main vers le tube : elle se met dans son axe en y entrant
+            float push = JamDragOffsetFor(_liftShellZone).z;
+            if (push > 0f)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, push / 0.02f);
+                at.y = Mathf.Lerp(at.y, TubeHead.y, k);
+                rot = Quaternion.Slerp(rot, Quaternion.identity, k);
+                at += Vector3.forward * push;
+            }
+            _liftShell.transform.localPosition = at;
+            _liftShell.transform.localRotation = rot;
         }
 
         void PoseClaw(PartRest p, Vector3 pin, float deg, float b)
@@ -1295,16 +1605,37 @@ namespace RackRun.Weapons
             if (_lastTube >= 0 && n == _lastTube + 1)
             {
                 if (_suppressLoadPush) _loadPush = -1f;
-                else _loadPush = 0f;
+                else _loadPush = _loadPushSeed;
                 _suppressLoadPush = false;
+                _loadPushSeed = 0f;
             }
             else if (_loadPush >= 0f)
             {
                 _loadPush += dt;
-                if (_loadPush > 0.11f) _loadPush = -1f;
+                if (_loadPush > LoadPushTime) _loadPush = -1f;
             }
             _wasOnLift = on;
             _lastTube = n;
+        }
+
+        const float LoadPushTime = 0.11f;   // glissade de la pile quand une cartouche entre dans le tube
+        float _loadPushSeed;                // avance déjà prise par une cartouche repoussée à la main
+
+        /// <summary>
+        /// La cartouche sortie sous l'élévateur a encore son ogive dans le tube : elle y tient la pile en avant de ce
+        /// qu'il en reste dedans. Sortie par le bas, le ressort ramène la pile contre l'arrêtoir.
+        /// </summary>
+        void StepStack(float dt)
+        {
+            bool under = TubeJam;
+            float target = 0f;
+            if (under)
+            {
+                float outNow = (float)_a.UnderOut - Mathf.Max(0f, JamDragOffsetFor(_wedgedShellZone).z);
+                target = 1f - Mathf.Clamp01(outNow / Pitch);
+            }
+            // Tant qu'elle est là, la pile la suit ; une fois sortie par le bas, la pile revient en glissant
+            _stackExtra = under ? target : Mathf.MoveTowards(_stackExtra, 0f, dt / 0.05f);
         }
 
         float StackBehind
@@ -1314,7 +1645,7 @@ namespace RackRun.Weapons
                 float b = _letBack < 0f ? 0f : 1f - Mathf.Clamp01(_letBack / LetBackTime) * Mathf.Clamp01(_letBack / LetBackTime);
                 if (_loadPush >= 0f)
                 {
-                    float u = Mathf.Clamp01(_loadPush / 0.11f);
+                    float u = Mathf.Clamp01(_loadPush / LoadPushTime);
                     b -= (1f - Mathf.SmoothStep(0f, 1f, u));
                 }
                 return b;
@@ -1325,7 +1656,10 @@ namespace RackRun.Weapons
         {
             int n = _a.Tube.Count;
             // Une cartouche en cours de poussée repousse la pile (et le transporteur) devant son ogive
-            float behind = StackBehind + (TubeInserting ? _tubePushU : 0f);
+            float behind = StackBehind + (TubeInserting ? _tubePushU : 0f) + _stackExtra;
+            // Celle de l'élévateur repoussée à la main : son ogive atteint l'entrée du tube puis pousse la pile
+            float liftPush = JamDragOffsetFor(_liftShellZone).z;
+            if (liftPush > 0f) behind += Mathf.Max(0f, liftPush - (float)M590Action.UnderOutMin) / Pitch;
             if (_tubeShells != null)
             {
                 for (int i = 0; i < _tubeShells.Length; i++)
@@ -1353,14 +1687,17 @@ namespace RackRun.Weapons
             }
         }
 
+        /// <summary>
+        /// Cartouche de la chambre : en cours d'alimentation, chambrée, tenue par l'extracteur sur la tête de culasse,
+        /// ou douille en cheminée. Celle de l'élévateur a son propre visuel (PoseLiftShell).
+        /// </summary>
         void PoseChamberShell(float b)
         {
             if (_shell.Length == 0) return;
             var br = _a.Breech;
             bool fed = br.Feeding;
             bool onFace = br.CaseOnBolt || _ejecting;
-            bool onLift = br.OnLifter;
-            bool show = _stovepipeActive || fed || onFace || onLift || _a.Chamber != Chamber.Empty;
+            bool show = _stovepipeActive || fed || onFace || _a.Chamber != Chamber.Empty;
             for (int i = 0; i < _shellR.Length; i++)
                 if (_shellR[i].enabled != show) _shellR[i].enabled = show;
             if (!show) return;
@@ -1370,7 +1707,7 @@ namespace RackRun.Weapons
             float bmm = b * 1000f;
             if (_stovepipeActive)
             {
-                at = Head + Back * b + new Vector3(0.012f, 0.004f, 0f) + _jamDragOffset;
+                at = Head + Back * b + new Vector3(0.012f, 0.004f, 0f) + JamDragOffsetFor(_jammedShellZone);
                 rot = Quaternion.AngleAxis(58f, Vector3.up) * Quaternion.AngleAxis(-35f, Vector3.right);
             }
             else if (onFace)
@@ -1379,31 +1716,11 @@ namespace RackRun.Weapons
             }
             else if (fed)
             {
-                float fedBmm = (float)(M590Action.StripAt + (M590Action.ChamberAt - M590Action.StripAt) * br.FeedT) * 1000f;
-                ShellAt(-16f - fedBmm, LerpTbl(FeedB, FeedHeadZ, fedBmm), LerpTbl(FeedB, FeedPitch, fedBmm), out at, out rot);
-                float top = FeedB[FeedB.Length - 1];
-                float u = Mathf.Clamp01((top - fedBmm) / 1.1f);
-                if (u < 1f)
-                {
-                    ShellAt(-16f - fedBmm, LiftHeadZ[0], LiftPitch[0], out var p0, out var r0);
-                    at = Vector3.Lerp(p0, at, u);
-                    rot = Quaternion.Slerp(r0, rot, u);
-                }
-            }
-            else if (onLift)
-            {
-                float deg = Mathf.Abs((float)_a.ElevatorDeg);
-                ShellAt(-83.4f, LerpTbl(LiftDeg, LiftHeadZ, deg), LerpTbl(LiftDeg, LiftPitch, deg), out at, out rot);
-                if (_letBack >= 0f)
-                {
-                    float u = Mathf.Clamp01(_letBack / LetBackTime);
-                    float x = u * u;
-                    float drop = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.75f, 1f, x));
-                    Vector3 along = Vector3.Lerp(TubeHead, at, x);
-                    along.y = Mathf.Lerp(TubeHead.y, at.y, drop);
-                    at = along;
-                    rot = Quaternion.Slerp(Quaternion.identity, rot, drop);
-                }
+                FedShellPose(bmm, out at, out rot);
+                // Retenues pour la suite : retombée sur l'élévateur, ou sortie à la main
+                _lastFedPos = at;
+                _lastFedRot = rot;
+                at += JamDragOffsetFor(_jammedShellZone);
             }
             else
             {
@@ -1412,6 +1729,56 @@ namespace RackRun.Weapons
             }
             for (int i = 0; i < _shell.Length; i++)
                 SetPose(_shell[i], at + rot * (_shell[i].Pos - Head), rot * _shell[i].Rot);
+        }
+
+        /// <summary>Recul de culasse (mètres) auquel sa tête touche le culot de la cartouche en cours d'alimentation.</summary>
+        float FedBoltPlace()
+        {
+            return (float)(M590Action.StripAt + (M590Action.ChamberAt - M590Action.StripAt) * _a.Breech.FeedT);
+        }
+
+        /// <summary>
+        /// Cartouche poussée vers la chambre, là où la culasse l'a menée (elle ne revient pas avec elle : l'extracteur
+        /// ne prend le bourrelet qu'en fin de course). <paramref name="boltMm"/> : recul actuel de la culasse.
+        /// <list type="bullet">
+        /// <item>Au départ, le culot quitte l'élévateur et la cartouche s'aligne sur la chambre sur quelques
+        /// millimètres de course, sans à-coup même en pompant lentement.</item>
+        /// <item>Lâchée par la culasse, elle pique du culot : jusqu'à reposer sur l'élévateur s'il est encore relevé,
+        /// sinon jusqu'à se coincer dans la chambre, d'autant moins qu'elle y est engagée profond.</item>
+        /// </list>
+        /// </summary>
+        void FedShellPose(float boltMm, out Vector3 at, out Quaternion rot)
+        {
+            float fedBmm = FedBoltPlace() * 1000f;
+            ShellAt(ChamberMouthMm - fedBmm, LerpTbl(FeedB, FeedHeadZ, fedBmm), LerpTbl(FeedB, FeedPitch, fedBmm), out at, out rot);
+            float top = FeedB[FeedB.Length - 1];
+            float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((top - fedBmm) / Mathf.Max(0.5f, _stripSettleMm)));
+            if (u < 1f)
+            {
+                ShellAt(ChamberMouthMm - fedBmm, LiftHeadZ[0], LiftPitch[0], out var p0, out var r0);
+                at = Vector3.Lerp(p0, at, u);
+                rot = Quaternion.Slerp(r0, rot, u);
+            }
+
+            // La culasse a reculé : plus rien ne tient le culot à hauteur
+            float letGo = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((boltMm - fedBmm) / BoltLetGoMm));
+            if (letGo <= 0f || fedBmm < 1f) return;
+
+            float headZ = at.y * 1000f;                                              // hauteur du culot (mm)
+            float inChamber = Mathf.Max(0.3f, (float)_a.InChamber * 1000f);          // longueur engagée dans la chambre (mm)
+            float elevDeg = Mathf.Abs((float)_a.ElevatorDeg);
+            // Appui sur l'élévateur : le culot ne descend pas sous la place qu'il y aurait
+            float rest = Mathf.Asin(Mathf.Clamp01((headZ - LerpTbl(LiftDeg, LiftHeadZ, elevDeg)) / fedBmm)) * Mathf.Rad2Deg;
+            // Coincement dans la chambre : le jeu de l'étui sur la longueur engagée
+            float bind = Mathf.Atan2(Mathf.Max(0.05f, _chamberClearanceMm), inChamber) * Mathf.Rad2Deg;
+            float droop = Mathf.Min(rest, bind) * letGo;
+            if (droop <= 0.01f) return;
+
+            // Elle pivote sur l'entrée de la chambre : ogive tenue, culot vers le bas
+            Vector3 mouth = B(ChamberMouthMm, 0f, 0f);
+            Quaternion q = Quaternion.AngleAxis(-droop, Vector3.right);
+            at = mouth + q * (at - mouth);
+            rot = q * rot;
         }
 
         static void ShellAt(float x, float z, float pitch, out Vector3 pos, out Quaternion rot)

@@ -24,6 +24,7 @@ namespace RackAndRun.Combat
 
         private Vector2 _direction = Vector2.right;
         private float _age;
+        private float _damageOverride = -1f;
         private ContactFilter2D _filter;
         private readonly List<RaycastHit2D> _hits = new List<RaycastHit2D>(8);
 
@@ -35,6 +36,17 @@ namespace RackAndRun.Combat
             // Oriente le sprite dans le sens du tir.
             float angle = Mathf.Atan2(_direction.y, _direction.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        }
+
+        /// <summary>
+        /// Lance la balle avec des dégâts imposés par l'arme (profil balistique) à la place de ceux du prefab,
+        /// et une vitesse modulée (plombs d'une même gerbe).
+        /// </summary>
+        public void Launch(Vector2 direction, float damage, float speedMultiplier = 1f)
+        {
+            Launch(direction);
+            _damageOverride = damage;
+            _speed *= Mathf.Max(0.1f, speedMultiplier);
         }
 
         private void Awake()
@@ -60,7 +72,7 @@ namespace RackAndRun.Combat
                 Health health = hit.collider.GetComponentInParent<Health>();
                 if (health != null)
                 {
-                    health.TakeDamage(_damage);
+                    health.TakeDamage(_damageOverride >= 0f ? _damageOverride : _damage);
                 }
 
                 Destroy(gameObject);

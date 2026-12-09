@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RackAndRun.UI
 {
@@ -26,6 +27,11 @@ namespace RackAndRun.UI
 
         [Tooltip("Caméra de l'arme (zone de l'arme, à droite).")]
         [SerializeField] private Camera _weaponCamera;
+
+        [Tooltip("Rend la zone de jeu dans une texture à la taille de la zone, affichée à gauche de l'écran. " +
+                 "Nécessaire quand la caméra du niveau porte un PixelPerfectCamera : il impose un rendu plein écran, " +
+                 "que le cadre de l'arme viendrait recouvrir.")]
+        [SerializeField] private bool _gameViewThroughTexture;
 
         // Version du générateur de scène qui a produit cette scène : il s'en sert pour proposer une régénération
         [SerializeField, HideInInspector] private int _sceneBuilderVersion;
@@ -59,9 +65,18 @@ namespace RackAndRun.UI
             return screenPos.x >= 0f && screenPos.y >= 0f && screenPos.x <= Screen.width && screenPos.y <= Screen.height;
         }
 
+        RenderTexture _gameTexture;
+        GameObject _gameViewCanvas;
+        RawImage _gameViewImage;
+
         void OnEnable()
         {
             Apply();
+        }
+
+        void OnDisable()
+        {
+            ReleaseGameTexture();
         }
 
         void Update()
@@ -78,8 +93,96 @@ namespace RackAndRun.UI
         {
             if (Screen.width <= 0) return;
             float split = SplitPixelX / Screen.width;
-            SetRect(_gameCamera, new Rect(0f, 0f, split, 1f));
             SetRect(_weaponCamera, new Rect(split, 0f, 1f - split, 1f));
+
+            if (_gameViewThroughTexture && Application.isPlaying && _gameCamera)
+            {
+                UpdateGameTexture();
+            }
+            else
+            {
+                SetRect(_gameCamera, new Rect(0f, 0f, split, 1f));
+            }
+        }
+
+        /// <summary>
+        /// La caméra de jeu rend dans une texture de la taille exacte de la zone de jeu, affichée dans le coin bas gauche
+        /// de l'écran : un pixel de la texture = un pixel de l'écran, donc la position de la souris reste directement
+        /// utilisable avec cette caméra (visée, viseur).
+        /// </summary>
+        void UpdateGameTexture()
+        {
+            int width = Mathf.Max(1, Mathf.RoundToInt(SplitPixelX));
+            int height = Mathf.Max(1, Screen.height);
+
+            if (_gameTexture == null || _gameTexture.width != width || _gameTexture.height != height)
+            {
+                if (_gameTexture != null)
+                {
+                    _gameCamera.targetTexture = null;
+                    _gameTexture.Release();
+                    Destroy(_gameTexture);
+                }
+
+                _gameTexture = new RenderTexture(width, height, 24)
+                {
+                    name = "GameZone_View",
+                    filterMode = FilterMode.Point
+                };
+            }
+
+            if (_gameCamera.targetTexture != _gameTexture)
+            {
+                _gameCamera.targetTexture = _gameTexture;
+            }
+
+            if (_gameViewCanvas == null)
+            {
+                _gameViewCanvas = new GameObject("GameZone_ViewCanvas");
+                _gameViewCanvas.transform.SetParent(transform, false);
+                var canvas = _gameViewCanvas.AddComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = -100; // sous toute autre interface
+
+                var imageObject = new GameObject("GameZone_View");
+                imageObject.transform.SetParent(_gameViewCanvas.transform, false);
+                _gameViewImage = imageObject.AddComponent<RawImage>();
+                _gameViewImage.raycastTarget = false;
+            }
+
+            _gameViewImage.texture = _gameTexture;
+            RectTransform rect = _gameViewImage.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        void ReleaseGameTexture()
+        {
+            if (_gameCamera && _gameTexture != null && _gameCamera.targetTexture == _gameTexture)
+            {
+                _gameCamera.targetTexture = null;
+            }
+
+            if (_gameTexture != null)
+            {
+                _gameTexture.Release();
+                DestroyUnityObject(_gameTexture);
+                _gameTexture = null;
+            }
+
+            if (_gameViewCanvas != null)
+            {
+                DestroyUnityObject(_gameViewCanvas);
+                _gameViewCanvas = null;
+                _gameViewImage = null;
+            }
+        }
+
+        static void DestroyUnityObject(Object target)
+        {
+            if (Application.isPlaying) Destroy(target);
+            else DestroyImmediate(target);
         }
 
         static void SetRect(Camera cam, Rect rect)
