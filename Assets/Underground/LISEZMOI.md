@@ -17,7 +17,11 @@ joueur et de mettre les ennemis dans les cachettes. La lave a déjà sa zone `La
 | 1 · Entrée de la mine | 0 à 25 | étais en bois, échafaudage, voie ferrée cassée au-dessus d'une fosse à pieux, entrée de tunnel |
 | 2 · Grotte de cristaux | 26 à 51 | trois marches (+1, +2, +2) entre des pieux, piques au plafond, trou camouflé en haut |
 | 3 · Donjon | 52 à 77 | fosse à piques sur toute la longueur, deux dalles de pierre, trou camouflé sur le rebord |
-| 4 · Cœur de magma | 78 à 107 | bassin de lave et trois piliers, tunnel à la sortie |
+| 4 · Cœur de magma | 78 à 107 | bassin de lave et trois piliers, tunnel, puis l'arche de fin |
+
+La fin du niveau est une **arche de pierre** (`UndergroundLevel > Gameplay > Goal_Shrine`, x = 104,5), comme le
+portique de la jungle et le temple de l'eau : même nom et même zone de déclenchement (2 × 2,5 cases), pour que le
+code de fin de niveau la reconnaisse. Le prefab est dans `Assets/Underground/Prefabs/Goal_Shrine.prefab`.
 
 On marche à y = 1 ; les plateformes montent jusqu'à y = 7 au plus, pour que le joueur ne se cogne jamais au plafond.
 
@@ -27,8 +31,9 @@ On marche à y = 1 ; les plateformes montent jusqu'à y = 7 au plus, pour que le
 - **Halo caméra** : une lumière douce qui suit l'écran ; le centre reste lisible et les bords s'assombrissent.
 - Une lumière par lanterne, torche, cristal, champignon et sur la lave. Le petit script visuel **Light Flicker** les fait vaciller.
 - Pour éclairer un décor que tu ajoutes : duplique une lumière voisine (Ctrl/Cmd + D) et place-la dessus.
-- Fonds : galeries lointaines, pont de rails sur tréteaux, et rochers noirs au premier plan qui défilent plus vite
-  que le jeu (`Background > 9b_ForegroundRocks`) ; les braises flottent partout et des étincelles montent de la lave.
+- Fonds : galeries lointaines et pont de rails sur tréteaux ; les braises flottent partout et des étincelles montent
+  de la lave. Des rochers noirs au premier plan existent mais sont désactivés (`Background > 9b_ForegroundRocks`) :
+  ils passaient devant le sol comme des ombres décalées.
 
 ### Fichiers
 
@@ -59,7 +64,7 @@ Réglages (composant **Enemy Hideout**) :
 Le script cherche le joueur par son tag `Player` au lancement : dans la map seule, sans joueur, rien ne bouge.
 
 Dans le niveau : un tunnel à la fin de l'entrée de la mine (x = 24), un trou sur la dernière marche des cristaux
-(x = 48,5), un trou sur le rebord de sortie du donjon (x = 75,5) et un tunnel à la sortie (x = 104,5).
+(x = 48,5), un trou sur le rebord de sortie du donjon (x = 75,5) et un tunnel juste avant l'arche de fin (x = 99,5).
 Accessoires assortis dans la palette : **pieux de bambou** (`Punji_Up`, ligne des piques, calque `Hazards` : ils
 blessent comme les piques), **sacs de sable** et **caisse de munitions** (décor posé, calque `Decor`).
 
@@ -117,7 +122,7 @@ Si tu allonges le niveau, augmente **Max X** ; si tu le fais monter, augmente **
 2. Vérifie chaque saut avec les règles ci-dessus.
 3. `Planks` : rails, planches et dalles là où il faut une marche ou un pont.
 4. `Hazards` et `Lava` : piques et lave, puis un `Lava_KillZone` par bassin.
-5. `Fond` : remplis l'arrière-plan, en laissant quelques trous pour voir la grotte lointaine.
+5. `Fond` : remplis tout l'arrière-plan (des trous dans le mur du fond font des taches sombres à bords en escalier).
 6. `Decor` : poutres, lanternes, torches, cristaux…
 7. Caméra.
 
@@ -128,4 +133,5 @@ Si tu allonges le niveau, augmente **Max X** ; si tu le fais monter, augmente **
 - **Regenerate Art** : redessine toutes les tuiles (sans toucher à ce que tu as peint).
 - **Create Palette** : refait la palette.
 - **Create Hideout Prefabs** : refait les prefabs `SpiderHole` et `TunnelEntrance` (sans ennemi).
+- **Create Goal Arch Prefab** : refait l'arche de fin `Goal_Shrine`.
 - **Create Empty Scene** : crée la scène vide si elle n'existe pas ; **ne remplace jamais** une scène existante.

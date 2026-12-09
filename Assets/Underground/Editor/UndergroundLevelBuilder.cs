@@ -60,6 +60,7 @@ public static class UndergroundLevelBuilder
             JungleArtGenerator.GenerateUndergroundArt();
         if (AssetDatabase.LoadAssetAtPath<GameObject>(KillZonePrefab) == null) UndergroundSetup.CreateKillZonePrefab();
         if (AssetDatabase.LoadAssetAtPath<GameObject>(UndergroundSetup.TunnelPrefab) == null) UndergroundSetup.CreateHideoutPrefabs();
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(UndergroundSetup.GoalPrefab) == null) UndergroundSetup.CreateGoalPrefab();
 
         var grid = root.Find("Grid");
         Tilemap M(string n) { var tm = grid.Find(n).GetComponent<Tilemap>(); tm.ClearAllTiles(); return tm; }
@@ -181,9 +182,10 @@ public static class UndergroundLevelBuilder
         Fill(terrain, mag, 107, -4, 112, 11);   // mur de droite
 
         TileBase cave = T("CaveWall"), bricks = T("BrickWall");
-        Wall(cave, -6, 51, -1, 11, new Vector4(19f, 7f, 5f, 3.5f), new Vector4(30f, 5f, 3f, 3f), new Vector4(47f, 9.5f, 4.5f, 2.5f));
+        // mur du fond plein : des trous à bords en escalier ressemblaient à des ombres décalées
+        Wall(cave, -6, 51, -1, 11);
         Wall(bricks, 52, 77, -1, 11);
-        Wall(cave, 78, 112, -2, 11, new Vector4(89f, 8.5f, 6f, 3.5f), new Vector4(104f, 8f, 3f, 3f));
+        Wall(cave, 78, 112, -2, 11);
     }
 
     // ------------------------------------------------------------------ 1 · entrée de la mine (x 0 à 25)
@@ -231,7 +233,7 @@ public static class UndergroundLevelBuilder
         Crystal(true, 44, 6); Dec("Sandbags", 46, 6); Crystal(false, 50, 6);
         Hideout(UndergroundSetup.SpiderHolePrefab, 48.5f, 6f);   // trou camouflé sur la dernière marche
         Dec("Stalactite", 31, 9); Dec("Stalactite", 36, 11); Dec("Stalactite", 45, 11); Dec("Stalactite", 49, 11);
-        Shaft(30.5f, 12f); Shaft(47f, 12f);
+        Shaft(30.5f, 10f); Shaft(47f, 12f);   // sous la roche, jamais dedans (la bosse du plafond descend à 10)
     }
 
     // ------------------------------------------------------------------ 3 · donjon (x 52 à 77)
@@ -276,10 +278,15 @@ public static class UndergroundLevelBuilder
         LavaSparks(root);
 
         Dec("Bones", 79, 6); Dec("Stalactite", 82, 11); Dec("Stalactite", 86, 11); Dec("Stalactite", 95, 11); Dec("Stalactite", 99, 11);
-        Crystal(true, 98, 6); Dec("AmmoCrate", 99, 6); Dec("Minecart", 101, 6);
-        Hideout(UndergroundSetup.TunnelPrefab, 104.5f, 6f);    // tunnel au fond de la sortie
-        Lantern(103, 11);
-        Light("Sortie", 105.5f, 8.5f, new Color(1f, 0.9f, 0.7f), 0.9f, 8f);
+        Crystal(true, 97, 6);
+        Hideout(UndergroundSetup.TunnelPrefab, 99.5f, 6f);     // tunnel juste avant la sortie
+        Dec("AmmoCrate", 101, 6);
+        Lantern(102, 11);
+
+        // fin du niveau : l'arche, comme dans la jungle et l'eau, avec la lumière du jour qui entre
+        var goal = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(UndergroundSetup.GoalPrefab), gameplay);
+        goal.transform.position = new Vector3(104.5f, 6f - 0.1f, 0f);
+        Light("Sortie", 104.5f, 7.6f, new Color(1f, 0.92f, 0.72f), 1.4f, 5f);
     }
 
     /// <summary>Vitesse des particules : légère dérive en X, montée en Y. Unity exige le même mode sur les 3 axes.</summary>
