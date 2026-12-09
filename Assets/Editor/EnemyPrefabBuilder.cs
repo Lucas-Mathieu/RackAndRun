@@ -22,7 +22,7 @@ namespace RackAndRun.EditorTools
         private const int SortingOrder = 7;
 
         // À changer quand les réglages de départ changent : les prefabs existants sont alors régénérés d'office.
-        private const string VersionLabel = "EnemyBuilderV7";
+        private const string VersionLabel = "EnemyBuilderV8";
 
         // Matériau des effets en sprites : non éclairé, pour que les flammes restent vives sous une lumière 2D faible.
         public const string UnlitSpriteMaterialPath =
@@ -427,7 +427,7 @@ namespace RackAndRun.EditorTools
         }
 
         // Embusqué de tunnel : surgit d'un trou dans le sol quand le joueur approche, tire trois coups espacés,
-        // reste un instant dehors puis replonge. Graphismes provisoires : ouverture de tunnel et soldat en cubes.
+        // reste un instant dehors puis replonge. Modèle et ouverture du trou dans EnemyPrefabBuilder.Models.cs.
         private static void BuildTunnelAmbusher(Projectile bullet)
         {
             if (TryLoadExisting("TunnelAmbusher", out GameObject _))
@@ -446,19 +446,17 @@ namespace RackAndRun.EditorTools
             root.AddComponent<TunnelAmbusher>();
 
             // Ouverture du tunnel : fixe, au ras du sol, visible même quand l'ennemi est caché.
+            // TunnelAmbusher.BindToHideout la cherche par son nom pour la masquer dans une trappe de la map.
             var mouth = new GameObject("TunnelMouth").transform;
             mouth.SetParent(root.transform, false);
-            AddBox(mouth, "Hole", "TunnelHole", "141414", new Vector3(0f, 0.04f, 0.05f), new Vector3(1.3f, 0.08f, 0.2f));
-            AddBox(mouth, "RimLeft", "TunnelRim", "5A4630", new Vector3(-0.8f, 0.12f, 0f), new Vector3(0.35f, 0.24f, 0.25f));
-            AddBox(mouth, "RimRight", "TunnelRim", "5A4630", new Vector3(0.8f, 0.12f, 0f), new Vector3(0.35f, 0.24f, 0.25f));
+            BuildTunnelMouth(mouth);
 
-            // Soldat provisoire, pieds au pivot : il « pousse » hors du trou.
+            // Pieds au pivot : TunnelAmbusher étire « Model » en hauteur depuis le sol pour le faire sortir du trou.
             Transform model = new GameObject("Model").transform;
             model.SetParent(root.transform, false);
-            AddBox(model, "Body", "TunnelBody", "4A5A32", new Vector3(0f, 0.55f, 0f), new Vector3(0.5f, 0.9f, 0.3f));
-            AddBox(model, "Head", "TunnelHead", "C99A6B", new Vector3(0f, 1.2f, 0f), new Vector3(0.36f, 0.36f, 0.3f));
-            AddBox(model, "Hat", "TunnelHat", "B5A26A", new Vector3(0f, 1.42f, 0f), new Vector3(0.6f, 0.1f, 0.4f));
-            AddBox(model, "Rifle", "TunnelRifle", "2B2B2B", new Vector3(0.35f, 1.05f, -0.1f), new Vector3(0.6f, 0.1f, 0.1f));
+            BuildTunnelAmbusherModel(model);
+            root.AddComponent<PixelArtStyle>();
+            root.AddComponent<EnemyAnimator>();
 
             var enemy = new SerializedObject(root.GetComponent<TunnelAmbusher>());
             enemy.FindProperty("_eyeHeight").floatValue = 1.2f;

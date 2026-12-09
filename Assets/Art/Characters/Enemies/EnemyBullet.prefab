@@ -113,6 +113,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.Projectile
   _speed: 12
   _lifetime: 3
+  _deathType: 3
 --- !u!114 &3958971397040526418
 MonoBehaviour:
   m_ObjectHideFlags: 0

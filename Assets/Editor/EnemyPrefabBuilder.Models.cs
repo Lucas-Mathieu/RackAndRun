@@ -268,5 +268,100 @@ namespace RackAndRun.EditorTools
             Block(payload, "Pot", "Support_Pot", Pot, -2, 2, -10, -6, -2, 2);
             Block(payload, "PotRim", "Support_Stripe", Stripe, -2.5f, 2.5f, -7, -6, -2.5f, 2.5f);
         }
+
+        // Embusqué de tunnel : combattant des galeries, même famille que l'infanterie (tenue noire, peau, bois et métal
+        // identiques) mais couvert de terre, bandeau kaki noué à la place du chapeau conique (trop large pour un boyau)
+        // et carabine courte épaulée. On ne le voit qu'à partir des cuisses : il se tient debout dans son trou.
+        // Hauteur 23 px. Jambes fixes, sans os Thigh/Shin : EnemyAnimator n'anime que le buste (respiration, arme
+        // relevée avant chaque tir). Tout est au-dessus du pivot : TunnelAmbusher étire le modèle depuis le sol.
+        // Bout du canon en (10, 17) px, aligné sur le _muzzleOffset (0,65 ; 1,05).
+        private static void BuildTunnelAmbusherModel(Transform model)
+        {
+            BonePivots[model] = Vector3.zero;
+            const string Shirt = "463A32", ShirtDark = "2A211D", Mud = "7A604A", MudDark = "5E4838";
+            const string Skin = "E2A877", SkinDark = "B97E55", Hair = "1A1410", Band = "6E7A40", BandDark = "4E5A2E";
+            const string Belt = "4A2E1A", Rig = "4E5A2E", RigDark = "3A4422";
+            const string Wood = "6E4526", WoodDark = "3E2614", Metal = "4F4A44", MetalDark = "2A211D";
+
+            // Haut des cuisses qui dépasse du trou. Porté par le modèle et non par Hips : il ne bouge pas quand
+            // l'animation fait descendre le bassin pendant la visée.
+            Block(model, "Legs", "Tunnel_Shirt", Shirt, -2, 2, 0, 7, -3.5f, 3.5f);
+            Block(model, "LegsMud", "Tunnel_MudDark", MudDark, -2, 2, 0, 2, -3.6f, 3.6f);
+            Pair(model, "KneeMud", "Tunnel_Mud", Mud, 0, 2, 2, 4, -3.7f, -3.6f);
+
+            Transform hips = Bone(model, "Hips", 0, 7, 0);
+            Block(hips, "Belt", "Tunnel_Belt", Belt, -3, 4, 6, 8, -4, 4);
+
+            Transform torso = Bone(hips, "Torso", 0, 8, 0);
+            Block(torso, "Shirt", "Tunnel_Shirt", Shirt, -3, 3, 8, 17, -4, 4);
+            Block(torso, "ShirtBack", "Tunnel_ShirtDark", ShirtDark, -3, -2, 8, 17, -4.1f, 4.1f);
+            Block(torso, "Collar", "Tunnel_ShirtDark", ShirtDark, -2, 3, 16, 17, -4.1f, 4.1f);
+            Pair(torso, "Stain", "Tunnel_Mud", Mud, -2, 0, 9, 11, -4.1f, -4);
+            // Porte-chargeurs de toile sur la poitrine, à la place des poches de ceinture de l'infanterie.
+            Pair(torso, "RigStrap", "Tunnel_RigDark", RigDark, 0, 1, 11, 17, -4.2f, -4.1f);
+            Block(torso, "Rig", "Tunnel_Rig", Rig, 3, 4, 10, 14, -3, 3);
+            Block(torso, "RigFlap", "Tunnel_RigDark", RigDark, 3, 4, 13, 14, -3.1f, 3.1f);
+
+            Transform head = Bone(torso, "Head", 0, 17, 0);
+            Block(head, "Neck", "Tunnel_SkinDark", SkinDark, -1, 2, 17, 18, -2, 2);
+            Block(head, "Face", "Tunnel_Skin", Skin, -2, 3, 18, 22, -3, 3);
+            Block(head, "Hair", "Tunnel_Hair", Hair, -2, 3, 22, 23, -3, 3);
+            Block(head, "HairBack", "Tunnel_Hair", Hair, -2, -1, 19, 22, -3.1f, 3.1f);
+            Pair(head, "Eye", "Tunnel_Hair", Hair, 2, 3, 20, 21, -3.2f, -2.5f);
+            Block(head, "Nose", "Tunnel_SkinDark", SkinDark, 3, 4, 19, 20, -1, 1);
+            // Bandeau noué derrière la tête : ses pans en escalier donnent une silhouette qu'on ne confond pas
+            // avec le chapeau conique de l'infanterie.
+            Block(head, "Headband", "Tunnel_Band", Band, -2, 3, 21, 22, -3.2f, 3.2f);
+            Block(head, "BandKnot", "Tunnel_BandDark", BandDark, -3, -2, 21, 22, -1, 1);
+            Block(head, "BandTail", "Tunnel_Band", Band, -5, -3, 20, 21, -1, 1);
+            Block(head, "BandTailEnd", "Tunnel_BandDark", BandDark, -6, -5, 19, 20, -1, 1);
+
+            foreach (float side in new[] { -1f, 1f })
+            {
+                string suffix = side < 0 ? "_R" : "_L";
+                // Carabine épaulée : coude bas, main avant sous le garde-main.
+                Transform arm = Bone(torso, "UpperArm" + suffix, 0, 16, 5 * side);
+                Block(arm, "Sleeve", "Tunnel_Shirt", Shirt, -1, 2, 12, 16, 4 * side, 6 * side);
+                Block(arm, "ElbowMud", "Tunnel_Mud", Mud, -1, 2, 12, 13, 3.9f * side, 6.1f * side);
+                Transform forearm = Bone(arm, "Forearm" + suffix, 1, 13, 5 * side);
+                Block(forearm, "Forearm", "Tunnel_Skin", Skin, 1, 6, 13, 15, 4 * side, 6 * side);
+                Block(forearm, "Hand", "Tunnel_Skin", Skin, 6, 8, 15, 16, 4 * side, 6 * side);
+
+                // Carabine courte (11 px contre 17 pour le fusil de l'infanterie) : maniable dans un boyau.
+                float zf = 7 * side;
+                Transform carbine = Bone(torso, "Weapon" + suffix, 2, 17, zf);
+                Block(carbine, "Stock", "Tunnel_Wood", Wood, -1, 2, 15, 17, zf - 0.5f, zf + 0.5f);
+                Block(carbine, "Butt", "Tunnel_WoodDark", WoodDark, -1, 0, 14, 15, zf - 0.5f, zf + 0.5f);
+                Block(carbine, "Receiver", "Tunnel_Metal", Metal, 2, 6, 16, 18, zf - 0.5f, zf + 0.5f);
+                Block(carbine, "Handguard", "Tunnel_Wood", Wood, 6, 8, 16, 18, zf - 0.5f, zf + 0.5f);
+                Block(carbine, "Barrel", "Tunnel_MetalDark", MetalDark, 8, 10, 16.5f, 17.5f, zf - 0.4f, zf + 0.4f);
+                Block(carbine, "Magazine", "Tunnel_MetalDark", MetalDark, 4, 6, 13, 16, zf - 0.4f, zf + 0.4f);
+                Block(carbine, "MagazineTip", "Tunnel_MetalDark", MetalDark, 5, 7, 12, 13, zf - 0.4f, zf + 0.4f);
+                Block(carbine, "Grip", "Tunnel_WoodDark", WoodDark, 2, 3, 14, 16, zf - 0.4f, zf + 0.4f);
+            }
+        }
+
+        // Ouverture du trou de l'embusqué hors cachette : fente noire et terre rejetée de part et d'autre, deux feuilles
+        // de camouflage (couleurs des trappes du souterrain, JungleArtGenerator.Hideouts). Tout est au-dessus du sol :
+        // elle s'affiche devant le terrain. Chaque pièce traverse z = 0, sinon PixelArtStyle lui retire son contour.
+        private static void BuildTunnelMouth(Transform mouth)
+        {
+            BonePivots[mouth] = Vector3.zero;
+            const string Hole = "050304", Dirt = "3E2E22", DirtDark = "2A1F18", DirtLight = "5A4432";
+            const string Leaf = "4A5626", LeafLight = "6E7C38";
+
+            Block(mouth, "Hole", "Tunnel_Hole", Hole, -8, 8, 0, 1, -6, 6);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                string rim = side < 0 ? "RimLeft" : "RimRight";
+                Block(mouth, rim, "Tunnel_Dirt", Dirt, 8 * side, 13 * side, 0, 2, -6, 6);
+                Block(mouth, rim + "Lip", "Tunnel_DirtDark", DirtDark, 8 * side, 9 * side, 1, 2, -6.1f, 6.1f);
+                Block(mouth, rim + "Top", "Tunnel_DirtLight", DirtLight, 9 * side, 12 * side, 2, 3, -5, 5);
+                Block(mouth, rim + "Clod", "Tunnel_DirtDark", DirtDark, 13 * side, 15 * side, 0, 1, -4, 4);
+            }
+
+            Block(mouth, "Leaf0", "Tunnel_Leaf", Leaf, -12, -10, 3, 4, -2, 2);
+            Block(mouth, "Leaf1", "Tunnel_LeafLight", LeafLight, 10, 13, 3, 4, -2, 2);
+        }
     }
 }
