@@ -4,7 +4,8 @@ using UnityEngine.InputSystem;
 namespace RackAndRun.UI
 {
     /// <summary>
-    /// Remplace le curseur de la souris par un viseur en « + » pour voir précisément où l'on tire.
+    /// Remplace le curseur de la souris par un viseur holographique discret (anneau fin, point central
+    /// et quatre petits repères) pour voir précisément où l'on tire.
     ///
     /// Le viseur est un curseur matériel (Cursor.SetCursor) : il est dessiné par le système,
     /// donc sans aucun retard par rapport à la souris, ce qui est important pour la visée.
@@ -15,16 +16,18 @@ namespace RackAndRun.UI
     /// </summary>
     public class CrosshairCursor : MonoBehaviour
     {
-        [Tooltip("Couleur du viseur.")]
-        [SerializeField] private Color _color = new Color(1f, 0.1f, 0.1f, 1f);
+        [Tooltip("Couleur du viseur. Un alpha un peu sous 1 donne l'aspect projeté d'un viseur holographique.")]
+        [SerializeField] private Color _color = new Color(1f, 0.23f, 0.19f, 0.85f);
         [Tooltip("Couleur du contour, pour rester lisible sur un fond rouge ou clair. Alpha 0 = pas de contour.")]
-        [SerializeField] private Color _outlineColor = new Color(0f, 0f, 0f, 0.8f);
+        [SerializeField] private Color _outlineColor = new Color(0f, 0f, 0f, 0.45f);
         [Tooltip("Taille totale du viseur en pixels (impair conseillé pour un centre net).")]
-        [SerializeField, Range(9, 64)] private int _size = 25;
-        [Tooltip("Épaisseur des branches en pixels.")]
-        [SerializeField, Range(1, 8)] private int _thickness = 3;
-        [Tooltip("Espace vide au centre en pixels (0 = « + » plein).")]
-        [SerializeField, Range(0, 16)] private int _centerGap = 3;
+        [SerializeField, Range(9, 64)] private int _size = 21;
+        [Tooltip("Épaisseur de l'anneau en pixels.")]
+        [SerializeField, Range(1, 4)] private int _ringThickness = 1;
+        [Tooltip("Demi-taille du point central en pixels (0 = un seul pixel).")]
+        [SerializeField, Range(0, 3)] private int _dotRadius = 0;
+        [Tooltip("Longueur des repères vers l'intérieur de l'anneau en pixels (0 = pas de repères).")]
+        [SerializeField, Range(0, 8)] private int _tickLength = 2;
 
         [Tooltip("Découpage de l'écran. Renseigné, le viseur ne s'affiche que dans la zone de jeu : " +
                  "sur la zone de l'arme, la souris retrouve le curseur normal pour manipuler.")]
@@ -90,12 +93,12 @@ namespace RackAndRun.UI
                 RebuildTexture();
             }
 
-            // Le point chaud (pixel qui « vise ») est le centre du « + ».
+            // Le point chaud (pixel qui « vise ») est le point central.
             Vector2 hotspot = new Vector2(_texture.width / 2, _texture.height / 2);
             Cursor.SetCursor(_texture, hotspot, CursorMode.Auto);
         }
 
-        /// <summary>Dessine le « + » avec un contour d'un pixel dans une texture transparente.</summary>
+        /// <summary>Dessine le viseur avec un contour d'un pixel dans une texture transparente.</summary>
         private void RebuildTexture()
         {
             if (_texture != null)
@@ -113,24 +116,16 @@ namespace RackAndRun.UI
 
             var pixels = new Color32[size * size];
             int center = size / 2;
-            int half = _thickness / 2;
-            // Une branche « paire » est décalée d'un pixel : on garde le centre exact.
-            int bandMin = center - half;
-            int bandMax = bandMin + _thickness - 1;
-            const int margin = 1; // Laisse la place au contour sur les bords.
-
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
-                    bool inside = IsOnCross(x, y, center, bandMin, bandMax, margin, size);
                     Color32 pixel = new Color32(0, 0, 0, 0);
-
-                    if (inside)
+                    if (IsOnReticle(x, y, center, size))
                     {
                         pixel = _color;
                     }
-                    else if (_outlineColor.a > 0f && IsNextToCross(x, y, center, bandMin, bandMax, margin, size))
+                    else if (_outlineColor.a > 0f && IsNextToReticle(x, y, center, size))
                     {
                         pixel = _outlineColor;
                     }
@@ -143,33 +138,36 @@ namespace RackAndRun.UI
             _texture.Apply();
         }
 
-        /// <summary>Vrai si le pixel appartient à une branche du « + » (hors trou central).</summary>
-        private bool IsOnCross(int x, int y, int center, int bandMin, int bandMax, int margin, int size)
+        /// <summary>Vrai si le pixel appartient à l'anneau, au point central ou à un repère.</summary>
+        private bool IsOnReticle(int x, int y, int center, int size)
         {
+            const int margin = 1; // Laisse la place au contour sur les bords.
             if (x < margin || y < margin || x >= size - margin || y >= size - margin)
             {
                 return false;
             }
 
-            bool inGap = Mathf.Abs(x - center) <= _centerGap && Mathf.Abs(y - center) <= _centerGap && _centerGap > 0;
-            if (inGap)
-            {
-                return false;
-            }
+            int dx = x - center;
+            int dy = y - center;
+            float radius = center - margin - _ringThickness * 0.5f;
+            float distance = Mathf.Sqrt(dx * dx + dy * dy);
 
-            bool vertical = x >= bandMin && x <= bandMax;
-            bool horizontal = y >= bandMin && y <= bandMax;
-            return vertical || horizontal;
+            bool ring = Mathf.Abs(distance - radius) <= _ringThickness * 0.5f;
+            bool dot = Mathf.Abs(dx) <= _dotRadius && Mathf.Abs(dy) <= _dotRadius;
+            int axisDistance = Mathf.Abs(dx) + Mathf.Abs(dy);
+            bool onAxis = dx == 0 || dy == 0;
+            bool tick = _tickLength > 0 && onAxis && axisDistance <= radius && axisDistance > radius - _tickLength;
+            return ring || dot || tick;
         }
 
-        /// <summary>Vrai si un voisin direct du pixel appartient au « + » (sert au contour).</summary>
-        private bool IsNextToCross(int x, int y, int center, int bandMin, int bandMax, int margin, int size)
+        /// <summary>Vrai si un voisin direct du pixel appartient au viseur (sert au contour).</summary>
+        private bool IsNextToReticle(int x, int y, int center, int size)
         {
             for (int dy = -1; dy <= 1; dy++)
             {
                 for (int dx = -1; dx <= 1; dx++)
                 {
-                    if ((dx != 0 || dy != 0) && IsOnCross(x + dx, y + dy, center, bandMin, bandMax, margin, size))
+                    if ((dx != 0 || dy != 0) && IsOnReticle(x + dx, y + dy, center, size))
                     {
                         return true;
                     }

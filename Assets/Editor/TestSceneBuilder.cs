@@ -303,6 +303,12 @@ namespace RackAndRun.EditorTools
             so.FindProperty("_hitLayers").intValue = (1 << groundLayer) | (1 << enemyLayer);
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            // Rendu pixel art (traceur, flash, étincelles), couleurs par défaut du composant.
+            var fx = new SerializedObject(go.AddComponent<RackAndRun.Visuals.BulletFx>());
+            fx.FindProperty("_spriteMaterial").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Material>(EnemyPrefabBuilder.UnlitSpriteMaterialPath);
+            fx.ApplyModifiedPropertiesWithoutUndo();
+
             GameObject prefab = SaveAsPrefab(go, BulletPrefabPath);
             return prefab.GetComponent<PlaceholderProjectile>();
         }

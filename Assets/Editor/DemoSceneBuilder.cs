@@ -6,6 +6,7 @@ using RackAndRun.Combat;
 using RackAndRun.Level;
 using RackAndRun.Player;
 using RackAndRun.UI;
+using RackAndRun.Visuals;
 using RackAndRun.Weapon;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -35,7 +36,7 @@ namespace RackAndRun.EditorTools
     {
         // À incrémenter quand le contenu généré change : les démos d'une version antérieure sont régénérées
         // automatiquement au chargement de l'éditeur. La version est portée par un objet marqueur dans la scène.
-        private const int BuilderVersion = 14;
+        private const int BuilderVersion = 15;
         private static readonly string VersionMarkerName = $"DemoBuildInfo (v{BuilderVersion})";
         private static readonly string AutoBuildSessionKey = $"RackAndRun.DemoSceneBuilder.AutoBuildTried.v{BuilderVersion}";
 
@@ -470,7 +471,7 @@ namespace RackAndRun.EditorTools
             SetupCamera(camera, player.transform);
             int enemies = PlaceEnemies(demo, solidTilemaps, enemyLayer);
 
-            // Viseur « + » rouge à la place du curseur de la souris.
+            // Viseur holographique à la place du curseur de la souris.
             var crosshair = new SerializedObject(new GameObject("Crosshair").AddComponent<CrosshairCursor>());
             crosshair.FindProperty("_layout").objectReferenceValue = layout;
             crosshair.ApplyModifiedPropertiesWithoutUndo();
@@ -849,6 +850,21 @@ namespace RackAndRun.EditorTools
             invincibility.FindProperty("_visual").objectReferenceValue = visual;
             invincibility.ApplyModifiedPropertiesWithoutUndo();
 
+            // Animations de course et d'accroupissement, sur le modèle placé sous « Visual ».
+            var animatorSo = new SerializedObject(player.AddComponent<SoldierAnimator>());
+            animatorSo.FindProperty("_visual").objectReferenceValue = visual;
+            animatorSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Arme en main : celle de la zone d'arme, orientée vers le viseur.
+            if (!player.TryGetComponent(out HeldWeaponVisual heldWeapon))
+            {
+                heldWeapon = player.AddComponent<HeldWeaponVisual>();
+            }
+
+            var heldWeaponSo = new SerializedObject(heldWeapon);
+            heldWeaponSo.FindProperty("_weaponZone").objectReferenceValue = weaponZone;
+            heldWeaponSo.ApplyModifiedPropertiesWithoutUndo();
+
             // Tir avec l'arme de la zone d'arme : un projectile ne part que si l'arme tire réellement.
             var shooter = player.AddComponent<WeaponShooter>();
             var shooterSo = new SerializedObject(shooter);
@@ -895,6 +911,17 @@ namespace RackAndRun.EditorTools
 
                 // Deux scripts ne peuvent pas piloter la même caméra.
                 UnityEngine.Object.DestroyImmediate(mapCamera);
+            }
+
+            // Rendu net des personnages 3D : pas d'adoucissement de leurs bords (MSAA), et agrandissement final
+            // en Point plutôt qu'en RetroAA, qui fait baver les pixels quand l'image défile.
+            camera.allowMSAA = false;
+            if (camera.TryGetComponent(out UnityEngine.Rendering.Universal.PixelPerfectCamera pixelPerfect))
+            {
+                var pixelPerfectSo = new SerializedObject(pixelPerfect);
+                SerializedProperty filter = pixelPerfectSo.FindProperty("m_FilterMode");
+                filter.enumValueIndex = Array.IndexOf(filter.enumNames, "Point");
+                pixelPerfectSo.ApplyModifiedPropertiesWithoutUndo();
             }
 
             if (!camera.TryGetComponent(out PlaceholderCameraFollow follow))

@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 885960567367096838}
   - component: {fileID: 8086404974830131183}
   - component: {fileID: 8226743705196567801}
+  - component: {fileID: 3958971397040526418}
   m_Layer: 0
   m_Name: EnemyBullet
   m_TagString: Untagged
@@ -112,6 +113,33 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.Projectile
   _speed: 12
   _lifetime: 3
+--- !u!114 &3958971397040526418
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2648496290753132991}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b70efab498c11264ca1c79810d8a2b78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Visuals.BulletFx
+  _core: {r: 0.9490196, g: 0.5411765, b: 0.22745098, a: 1}
+  _flame: {r: 0.8156863, g: 0.28235295, b: 0.23137255, a: 1}
+  _ember: {r: 0.61960787, g: 0.2, b: 0.16078432, a: 1}
+  _dark: {r: 0.30980393, g: 0.2901961, b: 0.26666668, a: 1}
+  _sortingOrder: 7
+  _spriteMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  _hideOriginalVisual: 1
+  _flashDuration: 0.08
+  _flashOffsetPixels: 0
+  _tracerLengthPixels: 6
+  _sparkCount: 5
+  _sparkDuration: 0.15
+  _sparkSpeed: 5
+  _sparkSpread: 70
+  _sparkGravity: 20
 --- !u!1 &4256500029245670491
 GameObject:
   m_ObjectHideFlags: 0
