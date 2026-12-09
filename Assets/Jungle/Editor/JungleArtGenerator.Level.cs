@@ -216,14 +216,15 @@ public static partial class JungleArtGenerator
         return c.px;
     }
 
-    static void BuildTerrainTile(string assetName, int variants)
+    static void BuildTerrainTile(string assetName, int variants, Func<int, int, Color32[]> pixels = null, string dir = null)
     {
+        pixels = pixels ?? TerrainPixels; dir = dir ?? TileAssetDir;
         var keys = new SortedSet<int>();
         for (int m = 0; m < 256; m++) keys.Add(JungleTerrainTile.Reduce(m));
         var keyList = new List<int>(keys);
 
-        System.IO.Directory.CreateDirectory(TileAssetDir);
-        string path = TileAssetDir + "/" + assetName + ".asset";
+        System.IO.Directory.CreateDirectory(dir);
+        string path = dir + "/" + assetName + ".asset";
         var tile = AssetDatabase.LoadAssetAtPath<JungleTerrainTile>(path);
         if (tile == null) { tile = ScriptableObject.CreateInstance<JungleTerrainTile>(); AssetDatabase.CreateAsset(tile, path); }
         foreach (var o in AssetDatabase.LoadAllAssetsAtPath(path))
@@ -237,7 +238,7 @@ public static partial class JungleArtGenerator
             for (int v = 0; v < variants; v++)
             {
                 int i = k * variants + v;
-                tex.SetPixels32((i % cols) * 16, (i / cols) * 16, 16, 16, TerrainPixels(keyList[k], 1000 + keyList[k] * 7 + v * 131));
+                tex.SetPixels32((i % cols) * 16, (i / cols) * 16, 16, 16, pixels(keyList[k], 1000 + keyList[k] * 7 + v * 131));
             }
         tex.Apply();
         AssetDatabase.AddObjectToAsset(tex, tile);

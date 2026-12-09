@@ -1,0 +1,793 @@
+fileFormatVersion: 2
+guid: a3b8e5e3f217e43248bf63d12a3a3083
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3069389185844984365
+    second: Mid_Rocks_0
+  - first:
+      213: 4366309468012902906
+    second: Mid_Rocks_1
+  - first:
+      213: 5033796284803964796
+    second: Mid_Rocks_2
+  - first:
+      213: -918307168853248268
+    second: Mid_Rocks_3
+  - first:
+      213: -5469635706950874087
+    second: Mid_Rocks_4
+  - first:
+      213: 6132010116780386081
+    second: Mid_Rocks_5
+  - first:
+      213: -7288209578249070101
+    second: Mid_Rocks_6
+  - first:
+      213: 356120165428991213
+    second: Mid_Rocks_7
+  - first:
+      213: -9121002444556923272
+    second: Mid_Rocks_8
+  - first:
+      213: -8291238075282620549
+    second: Mid_Rocks_9
+  - first:
+      213: -8218496574487709959
+    second: Mid_Rocks_10
+  - first:
+      213: -6686057799437804575
+    second: Mid_Rocks_11
+  - first:
+      213: -2722742575065774213
+    second: Mid_Rocks_12
+  - first:
+      213: -6817922044293652918
+    second: Mid_Rocks_13
+  - first:
+      213: -4662114631685360170
+    second: Mid_Rocks_14
+  - first:
+      213: 8022239718855701719
+    second: Mid_Rocks_15
+  - first:
+      213: 6609805762172050402
+    second: Mid_Rocks_16
+  - first:
+      213: 2100232626090344312
+    second: Mid_Rocks_17
+  - first:
+      213: -958526010063236190
+    second: Mid_Rocks_18
+  - first:
+      213: -3237658140655827584
+    second: Mid_Rocks_19
+  - first:
+      213: 4968748207883942873
+    second: Mid_Rocks_20
+  - first:
+      213: 1459154292281361347
+    second: Mid_Rocks_21
+  - first:
+      213: 9003688230520984578
+    second: Mid_Rocks_22
+  - first:
+      213: -2091130788720675185
+    second: Mid_Rocks_23
+  - first:
+      213: 851849641856054213
+    second: Mid_Rocks_24
+  - first:
+      213: 8092195045624366996
+    second: Mid_Rocks_25
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 0
+    wrapV: 0
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Mid_Rocks_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 180
+        width: 9
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d5c84c3cc65765d0800000000000000
+      internalID: -3069389185844984365
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_1
+      rect:
+        serializedVersion: 2
+        x: 26
+        y: 158
+        width: 7
+        height: 73
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af97554d35f389c30800000000000000
+      internalID: 4366309468012902906
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_2
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 170
+        width: 7
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7fdb630d03abd540800000000000000
+      internalID: 5033796284803964796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_3
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 0
+        width: 30
+        height: 240
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f6becdce748143f0800000000000000
+      internalID: -918307168853248268
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_4
+      rect:
+        serializedVersion: 2
+        x: 56
+        y: 190
+        width: 12
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91c866ccd43f714b0800000000000000
+      internalID: -5469635706950874087
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_5
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 163
+        width: 7
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 127ebc166b6491550800000000000000
+      internalID: 6132010116780386081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_6
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 0
+        width: 30
+        height: 240
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be95ddfc0041bda90800000000000000
+      internalID: -7288209578249070101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_7
+      rect:
+        serializedVersion: 2
+        x: 111
+        y: 192
+        width: 7
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de49fb5576131f400800000000000000
+      internalID: 356120165428991213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_8
+      rect:
+        serializedVersion: 2
+        x: 124
+        y: 166
+        width: 7
+        height: 73
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87e07b01a90bb6180800000000000000
+      internalID: -9121002444556923272
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_9
+      rect:
+        serializedVersion: 2
+        x: 138
+        y: 0
+        width: 23
+        height: 240
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7ff59e36ea9fec80800000000000000
+      internalID: -8291238075282620549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_10
+      rect:
+        serializedVersion: 2
+        x: 171
+        y: 139
+        width: 13
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f635e1b8e802fd80800000000000000
+      internalID: -8218496574487709959
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_11
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 0
+        width: 41
+        height: 240
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1eb97cc0bd95633a0800000000000000
+      internalID: -6686057799437804575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_12
+      rect:
+        serializedVersion: 2
+        x: 186
+        y: 197
+        width: 7
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b774f5ebd00e63ad0800000000000000
+      internalID: -2722742575065774213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_13
+      rect:
+        serializedVersion: 2
+        x: 238
+        y: 0
+        width: 18
+        height: 240
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4e529b0600e161a0800000000000000
+      internalID: -6817922044293652918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_14
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 14
+        height: 162
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d53e348177dc4fb0800000000000000
+      internalID: -4662114631685360170
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_15
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 127
+        width: 7
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d47c694588b45f60800000000000000
+      internalID: 8022239718855701719
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_16
+      rect:
+        serializedVersion: 2
+        x: 69
+        y: 48
+        width: 9
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2eb5898025fbabb50800000000000000
+      internalID: 6609805762172050402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_17
+      rect:
+        serializedVersion: 2
+        x: 134
+        y: 91
+        width: 7
+        height: 79
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87ffcc72276852d10800000000000000
+      internalID: 2100232626090344312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_18
+      rect:
+        serializedVersion: 2
+        x: 163
+        y: 146
+        width: 6
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a3553e1ca1a2b2f0800000000000000
+      internalID: -958526010063236190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_19
+      rect:
+        serializedVersion: 2
+        x: 178
+        y: 94
+        width: 11
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 085ce0e23178113d0800000000000000
+      internalID: -3237658140655827584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_20
+      rect:
+        serializedVersion: 2
+        x: 229
+        y: 68
+        width: 10
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9dbf7456b2a84f440800000000000000
+      internalID: 4968748207883942873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_21
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 6
+        width: 11
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c3caef0915ff3410800000000000000
+      internalID: 1459154292281361347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_22
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 73
+        width: 7
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2049198fdb683fc70800000000000000
+      internalID: 9003688230520984578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_23
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 58
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f86fb6f70afcaf2e0800000000000000
+      internalID: -2091130788720675185
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_24
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 0
+        width: 7
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c3bfd86cb062db00800000000000000
+      internalID: 851849641856054213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mid_Rocks_25
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 0
+        width: 7
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 497cd9b05804d4070800000000000000
+      internalID: 8092195045624366996
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Mid_Rocks_0: -3069389185844984365
+      Mid_Rocks_1: 4366309468012902906
+      Mid_Rocks_10: -8218496574487709959
+      Mid_Rocks_11: -6686057799437804575
+      Mid_Rocks_12: -2722742575065774213
+      Mid_Rocks_13: -6817922044293652918
+      Mid_Rocks_14: -4662114631685360170
+      Mid_Rocks_15: 8022239718855701719
+      Mid_Rocks_16: 6609805762172050402
+      Mid_Rocks_17: 2100232626090344312
+      Mid_Rocks_18: -958526010063236190
+      Mid_Rocks_19: -3237658140655827584
+      Mid_Rocks_2: 5033796284803964796
+      Mid_Rocks_20: 4968748207883942873
+      Mid_Rocks_21: 1459154292281361347
+      Mid_Rocks_22: 9003688230520984578
+      Mid_Rocks_23: -2091130788720675185
+      Mid_Rocks_24: 851849641856054213
+      Mid_Rocks_25: 8092195045624366996
+      Mid_Rocks_3: -918307168853248268
+      Mid_Rocks_4: -5469635706950874087
+      Mid_Rocks_5: 6132010116780386081
+      Mid_Rocks_6: -7288209578249070101
+      Mid_Rocks_7: 356120165428991213
+      Mid_Rocks_8: -9121002444556923272
+      Mid_Rocks_9: -8291238075282620549
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
