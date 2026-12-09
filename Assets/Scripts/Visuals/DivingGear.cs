@@ -61,22 +61,62 @@ namespace RackAndRun.Visuals
             Tube = new Vector4(3, 4, 2, 8), TubeZ = 2.5f, MouthX = 6.5f, MouthY = -0.8f
         };
 
+        [Header("Respiration")]
+        [Tooltip("Temps entre deux respirations d'un ennemi (s), tiré au hasard entre ces deux valeurs.")]
+        [SerializeField] private Vector2 _breathInterval = new Vector2(1.2f, 2.4f);
+        [Tooltip("Nombre de bulles par expiration, tiré au hasard entre ces deux valeurs.")]
+        [SerializeField] private Vector2Int _bubblesPerBreath = new Vector2Int(2, 4);
+        [Tooltip("Écart entre deux bulles d'une même expiration (s) : assez pour qu'elles ne se touchent pas.")]
+        [SerializeField, Min(0.01f)] private float _bubbleSpacing = 0.22f;
+        [SerializeField, Min(0f)] private float _bubbleRiseSpeed = 1.6f;
+        [SerializeField, Min(0.1f)] private float _bubbleLifetime = 1.4f;
+        [Tooltip("Oscillation latérale des bulles en montant (unités).")]
+        [SerializeField, Min(0f)] private float _bubbleWobble = 0.08f;
+        [SerializeField] private Color _bubbleColor = new Color32(0xC4, 0xF2, 0xE6, 0xFF);
+
+        private const float PixelsPerUnit = 16f;
+        private const int MaxBubbles = 96;
+
+        // Ennemi équipé : ses deux bouts de tuba (un de chaque côté) et le rythme de sa respiration.
+        private class Diver
+        {
+            public Transform TipR, TipL;
+            public Renderer Reference;
+            public float NextBreath;
+            public int Pending;
+            public float NextBubble;
+        }
+
+        private struct Bubble
+        {
+            public SpriteRenderer Renderer;
+            public Vector2 Origin;
+            public float Born;
+            public float Phase;
+        }
+
         private readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
+        private readonly List<Diver> _divers = new List<Diver>();
+        private readonly List<Bubble> _bubbles = new List<Bubble>();
+        private readonly Stack<SpriteRenderer> _freeBubbles = new Stack<SpriteRenderer>();
+        private Sprite _smallBubble, _bigBubble;
+        private Material _bubbleMaterial;
         private Mesh _cube;
         private float _nextScan;
 
         private void Update()
         {
-            if (Time.time < _nextScan)
+            if (Time.time >= _nextScan)
             {
-                return;
+                _nextScan = Time.time + _scanInterval;
+                foreach (EnemyBase enemy in FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
+                {
+                    Equip(enemy.transform);
+                }
             }
 
-            _nextScan = Time.time + _scanInterval;
-            foreach (EnemyBase enemy in FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
-            {
-                Equip(enemy.transform);
-            }
+            Breathe();
+            MoveBubbles();
         }
 
         private void OnDestroy()
@@ -85,6 +125,130 @@ namespace RackAndRun.Visuals
             {
                 Destroy(material);
             }
+
+            if (_bubbleMaterial != null)
+            {
+                Destroy(_bubbleMaterial);
+            }
+        }
+
+        // Chaque ennemi expire par bouffées : quelques bulles rapprochées, puis une pause.
+        private void Breathe()
+        {
+            for (int i = _divers.Count - 1; i >= 0; i--)
+            {
+                Diver diver = _divers[i];
+                if (diver.TipR == null || diver.TipL == null)
+                {
+                    _divers.RemoveAt(i);
+                    continue;
+                }
+
+                if (diver.Pending == 0 && Time.time >= diver.NextBreath)
+                {
+                    diver.Pending = Random.Range(_bubblesPerBreath.x, _bubblesPerBreath.y + 1);
+                    diver.NextBubble = Time.time;
+                    diver.NextBreath = Time.time + Random.Range(_breathInterval.x, _breathInterval.y);
+                }
+
+                if (diver.Pending > 0 && Time.time >= diver.NextBubble)
+                {
+                    // Le bout de tuba côté caméra (z le plus petit) : l'autre est caché derrière la tête.
+                    Transform tip = diver.TipR.position.z <= diver.TipL.position.z ? diver.TipR : diver.TipL;
+                    // Un pixel de décalage au hasard : les bulles d'une bouffée ne s'empilent pas en colonne.
+                    Vector3 offset = new Vector3(Random.Range(-1, 2), 0.5f, 0f) / PixelsPerUnit;
+                    SpawnBubble(tip.position + offset, diver.Reference);
+                    diver.Pending--;
+                    diver.NextBubble = Time.time + _bubbleSpacing;
+                }
+            }
+        }
+
+        private void SpawnBubble(Vector3 position, Renderer reference)
+        {
+            if (_bubbles.Count >= MaxBubbles)
+            {
+                return;
+            }
+
+            SpriteRenderer renderer = _freeBubbles.Count > 0 ? _freeBubbles.Pop() : CreateBubbleRenderer();
+            renderer.sprite = Random.value < 0.4f ? BigBubble() : SmallBubble();
+            if (reference != null)
+            {
+                renderer.sortingLayerID = reference.sortingLayerID;
+                renderer.sortingOrder = reference.sortingOrder;
+            }
+
+            renderer.transform.position = position;
+            renderer.gameObject.SetActive(true);
+            _bubbles.Add(new Bubble { Renderer = renderer, Origin = position, Born = Time.time, Phase = Random.value * 6.28f });
+        }
+
+        private void MoveBubbles()
+        {
+            for (int i = _bubbles.Count - 1; i >= 0; i--)
+            {
+                Bubble bubble = _bubbles[i];
+                float age = Time.time - bubble.Born;
+                if (age >= _bubbleLifetime)
+                {
+                    bubble.Renderer.gameObject.SetActive(false);
+                    _freeBubbles.Push(bubble.Renderer);
+                    _bubbles.RemoveAt(i);
+                    continue;
+                }
+
+                // Montée en zigzag, calée sur la grille de pixels comme le reste du décor.
+                float x = bubble.Origin.x + Mathf.Sin(bubble.Phase + age * 6f) * _bubbleWobble;
+                float y = bubble.Origin.y + age * _bubbleRiseSpeed;
+                bubble.Renderer.transform.position = new Vector3(
+                    Mathf.Round(x * PixelsPerUnit) / PixelsPerUnit,
+                    Mathf.Round(y * PixelsPerUnit) / PixelsPerUnit,
+                    bubble.Renderer.transform.position.z);
+            }
+        }
+
+        private SpriteRenderer CreateBubbleRenderer()
+        {
+            if (_bubbleMaterial == null)
+            {
+                // Non éclairé : les bulles restent claires même sous la lumière bleutée du fond.
+                _bubbleMaterial = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"));
+            }
+
+            var go = new GameObject("Bubble");
+            go.transform.SetParent(transform, false);
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sharedMaterial = _bubbleMaterial;
+            return renderer;
+        }
+
+        // Petite bulle de 2 pixels, grosse bulle en anneau de 4 pixels avec un reflet.
+        private Sprite SmallBubble() => _smallBubble != null ? _smallBubble : _smallBubble = MakeBubble(new[] { "##", "##" });
+
+        private Sprite BigBubble() => _bigBubble != null ? _bigBubble : _bigBubble = MakeBubble(new[] { ".##.", "#w.#", "#..#", ".##." });
+
+        private Sprite MakeBubble(string[] rows)
+        {
+            int size = rows.Length;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    char c = rows[size - 1 - y][x];
+                    pixels[y * size + x] = c == '#' ? _bubbleColor : c == 'w' ? Color.white : new Color32(0, 0, 0, 0);
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), PixelsPerUnit);
         }
 
         private void Equip(Transform enemy)
@@ -122,6 +286,15 @@ namespace RackAndRun.Visuals
                 Box(gear, layout, "Mouthpiece" + suffix, _tubeColor, t.y, layout.MouthX, layout.MouthY, layout.MouthY + 0.8f,
                     z - 0.15f * side, z + 0.15f * side, reference);
             }
+
+            // Respiration décalée d'un ennemi à l'autre, pour que les bulles ne partent pas toutes ensemble.
+            _divers.Add(new Diver
+            {
+                TipR = gear.Find("Tip_R"),
+                TipL = gear.Find("Tip_L"),
+                Reference = reference,
+                NextBreath = Time.time + Random.Range(0f, _breathInterval.y)
+            });
 
             // Le contour pixel art de l'ennemi est recalculé pour englober le nouvel équipement.
             if (enemy.TryGetComponent(out PixelArtStyle style) && style.enabled)
