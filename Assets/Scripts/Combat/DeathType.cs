@@ -6,7 +6,7 @@ namespace RackAndRun.Combat
     /// </summary>
     /// <remarks>
     /// L'ordre n'a pas d'importance : l'Animator utilise le nom de la valeur comme nom de trigger.
-    /// Ne pas renommer une valeur sans régénérer le contrôleur d'animation (menu Tools/Preview mort).
+    /// Renommer une valeur oblige à renommer le trigger correspondant dans PlayerDeath.controller.
     /// </remarks>
     public enum DeathType
     {

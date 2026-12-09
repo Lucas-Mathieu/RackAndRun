@@ -8,7 +8,7 @@ namespace RackAndRun.Visuals
     /// <summary>
     /// Met dans les mains du soldat le modèle de l'arme active de la zone d'arme (M16, Glock 17 ou M590),
     /// orienté vers le viseur, et place les bras pour la tenir. Purement visuel : lit l'arme et la visée
-    /// sans rien modifier. Les modèles sont construits par SoldierModelBuilder sous « WeaponPivot ».
+    /// sans rien modifier. Les modèles sont rangés sous « WeaponPivot » dans le prefab Soldier.
     /// </summary>
     /// <remarks>Passe après <see cref="SoldierAnimator"/> (les bras qui tiennent l'arme ne balancent plus)
     /// et avant <see cref="PixelArtStyle"/>.</remarks>

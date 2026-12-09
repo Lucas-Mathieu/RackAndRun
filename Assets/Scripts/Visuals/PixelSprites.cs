@@ -12,7 +12,7 @@ namespace RackAndRun.Visuals
         /// <summary>Densité de pixels du niveau.</summary>
         public const float PixelsPerUnit = 16f;
 
-        // Couleurs fixes, reprises du décor (contour et fumée de JungleArtGenerator).
+        // Couleurs fixes, reprises du décor (contour et fumée).
         private static readonly Color32 Outline = new Color32(0x1A, 0x14, 0x10, 0xFF);
         private static readonly Color32 SmokeLight = new Color32(0x7A, 0x74, 0x6B, 0xFF);
         private static readonly Color32 SmokeDark = new Color32(0x4F, 0x4A, 0x44, 0xFF);
@@ -162,7 +162,7 @@ namespace RackAndRun.Visuals
             }
         }
 
-        /// <summary>Contour 4-voisins, même principe que JungleArtGenerator.Outline.</summary>
+        /// <summary>Contour 4-voisins, comme celui des sprites du décor.</summary>
         private static void AddOutline(Color32[] px, int w, int h)
         {
             var opaque = new bool[px.Length];

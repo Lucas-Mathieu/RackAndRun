@@ -16,7 +16,7 @@ namespace RackAndRun.UI
         public const int HeartWidth = 9;
         public const int HeartHeight = 8;
 
-        // Palette de l'équipe (voir JungleArtGenerator).
+        // Palette commune au pixel art du jeu.
         private static readonly Color32 Clear = new Color32(0, 0, 0, 0);
         private static readonly Color32 Outline = Hex(0x1A1410);
         private static readonly Color32 Red = Hex(0xD0483B);

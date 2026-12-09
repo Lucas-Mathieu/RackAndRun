@@ -495,7 +495,7 @@ namespace RackRun.Weapons
             }
             else
             {
-                // Valeurs du matériau d'origine (voir RackRunWeaponSetup)
+                // Valeurs du matériau d'origine
                 Cutaway.SetSurfaceFinish(parts, Vector4.one, 1f, 1f);
             }
         }

@@ -125,13 +125,3 @@ Si tu allonges le niveau, augmente **Max X** ; si tu le fais monter, augmente **
 5. `Fond` : remplis tout l'arrière-plan (des trous dans le mur du fond font des taches sombres à bords en escalier).
 6. `Decor` : poutres, lanternes, torches, cristaux…
 7. Caméra.
-
-## Menus (Tools > Underground)
-
-- **Build Level (croquis)** : reconstruit le niveau du croquis (efface d'abord les tuiles de `UndergroundMap`, après confirmation).
-
-- **Regenerate Art** : redessine toutes les tuiles (sans toucher à ce que tu as peint).
-- **Create Palette** : refait la palette.
-- **Create Hideout Prefabs** : refait les prefabs `SpiderHole` et `TunnelEntrance` (sans ennemi).
-- **Create Goal Arch Prefab** : refait l'arche de fin `Goal_Shrine`.
-- **Create Empty Scene** : crée la scène vide si elle n'existe pas ; **ne remplace jamais** une scène existante.
