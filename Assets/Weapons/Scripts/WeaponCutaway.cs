@@ -72,6 +72,9 @@ namespace RackRun.Weapons
         static readonly int PropCutRimColor = Shader.PropertyToID("_CutawayRimColor");
         static readonly int PropCullMode = Shader.PropertyToID("_CullMode");
         static readonly int PropGlowColor = Shader.PropertyToID("_GlowColor");
+        static readonly int PropBaseColor = Shader.PropertyToID("_BaseColor");
+        static readonly int PropMetallic = Shader.PropertyToID("_Metallic");
+        static readonly int PropSmoothness = Shader.PropertyToID("_Smoothness");
 
         readonly Transform _root;
         readonly List<Renderer> _xrayRenderers = new List<Renderer>();
@@ -347,6 +350,29 @@ namespace RackRun.Weapons
                 mats[i] = twoSided;
             }
             return mats;
+        }
+
+        /// <summary>
+        /// Change la finition de surface de pièces (sans toucher au matériau partagé) : <paramref name="linearTint"/>
+        /// multiplie la couleur de base (valeurs linéaires, peut dépasser 1), <paramref name="metallic"/> et
+        /// <paramref name="smoothness"/> remplacent les échelles du matériau. Passe par le même bloc de propriétés
+        /// que la coupe et la surbrillance, qui ne l'écrasent donc pas.
+        /// </summary>
+        public void SetSurfaceFinish(IList<Transform> parts, Vector4 linearTint, float metallic, float smoothness)
+        {
+            if (parts == null) return;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var t = parts[i];
+                if (!t) continue;
+                var r = t.GetComponent<Renderer>();
+                if (!r) continue;
+                var mpb = GetMpb(r);
+                mpb.SetVector(PropBaseColor, linearTint);
+                mpb.SetFloat(PropMetallic, metallic);
+                mpb.SetFloat(PropSmoothness, smoothness);
+                r.SetPropertyBlock(mpb);
+            }
         }
 
         public void SetHoverHighlight(IList<Transform> parts, Color color)

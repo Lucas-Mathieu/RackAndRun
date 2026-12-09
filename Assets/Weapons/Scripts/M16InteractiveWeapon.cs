@@ -32,6 +32,20 @@ namespace RackRun.Weapons
         [Tooltip("Avantage subtil (px) donné au bouton favorisé exactement à la jonction entre les deux.")]
         [SerializeField, Range(0f, 10f)] private float _favoredButtonBiasPx = 3f;
 
+        // ---- Finition du groupe culasse : acier phosphaté, distinct de la carcasse en aluminium anodisé ----
+        [Header("Finition du porte-culasse")]
+        [Tooltip("Porte-culasse et culasse en acier phosphaté (parkérisé), comme sur une vraie arme : gris mat, un peu plus clair " +
+                 "et moins réfléchissant que la carcasse en aluminium anodisé noir. Permet de voir d'un coup d'œil si la culasse est ouverte.")]
+        [SerializeField] private bool _phosphateBoltCarrier = true;
+        [Tooltip("Éclaircissement de la couleur de base du groupe culasse (multiplicateur linéaire, 1 = texture d'origine).")]
+        [SerializeField, Range(1f, 3f)] private float _phosphateBrightness = 1.7f;
+        [Tooltip("Teinte du phosphate (gris légèrement chaud).")]
+        [SerializeField] private Color _phosphateHue = new Color(0.98f, 0.97f, 0.93f, 1f);
+        [Tooltip("Part métallique du phosphate : bas = revêtement mat qui renvoie la lumière comme une surface grise, pas comme un miroir.")]
+        [SerializeField, Range(0f, 1f)] private float _phosphateMetallic = 0.3f;
+        [Tooltip("Brillant du phosphate (la carcasse anodisée reste plus satinée).")]
+        [SerializeField, Range(0f, 1f)] private float _phosphateSmoothness = 0.42f;
+
         [Header("Cache-poussière : ouverture à la main")]
         [Tooltip("Vitesse (degrés par seconde) à laquelle le doigt accompagne le clapet jusqu'en position ouverte (184,5°). 600 = environ 0,3 s.")]
         [SerializeField, Range(90f, 3000f)] private float _coverOpenSpeedDeg = 600f;
@@ -465,8 +479,36 @@ namespace RackRun.Weapons
             return CutawayRule.RoundedWindow(w.x, w.y, w.z, w.w, cornerRadiusMm: 0f, rimMm: rimMm, rimColor: rimColor);
         }
 
+        /// <summary>Applique (ou retire) la finition phosphatée sur les pièces du groupe culasse.</summary>
+        void ApplyBoltCarrierFinish()
+        {
+            if (Cutaway == null) return;
+            var parts = new List<Transform>();
+            foreach (var group in new[] { _carrier, _bolt })
+                if (group != null) foreach (var p in group) if (p != null && p.T) parts.Add(p.T);
+
+            if (_phosphateBoltCarrier)
+            {
+                Color hue = _phosphateHue.linear;
+                var tint = new Vector4(hue.r * _phosphateBrightness, hue.g * _phosphateBrightness, hue.b * _phosphateBrightness, 1f);
+                Cutaway.SetSurfaceFinish(parts, tint, _phosphateMetallic, _phosphateSmoothness);
+            }
+            else
+            {
+                // Valeurs du matériau d'origine (voir RackRunWeaponSetup)
+                Cutaway.SetSurfaceFinish(parts, Vector4.one, 1f, 1f);
+            }
+        }
+
+        void OnValidate()
+        {
+            // Réglage en direct dans l'Inspector en Play mode
+            if (Application.isPlaying) ApplyBoltCarrierFinish();
+        }
+
         protected override void BuildControlZones()
         {
+            ApplyBoltCarrierFinish();
             Controls.Clear();
 
             var trig = new WeaponControlZone { Id = "trigger", Label = "Détente (Maintenir Clic G pour tirer)", Kind = ControlKind.Trigger, ScreenPickRadiusPx = 28f };
