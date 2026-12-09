@@ -87,7 +87,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 7
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &4343435660905320880
@@ -213,7 +213,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 7
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &5143609593951360870
@@ -303,7 +303,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 7
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &5462860090786768561
@@ -441,15 +441,66 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Enemies.Enemy
   _detectionRange: 12
-  _attackRange: 7
+  _hearingRange: 2.5
+  _eyeHeight: 1.5
+  _sightBlockers:
+    serializedVersion: 2
+    m_Bits: 0
+  _memoryTime: 4
+  _allyAlertRadius: 8
+  _requireOnScreen: 1
+  _screenMargin: -0.3
+  _model: {fileID: 5365735784651756803}
+  _telegraphScale: 0.15
   _moveSpeed: 2
-  _attackCooldown: 1.5
+  _acceleration: 40
+  _passThroughCharacters: 1
+  _wallLookAhead: 0.25
+  _patrolRadius: 2
+  _patrolSpeedMultiplier: 0.4
+  _patrolPause: 1.5
+  _lookAroundPeriod: 0.8
+  _attackRange: 7
+  _preferredMinRange: 3
+  _retreatSpeedMultiplier: 0.8
+  _attackCooldown: 2
+  _firstAttackDelay: 0.3
   _damage: 1
+  _windupTime: 0.45
   _projectilePrefab: {fileID: 8226743705196567801, guid: 32a64e9a26ea94a4cb2efc21fa2efca9, type: 3}
   _muzzleOffset: {x: 0.9, y: 1.1}
-  _rushWhenPlayerBusy: 0
+  _burstCount: 2
+  _burstInterval: 0.18
+  _aimSpread: 5
+  _leadFactor: 0.25
+  _lungeSpeed: 0
+  _lungeDuration: 0.25
+  _meleeReach: 0.15
+  _lobPrefab: {fileID: 0}
+  _lobDamage: 3
+  _lobCooldown: 6
+  _lobFirstDelay: 2
+  _lobMinRange: 4
+  _lobMaxRange: 12
+  _lobFlightTime: 1.1
+  _lobWindupTime: 0.7
+  _busyReaction: 2
   _rushSpeedMultiplier: 1.8
-  _model: {fileID: 5365735784651756803}
+  _pressRangeFactor: 0.5
+  _pressCooldownMultiplier: 0.7
+  _easeSpeedMultiplier: 0.5
+  _easeCooldownMultiplier: 1.8
+  _easeSpreadMultiplier: 2.5
+  _lobWhilePlayerBusy: 1
+  _flinchTime: 0.25
+  _flinchOncePerAttack: 1
+  _groundLayer:
+    serializedVersion: 2
+    m_Bits: 0
+  _ledgeLookAhead: 0.3
+  _safeStepDown: 0.3
+  _maxStepDown: 1.2
+  _dropTargetTolerance: 0.3
 --- !u!1 &5859980881680034875
 GameObject:
   m_ObjectHideFlags: 0
@@ -537,7 +588,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 7
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &7013715235981962835
@@ -627,6 +678,6 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 7
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}

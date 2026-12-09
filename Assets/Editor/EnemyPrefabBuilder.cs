@@ -20,6 +20,9 @@ namespace RackAndRun.EditorTools
         // Même ordre d'affichage que les personnages des scènes démo : devant le terrain, derrière le premier plan.
         private const int SortingOrder = 7;
 
+        // À changer quand les réglages de départ changent : les prefabs existants sont alors régénérés d'office.
+        private const string VersionLabel = "EnemyBuilderV4";
+
         // Vrai : les prefabs déjà présents sont gardés tels quels (réglages de l'Inspector compris).
         private static bool _onlyMissing;
 
@@ -40,10 +43,19 @@ namespace RackAndRun.EditorTools
             Debug.Log($"Ennemis générés dans {OutputFolder}");
         }
 
-        /// <summary>Crée uniquement les prefabs absents, sans toucher aux autres ni poser de question.</summary>
+        /// <summary>
+        /// Crée les prefabs absents sans toucher aux autres. Si les réglages de départ ont changé depuis la dernière
+        /// génération (<see cref="VersionLabel"/>), tout est régénéré : sinon les anciens prefabs gardent les anciens réglages.
+        /// </summary>
         public static void GenerateMissing()
         {
-            GenerateAll(true);
+            var marker = AssetDatabase.LoadAssetAtPath<GameObject>(OutputFolder + "/Infantry.prefab");
+            bool upToDate = marker != null && System.Array.IndexOf(AssetDatabase.GetLabels(marker), VersionLabel) >= 0;
+            GenerateAll(upToDate);
+            if (!upToDate)
+            {
+                Debug.Log($"[RackAndRun] Ennemis régénérés avec les réglages {VersionLabel}.");
+            }
         }
 
         private static void GenerateAll(bool onlyMissing)
@@ -63,6 +75,12 @@ namespace RackAndRun.EditorTools
             BuildCafard();
             BuildHeavy(bullet, grenade);
             BuildSupport(fireBomb, glueBomb);
+
+            var versionHolder = AssetDatabase.LoadAssetAtPath<GameObject>(OutputFolder + "/Infantry.prefab");
+            if (versionHolder != null)
+            {
+                AssetDatabase.SetLabels(versionHolder, new[] { VersionLabel });
+            }
 
             AssetDatabase.SaveAssets();
         }
@@ -252,12 +270,13 @@ namespace RackAndRun.EditorTools
             enemy.FindProperty("_attackRange").floatValue = 7f;
             enemy.FindProperty("_preferredMinRange").floatValue = 3f;
             enemy.FindProperty("_moveSpeed").floatValue = 2f;
-            enemy.FindProperty("_jumpHeight").floatValue = 1.1f;
-            enemy.FindProperty("_attackCooldown").floatValue = 1.6f;
-            enemy.FindProperty("_windupTime").floatValue = 0.4f;
+            enemy.FindProperty("_attackCooldown").floatValue = 2f;
+            enemy.FindProperty("_firstAttackDelay").floatValue = 0.3f;
+            enemy.FindProperty("_windupTime").floatValue = 0.45f;
             enemy.FindProperty("_burstCount").intValue = 2;
             enemy.FindProperty("_burstInterval").floatValue = 0.18f;
-            enemy.FindProperty("_aimSpread").floatValue = 3f;
+            enemy.FindProperty("_aimSpread").floatValue = 5f;
+            enemy.FindProperty("_leadFactor").floatValue = 0.25f;
             enemy.FindProperty("_projectilePrefab").objectReferenceValue = bullet;
             enemy.FindProperty("_muzzleOffset").vector2Value = new Vector2(0.9f, 1.1f);
             // Joueur occupé par son arme : l'infanterie relâche la pression (avance moins, tire moins souvent et moins juste).
@@ -288,15 +307,17 @@ namespace RackAndRun.EditorTools
             var enemy = new SerializedObject(root.GetComponent<Enemy>());
             enemy.FindProperty("_eyeHeight").floatValue = 0.5f;
             enemy.FindProperty("_attackRange").floatValue = 1.6f;
-            enemy.FindProperty("_moveSpeed").floatValue = 3.5f;
-            enemy.FindProperty("_jumpHeight").floatValue = 1.6f;
+            enemy.FindProperty("_moveSpeed").floatValue = 2.8f;
             enemy.FindProperty("_patrolRadius").floatValue = 3f;
-            enemy.FindProperty("_attackCooldown").floatValue = 0.9f;
-            enemy.FindProperty("_windupTime").floatValue = 0.3f;
-            enemy.FindProperty("_lungeSpeed").floatValue = 9f;
+            enemy.FindProperty("_attackCooldown").floatValue = 1.6f;
+            enemy.FindProperty("_firstAttackDelay").floatValue = 0.2f;
+            enemy.FindProperty("_windupTime").floatValue = 0.5f;
+            enemy.FindProperty("_lungeSpeed").floatValue = 7f;
             enemy.FindProperty("_lungeDuration").floatValue = 0.25f;
             enemy.FindProperty("_flinchTime").floatValue = 0.15f;
             enemy.FindProperty("_busyReaction").enumValueIndex = (int)BusyReaction.Press;
+            enemy.FindProperty("_rushSpeedMultiplier").floatValue = 1.4f;
+            enemy.FindProperty("_pressCooldownMultiplier").floatValue = 0.85f;
             enemy.FindProperty("_model").objectReferenceValue = model;
             enemy.ApplyModifiedPropertiesWithoutUndo();
             SetMaxHealth(root, 2f);
@@ -328,37 +349,31 @@ namespace RackAndRun.EditorTools
             enemy.FindProperty("_detectionRange").floatValue = 14f;
             enemy.FindProperty("_attackRange").floatValue = 9f;
             enemy.FindProperty("_moveSpeed").floatValue = 1.2f;
-            // Saut lourd : long élan, arc lent. Il franchit les trous et remonte des creux au lieu d'y rester coincé.
-            enemy.FindProperty("_jumpHeight").floatValue = 1.6f;
-            enemy.FindProperty("_maxJumpDistance").floatValue = 3.5f;
-            enemy.FindProperty("_jumpWindupTime").floatValue = 0.6f;
-            enemy.FindProperty("_jumpGravityMultiplier").floatValue = 0.55f;
-            enemy.FindProperty("_jumpCooldown").floatValue = 1.5f;
-            enemy.FindProperty("_maxStepDown").floatValue = 0.6f;
             enemy.FindProperty("_patrolRadius").floatValue = 1f;
-            enemy.FindProperty("_attackCooldown").floatValue = 2.8f;
+            enemy.FindProperty("_attackCooldown").floatValue = 3.2f;
+            enemy.FindProperty("_firstAttackDelay").floatValue = 0.5f;
             enemy.FindProperty("_windupTime").floatValue = 0.8f;
-            enemy.FindProperty("_burstCount").intValue = 7;
-            enemy.FindProperty("_burstInterval").floatValue = 0.1f;
-            enemy.FindProperty("_aimSpread").floatValue = 5f;
-            enemy.FindProperty("_leadFactor").floatValue = 0.3f;
+            enemy.FindProperty("_burstCount").intValue = 5;
+            enemy.FindProperty("_burstInterval").floatValue = 0.14f;
+            enemy.FindProperty("_aimSpread").floatValue = 1.5f;
+            enemy.FindProperty("_leadFactor").floatValue = 0.2f;
             enemy.FindProperty("_projectilePrefab").objectReferenceValue = bullet;
             enemy.FindProperty("_muzzleOffset").vector2Value = new Vector2(1.4f, 1.2f);
             enemy.FindProperty("_lobPrefab").objectReferenceValue = grenade;
             enemy.FindProperty("_lobDamage").floatValue = 3f;
-            enemy.FindProperty("_lobCooldown").floatValue = 6f;
+            enemy.FindProperty("_lobCooldown").floatValue = 9f;
             enemy.FindProperty("_flinchTime").floatValue = 0f;
             // Joueur occupé par son arme : le lourd gagne du terrain, sans tirer plus souvent ni lancer de grenade.
             // La menace est de le retrouver plus près une fois l'arme prête, pas de subir plus de dégâts pendant le geste.
             enemy.FindProperty("_busyReaction").enumValueIndex = (int)BusyReaction.Press;
-            enemy.FindProperty("_rushSpeedMultiplier").floatValue = 1.6f;
+            enemy.FindProperty("_rushSpeedMultiplier").floatValue = 1.3f;
             enemy.FindProperty("_pressRangeFactor").floatValue = 0.6f;
             enemy.FindProperty("_pressCooldownMultiplier").floatValue = 1f;
             enemy.FindProperty("_lobWhilePlayerBusy").boolValue = false;
             enemy.FindProperty("_telegraphScale").floatValue = 0.12f;
             enemy.FindProperty("_model").objectReferenceValue = model;
             enemy.ApplyModifiedPropertiesWithoutUndo();
-            SetMaxHealth(root, 18f);
+            SetMaxHealth(root, 14f);
 
             Save(root);
         }
@@ -402,8 +417,10 @@ namespace RackAndRun.EditorTools
             payloads.arraySize = 2;
             payloads.GetArrayElementAtIndex(0).objectReferenceValue = glueBomb;
             payloads.GetArrayElementAtIndex(1).objectReferenceValue = fireBomb;
-            // Joueur occupé par son arme : passages un peu plus fréquents, mais seulement de la glu (gêne sans blesser).
-            support.FindProperty("_busyCooldownMultiplier").floatValue = 0.75f;
+            support.FindProperty("_dropCooldown").floatValue = 7f;
+            support.FindProperty("_firstDropDelay").floatValue = 2.5f;
+            // Joueur occupé par son arme : même cadence, mais seulement de la glu (gêne sans blesser).
+            support.FindProperty("_busyCooldownMultiplier").floatValue = 1f;
             support.FindProperty("_busyPayloadIndex").intValue = 0;
             support.ApplyModifiedPropertiesWithoutUndo();
             SetMaxHealth(root, 3f);
