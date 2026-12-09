@@ -330,6 +330,7 @@ MonoBehaviour:
   _acceleration: 40
   _passThroughCharacters: 1
   _wallLookAhead: 0.25
+  _maxStepUp: 1.1
   _patrolRadius: 1
   _patrolSpeedMultiplier: 0.4
   _patrolPause: 1.5
@@ -344,8 +345,8 @@ MonoBehaviour:
   _projectilePrefab: {fileID: 8226743705196567801, guid: 32a64e9a26ea94a4cb2efc21fa2efca9, type: 3}
   _muzzleOffset: {x: 1.4, y: 1.2}
   _burstCount: 5
-  _burstInterval: 0.1
-  _aimSpread: 6
+  _burstInterval: 0.14
+  _aimSpread: 1.5
   _leadFactor: 0.2
   _lungeSpeed: 0
   _lungeDuration: 0.25
@@ -372,7 +373,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 0
   _ledgeLookAhead: 0.3
-  _safeStepDown: 0.3
+  _safeStepDown: 1.1
   _maxStepDown: 1.2
   _dropTargetTolerance: 0.3
 --- !u!1 &3053230373929023465
