@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: TunnelRim
+  m_Name: Tunnel_Dirt
   m_Shader: {fileID: 4800000, guid: 650dd9526735d5b46b79224bc6e94025, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -52,11 +52,11 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.3529412, g: 0.27450982, b: 0.1882353, a: 1}
-    - _Color: {r: 0.35294116, g: 0.2745098, b: 0.18823525, a: 1}
+    - _BaseColor: {r: 0.24313726, g: 0.18039216, b: 0.13333334, a: 1}
+    - _Color: {r: 0.24313721, g: 0.18039212, b: 0.1333333, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!114 &7450727480865742041
+--- !u!114 &6785172210315538029
 MonoBehaviour:
   m_ObjectHideFlags: 11
   m_CorrespondingSourceObject: {fileID: 0}
