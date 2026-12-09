@@ -327,6 +327,7 @@ namespace RackAndRun.EditorTools
             enemy.FindProperty("_busyReaction").enumValueIndex = (int)BusyReaction.Press;
             enemy.FindProperty("_rushSpeedMultiplier").floatValue = 1.4f;
             enemy.FindProperty("_pressCooldownMultiplier").floatValue = 0.85f;
+            enemy.FindProperty("_meleeDeathType").enumValueIndex = (int)DeathType.Cafard;
             enemy.FindProperty("_model").objectReferenceValue = model;
             enemy.ApplyModifiedPropertiesWithoutUndo();
             SetMaxHealth(root, 2f);
