@@ -113,6 +113,28 @@ public static class UndergroundSetup
         finally { Object.DestroyImmediate(go); }
     }
 
+    // ------------------------------------------------------------------ arche de fin
+    public const string GoalPrefab = PrefabDir + "/Goal_Shrine.prefab";
+
+    /// <summary>
+    /// Fin du niveau : une arche de pierre, comme le portique de la jungle et le temple de l'eau. Même nom
+    /// (« Goal_Shrine ») et même zone de déclenchement qu'eux, pour que le code de fin de niveau la reconnaisse.
+    /// </summary>
+    [MenuItem("Tools/Underground/Create Goal Arch Prefab")]
+    public static void CreateGoalPrefab()
+    {
+        if (Sp("Props/Exit_Arch") == null) JungleArtGenerator.GenerateUndergroundArt();
+        Directory.CreateDirectory(PrefabDir);
+        var go = new GameObject("Goal_Shrine");
+        try
+        {
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = Sp("Props/Exit_Arch"); sr.sortingOrder = 3;
+            var bc = go.AddComponent<BoxCollider2D>(); bc.isTrigger = true; bc.size = new Vector2(2f, 2.5f); bc.offset = new Vector2(0f, 1.3f);
+            PrefabUtility.SaveAsPrefabAsset(go, GoalPrefab);
+        }
+        finally { Object.DestroyImmediate(go); }
+    }
+
     // ------------------------------------------------------------------ cachettes
     public const string SpiderHolePrefab = PrefabDir + "/SpiderHole.prefab";
     public const string TunnelPrefab = PrefabDir + "/TunnelEntrance.prefab";
@@ -259,8 +281,10 @@ public static class UndergroundSetup
         L("2b_MidTrestle", "Mid_Trestle", cy - 6.5f, 7f, 0.45f, 0.6f, 0f, false, -25);
         L("3_NearRubble", "Near_Rubble", cy - 5.5f, 5f, 0.3f, 0f);
         L("9_ForegroundStalactites", "Foreground_Stalactites", cy + 2.7f, 5f, 0.1f, 1f, 0f, true, 2);
-        // rochers noirs au premier plan : collés au bas de l'écran, défilent plus vite que le jeu
+        // rochers noirs au premier plan : réglés mais désactivés, car ils débordaient sur le sol comme des ombres décalées.
+        // Pour les essayer : active Background > 9b_ForegroundRocks dans la scène.
         L("9b_ForegroundRocks", "Foreground_Rocks", cy - 7.7f, 2.5f, -0.45f, 1f, 0f, false, 20);
+        var fgRocks = bg.Find("9b_ForegroundRocks"); if (fgRocks != null) fgRocks.gameObject.SetActive(false);
         var rays = bg.Find("1b_LightRays"); if (rays != null) rays.gameObject.SetActive(false);   // pas de soleil sous terre
 
         // braises qui flottent (à la place des lucioles)
