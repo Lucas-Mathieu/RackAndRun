@@ -49,6 +49,12 @@ namespace RackAndRun.Combat
             _speed *= Mathf.Max(0.1f, speedMultiplier);
         }
 
+        /// <summary>Durée de vie recalculée pour que la balle parcoure cette distance, quelle que soit sa vitesse.</summary>
+        public void SetMaxRange(float range)
+        {
+            _lifetime = range / Mathf.Max(0.1f, _speed);
+        }
+
         private void Awake()
         {
             _filter.useTriggers = true; // Les ennemis placeholder ont des colliders trigger.

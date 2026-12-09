@@ -35,7 +35,7 @@ namespace RackAndRun.EditorTools
     {
         // À incrémenter quand le contenu généré change : les démos d'une version antérieure sont régénérées
         // automatiquement au chargement de l'éditeur. La version est portée par un objet marqueur dans la scène.
-        private const int BuilderVersion = 10;
+        private const int BuilderVersion = 14;
         private static readonly string VersionMarkerName = $"DemoBuildInfo (v{BuilderVersion})";
         private static readonly string AutoBuildSessionKey = $"RackAndRun.DemoSceneBuilder.AutoBuildTried.v{BuilderVersion}";
 
@@ -843,6 +843,11 @@ namespace RackAndRun.EditorTools
             controllerSo.FindProperty("_jumpAction").objectReferenceValue = TestSceneBuilder.FindActionReference("Player", "Jump");
             controllerSo.FindProperty("_crouchAction").objectReferenceValue = TestSceneBuilder.FindActionReference("Player", "Crouch");
             controllerSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Invulnérabilité et clignotement après un dégât.
+            var invincibility = new SerializedObject(player.AddComponent<DamageInvincibility>());
+            invincibility.FindProperty("_visual").objectReferenceValue = visual;
+            invincibility.ApplyModifiedPropertiesWithoutUndo();
 
             // Tir avec l'arme de la zone d'arme : un projectile ne part que si l'arme tire réellement.
             var shooter = player.AddComponent<WeaponShooter>();

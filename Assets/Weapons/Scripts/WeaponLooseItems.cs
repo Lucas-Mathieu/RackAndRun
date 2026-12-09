@@ -206,6 +206,38 @@ namespace RackRun.Weapons
             residual = inPlane - axis * rise;
             return aside.magnitude <= radius && along >= -radius && along <= railLength + radius;
         }
+
+        /// <summary>
+        /// Comme <see cref="TestCapture(Vector3, Vector3, float, float, out float, out Vector3)"/>, mais le chargeur ne
+        /// peut entrer dans le puits que par son ouverture, en venant d'en dessous : un chargeur glissé par le côté,
+        /// au-dessus de l'entrée, traverserait la carcasse et n'est donc pas capté. <paramref name="previous"/> :
+        /// position du chargeur à la frame précédente (même convention que <paramref name="offset"/>).
+        /// </summary>
+        public static bool TestCapture(Vector3 previous, Vector3 offset, Vector3 railAxis, float railLength, float captureRadius, out float rise, out Vector3 residual)
+        {
+            if (!TestCapture(offset, railAxis, railLength, captureRadius, out rise, out residual)) return false;
+
+            Vector3 axis = new Vector3(0f, railAxis.y, railAxis.z).normalized;
+            float radius = Mathf.Max(0.005f, captureRadius);
+            // Hauteur de l'ouverture du puits sur la course : au-dessus, le chargeur est déjà dans la carcasse
+            float mouth = radius;
+
+            Vector3 prevPlane = new Vector3(0f, previous.y, previous.z);
+            Vector3 curPlane = new Vector3(0f, offset.y, offset.z);
+            float alongPrev = Vector3.Dot(prevPlane, axis);
+            float along = Vector3.Dot(curPlane, axis);
+
+            // Encore à l'entrée du puits : capté normalement
+            if (along <= mouth) return true;
+            // Déjà au-dessus de l'ouverture à la frame précédente : il est arrivé par le côté
+            if (alongPrev > mouth) return false;
+
+            // Geste rapide : il a franchi l'ouverture entre deux frames. Il faut qu'il soit passé dans l'axe à ce moment-là.
+            float t = (mouth - alongPrev) / Mathf.Max(1e-6f, along - alongPrev);
+            Vector3 atMouth = Vector3.Lerp(prevPlane, curPlane, t);
+            Vector3 asideAtMouth = atMouth - axis * Vector3.Dot(atMouth, axis);
+            return asideAtMouth.magnitude <= radius;
+        }
     }
 
     /// <summary>
@@ -311,15 +343,16 @@ namespace RackRun.Weapons
         /// Déplace le chargeur porté. <paramref name="localDelta"/> : déplacement du pointeur depuis la saisie, dans
         /// le repère de l'arme. <paramref name="railAxis"/> : sens d'insertion. <paramref name="railLength"/> : course
         /// entre l'entrée du puits et la position engagée. Renvoie vrai à l'instant où le chargeur entre dans l'axe du
-        /// puits, à n'importe quelle hauteur de la course ; <paramref name="rise"/> donne alors cette hauteur.
+        /// puits par son ouverture (pas par le côté) ; <paramref name="rise"/> donne alors sa hauteur sur la course.
         /// </summary>
         public bool Carry(Vector3 localDelta, Vector3 railAxis, float railLength, out float rise)
         {
             rise = 0f;
             if (Current != Phase.Carried) return false;
+            Vector3 previous = Offset;
             Offset = new Vector3(_lift, _grabOffset.y + localDelta.y, _grabOffset.z + localDelta.z);
 
-            if (!MagazineSpots.TestCapture(Offset, railAxis, railLength, _settings.CaptureRadius, out rise, out Vector3 residual))
+            if (!MagazineSpots.TestCapture(previous, Offset, railAxis, railLength, _settings.CaptureRadius, out rise, out Vector3 residual))
             {
                 rise = 0f;
                 return false;
@@ -574,8 +607,9 @@ namespace RackRun.Weapons
             rise = 0f;
             residual = Vector3.zero;
             if (Current != Phase.Carried) return false;
+            Vector3 previous = Offset;
             Offset = new Vector3(_lift, _grab.y + localDelta.y, _grab.z + localDelta.z);
-            return MagazineSpots.TestCapture(Offset, railAxis, railLength, _settings.CaptureRadius, out rise, out residual);
+            return MagazineSpots.TestCapture(previous, Offset, railAxis, railLength, _settings.CaptureRadius, out rise, out residual);
         }
 
         /// <summary>Lâché loin du puits : retourne à son emplacement.</summary>

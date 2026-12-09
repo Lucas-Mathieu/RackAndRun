@@ -224,7 +224,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 113a94277b2a7a142a9bbe77a450dc02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Enemies.FlyingSupport
-  _detectionRange: 14
+  _detectionRange: 20
+  _hearsGunshots: 1
   _hearingRange: 2.5
   _eyeHeight: 0
   _sightBlockers:

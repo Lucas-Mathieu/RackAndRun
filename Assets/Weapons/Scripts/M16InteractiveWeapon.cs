@@ -15,7 +15,7 @@ namespace RackRun.Weapons
     public sealed class M16InteractiveWeapon : RackRunWeapon
     {
         // Tir automatique, 30 coups : risque par tir faible, sinon il s'enraye à chaque chargeur.
-        public M16InteractiveWeapon() : base(MalfunctionSettings.WithRisk(0.0022f, 0.15f)) { }
+        public M16InteractiveWeapon() : base(MalfunctionSettings.WithRisk(0.0018f, 0.13f)) { }
 
         public bool IsA2;
 
@@ -799,8 +799,8 @@ namespace RackRun.Weapons
 
             if (MagOut && _looseMag.Current == LooseMagazine.Phase.Carried)
             {
-                // Chargeur libre : il suit le pointeur. Dès qu'il entre dans l'axe du puits, à n'importe quelle
-                // hauteur, le puits le guide et la poussée continue de là où il se trouve.
+                // Chargeur libre : il suit le pointeur. Dès qu'il entre dans le puits par son ouverture (jamais par le côté),
+                // le puits le guide et la poussée continue de là où il se trouve.
                 if (_looseMag.Carry(localDeltaMeters, Vector3.up, MagDropMeters, out float rise))
                 {
                     _magRailUpZero = metersUp;
