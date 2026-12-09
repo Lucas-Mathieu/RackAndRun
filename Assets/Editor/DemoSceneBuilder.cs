@@ -28,15 +28,16 @@ namespace RackAndRun.EditorTools
     /// Ce que le générateur branche : layer Ground sur les colliders solides, géométrie de collision du terrain
     /// (vide dans les fichiers des maps), planches one-way, joueur (soldat +
     /// contrôleur + tir placeholder), caméra de suivi bornée à la map, ennemis posés sur le terrain, zones mortelles
-    /// (eau), zone de chute sous la map, épines et rebond des champignons.
-    /// Ce qu'il ne branche pas, faute de code gameplay : rondins qui s'effondrent, checkpoints, respawn et fin de niveau.
+    /// (eau), zone de chute sous la map, épines et rebond des champignons, ennemis des cachettes (trappes, tunnels),
+    /// checkpoint au milieu du niveau et session de niveau (vies, reprise au checkpoint).
+    /// Ce qu'il ne branche pas, faute de code gameplay : rondins qui s'effondrent et fin de niveau.
     /// </summary>
     [InitializeOnLoad]
     public static class DemoSceneBuilder
     {
         // À incrémenter quand le contenu généré change : les démos d'une version antérieure sont régénérées
         // automatiquement au chargement de l'éditeur. La version est portée par un objet marqueur dans la scène.
-        private const int BuilderVersion = 20;
+        private const int BuilderVersion = 22;
         private static readonly string VersionMarkerName = $"DemoBuildInfo (v{BuilderVersion})";
         private static readonly string AutoBuildSessionKey = $"RackAndRun.DemoSceneBuilder.AutoBuildTried.v{BuilderVersion}";
 
@@ -50,6 +51,10 @@ namespace RackAndRun.EditorTools
         private const string Heavy = "Heavy";
         private const string Support = "Support";
         private const string TunnelAmbusher = "TunnelAmbusher";
+        private const string JungleProps = "Assets/Jungle/Art/Props/";
+        private const string WaterProps = "Assets/Water/Art/Props/";
+        // Distance maximale entre le point demandé et un checkpoint de la map pour le reprendre (sinon un nouveau est posé).
+        private const float CheckpointSearchRadius = 8f;
 
         // Les limites des maps sont calées sur la cible 1920x1080.
         private const float TargetAspect = 16f / 9f;
@@ -106,6 +111,12 @@ namespace RackAndRun.EditorTools
             // Arme imposée par la démo (nom de son prefab). Le tiroir de debug du HUD permet d'en changer pour tester.
             public string WeaponPrefab;
             public Spawn[] Enemies;
+            // Ennemi placé dans les trappes vides de la map (trous camouflés EnemyHideout). Null = trappes laissées vides.
+            public string TrapdoorEnemy;
+            // Ennemis qui sortent, l'un après l'autre, des entrées de tunnel vides de la map (cachettes « Ambush »).
+            public string[] TunnelEnemies;
+            // Checkpoint du milieu du niveau : celui de la map le plus proche de ce point, ou un nouveau posé au sol ici.
+            public Vector2? Checkpoint;
         }
 
         // Positions : x libre, la hauteur n'est qu'un repère (le générateur pose les pieds sur le terrain juste en dessous).
@@ -117,13 +128,13 @@ namespace RackAndRun.EditorTools
                 OutputPath = "Assets/Scenes/Demo_JungleMap.unity",
                 PlayerSpawn = new Vector2(-7f, -4f),
                 WeaponPrefab = "M16A3",
+                // Totem de la map à mi-parcours (départ x = -7, temple x = 160).
+                Checkpoint = new Vector2(75.5f, 0f),
                 Enemies = new[]
                 {
                     // Salle 1 : départ.
                     new Spawn(Cafard, 2f, -4f),
                     new Spawn(Infantry, 4.5f, 2f),
-                    // Embusqué de tunnel sur le sol de la première salle : il surgit quand le joueur arrive.
-                    new Spawn(TunnelAmbusher, 7f, -4f),
                     new Spawn(Infantry, 12f, -3f),
                     new Spawn(Support, 16f, -3f),
                     new Spawn(Cafard, 20f, -3f),
@@ -152,6 +163,7 @@ namespace RackAndRun.EditorTools
                 OutputPath = "Assets/Scenes/Demo_JungleMapDemo.unity",
                 PlayerSpawn = new Vector2(-2f, -4f),
                 WeaponPrefab = "M590",
+                Checkpoint = new Vector2(41f, -2f),
                 Enemies = new[]
                 {
                     new Spawn(Cafard, 8f, -4f),
@@ -171,6 +183,62 @@ namespace RackAndRun.EditorTools
                     new Spawn(Heavy, 83f, -4f),
                     new Spawn(Infantry, 86f, -4f),
                 },
+            },
+            new DemoDefinition
+            {
+                // Niveau souterrain « La Mine oubliée » : les embusqués de tunnel sortent de ses trappes.
+                SourcePath = "Assets/Scenes/UndergroundMap.unity",
+                OutputPath = "Assets/Scenes/Demo_UndergroundMap.unity",
+                PlayerSpawn = new Vector2(3f, 2f),
+                WeaponPrefab = "Glock17",
+                Enemies = new[]
+                {
+                    // 1 · Entrée de la mine (sol en y = 1).
+                    new Spawn(Cafard, 9f, 1f),
+                    new Spawn(Infantry, 13f, 1f),
+                    // 2 · Grotte de cristaux : marches de plus en plus hautes.
+                    new Spawn(Infantry, 30f, 1f),
+                    new Spawn(Cafard, 34f, 2f),
+                    new Spawn(Infantry, 40f, 4f),
+                    // 3 · Donjon : le frelon survole la fosse à piques, un tireur garde la sortie.
+                    new Spawn(Support, 63f, 6f),
+                    new Spawn(Infantry, 73f, 6f),
+                    // 4 · Cœur de magma : le lourd attend sur la sortie.
+                    new Spawn(Heavy, 100f, 6f),
+                },
+                TrapdoorEnemy = TunnelAmbusher,
+                TunnelEnemies = new[] { Infantry, Cafard },
+                // Rebord d'entrée du donjon, au milieu des quatre zones.
+                Checkpoint = new Vector2(53.5f, 6f),
+            },
+            new DemoDefinition
+            {
+                // Niveau eau « Remontée du puits » : ascension verticale, ennemis sur les corniches de chaque étage.
+                SourcePath = "Assets/Scenes/WaterMap.unity",
+                OutputPath = "Assets/Scenes/Demo_WaterMap.unity",
+                PlayerSpawn = new Vector2(4f, 1f),
+                WeaponPrefab = "M16A3",
+                Enemies = new[]
+                {
+                    // 1 · Fond du puits.
+                    new Spawn(Cafard, 22f, 1f),
+                    new Spawn(Infantry, 25.5f, 5f),
+                    new Spawn(Infantry, 5f, 12f),
+                    // 2 · Geysers.
+                    new Spawn(Infantry, 12f, 24f),
+                    new Spawn(Support, 16f, 33f),
+                    new Spawn(Infantry, 18f, 40f),
+                    // 4 · Méduses.
+                    new Spawn(Infantry, 9f, 71f),
+                    // 5 · Dalles de corail et grand geyser.
+                    new Spawn(Support, 10f, 88f),
+                    new Spawn(Infantry, 14f, 101f),
+                    // 6 · Surface : dernier groupe devant le temple.
+                    new Spawn(Cafard, 12f, 107f),
+                    new Spawn(Heavy, 14f, 107f),
+                },
+                // Coquillage du 3e étage (plateformes à bulles), à mi-hauteur du puits.
+                Checkpoint = new Vector2(24f, 53f),
             },
         };
 
@@ -473,6 +541,13 @@ namespace RackAndRun.EditorTools
                 ResolveGroundPosition(solidTilemaps, demo.PlayerSpawn, demo.SourcePath), layout, weaponZone);
             SetupCamera(camera, player.transform);
             int enemies = PlaceEnemies(demo, solidTilemaps, enemyLayer);
+            int trapdoors = FillHideouts(scene, EnemyHideout.HideMode.PopAndDuck,
+                string.IsNullOrEmpty(demo.TrapdoorEnemy) ? null : new[] { demo.TrapdoorEnemy });
+            int tunnels = FillHideouts(scene, EnemyHideout.HideMode.Ambush, demo.TunnelEnemies);
+            bool checkpoint = AddMiddleCheckpoint(scene, demo, solidTilemaps);
+
+            // Vies et reprise au checkpoint.
+            new GameObject("LevelSession").AddComponent<LevelSession>();
 
             // Viseur holographique à la place du curseur de la souris.
             var crosshair = new SerializedObject(new GameObject("Crosshair").AddComponent<CrosshairCursor>());
@@ -485,7 +560,7 @@ namespace RackAndRun.EditorTools
             // Marqueur de version, lu par IsUpToDate pour savoir si la démo doit être régénérée.
             new GameObject(VersionMarkerName);
 
-            Debug.Log($"[RackAndRun] {demo.OutputPath} : {enemies} ennemis, {planks} planches one-way, " +
+            Debug.Log($"[RackAndRun] {demo.OutputPath} : {enemies} ennemis, {trapdoors} trappes et {tunnels} tunnels occupés, checkpoint {(checkpoint ? "posé" : "absent")}, {planks} planches one-way, " +
                       $"{killZones} zones mortelles, {thornZones} zones d'épines, {bouncers} champignons.");
         }
 
@@ -998,6 +1073,126 @@ namespace RackAndRun.EditorTools
             }
 
             return count;
+        }
+
+        /// <summary>
+        /// Met les ennemis de la démo dans chaque cachette vide de ce type (trappes : trous camouflés ; tunnels :
+        /// entrées de tunnel). La cachette les crée au lancement, cachés, et les fait sortir quand le joueur approche.
+        /// </summary>
+        private static int FillHideouts(Scene scene, EnemyHideout.HideMode mode, string[] enemyNames)
+        {
+            if (enemyNames == null || enemyNames.Length == 0)
+            {
+                return 0;
+            }
+
+            var prefabs = new List<GameObject>();
+            foreach (string enemyName in enemyNames)
+            {
+                string path = $"{EnemyFolder}/{enemyName}.prefab";
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null)
+                {
+                    Debug.LogWarning($"[RackAndRun] Prefab d'ennemi introuvable pour les cachettes : {path}.");
+                    continue;
+                }
+
+                prefabs.Add(prefab);
+            }
+
+            if (prefabs.Count == 0)
+            {
+                return 0;
+            }
+
+            int count = 0;
+            foreach (EnemyHideout hideout in FindAll<EnemyHideout>(scene))
+            {
+                if (hideout.mode != mode || (hideout.enemies != null && hideout.enemies.Length > 0))
+                {
+                    continue;
+                }
+
+                var so = new SerializedObject(hideout);
+                SerializedProperty list = so.FindProperty("enemies");
+                list.arraySize = prefabs.Count;
+                for (int i = 0; i < prefabs.Count; i++)
+                {
+                    list.GetArrayElementAtIndex(i).objectReferenceValue = prefabs[i];
+                }
+
+                so.ApplyModifiedPropertiesWithoutUndo();
+                count++;
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// Checkpoint du milieu du niveau : le checkpoint de la map le plus proche du point demandé devient actif
+        /// (totem qui s'allume, coquillage qui s'ouvre). Sans checkpoint assez proche dans la map, un totem est posé au sol.
+        /// </summary>
+        private static bool AddMiddleCheckpoint(Scene scene, DemoDefinition demo, List<Tilemap> solidTilemaps)
+        {
+            if (!demo.Checkpoint.HasValue)
+            {
+                return false;
+            }
+
+            Vector2 hint = demo.Checkpoint.Value;
+            GameObject chosen = null;
+            float best = CheckpointSearchRadius;
+            foreach (Transform candidate in FindAll<Transform>(scene))
+            {
+                if (candidate.name != "Checkpoint")
+                {
+                    continue;
+                }
+
+                float distance = Vector2.Distance(candidate.position, hint);
+                if (distance < best)
+                {
+                    best = distance;
+                    chosen = candidate.gameObject;
+                }
+            }
+
+            if (chosen == null)
+            {
+                chosen = new GameObject("Checkpoint");
+                chosen.transform.position = ResolveGroundPosition(solidTilemaps, hint, demo.SourcePath);
+                var art = chosen.AddComponent<SpriteRenderer>();
+                art.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(JungleProps + "Totem_Unlit.png");
+                art.sortingOrder = 3;
+            }
+
+            if (!chosen.TryGetComponent(out Collider2D _))
+            {
+                var box = chosen.AddComponent<BoxCollider2D>();
+                box.size = new Vector2(1f, 2f);
+                box.offset = new Vector2(0f, 1f);
+            }
+
+            chosen.GetComponent<Collider2D>().isTrigger = true;
+
+            SpriteRenderer renderer = chosen.GetComponentInChildren<SpriteRenderer>();
+            bool clam = renderer != null && renderer.sprite != null && renderer.sprite.name.StartsWith("Clam");
+            string folder = clam ? WaterProps : JungleProps;
+            string stem = clam ? "Clam_Open_" : "Totem_Lit_";
+
+            var checkpoint = new SerializedObject(chosen.AddComponent<Checkpoint>());
+            checkpoint.FindProperty("_index").intValue = 1;
+            checkpoint.FindProperty("_renderer").objectReferenceValue = renderer;
+            SerializedProperty frames = checkpoint.FindProperty("_litFrames");
+            frames.arraySize = 2;
+            for (int i = 0; i < 2; i++)
+            {
+                frames.GetArrayElementAtIndex(i).objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<Sprite>($"{folder}{stem}{i}.png");
+            }
+
+            checkpoint.ApplyModifiedPropertiesWithoutUndo();
+            return true;
         }
 
         // ------------------------------------------------------------------

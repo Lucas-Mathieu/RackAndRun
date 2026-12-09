@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
+using RackAndRun.Combat;
 using RackAndRun.Enemies;
+using RackAndRun.Level;
 using UnityEngine;
 
 /// <summary>
@@ -9,6 +11,8 @@ using UnityEngine;
 ///  - Trou camouflé (PopAndDuck) : la trappe tremble, l'ennemi sort du sol, tire sans bouger de son trou,
 ///    puis replonge et recommence tant que le joueur est à portée. Il n'est touchable que dehors.
 ///  - Tunnel (Ambush) : les ennemis sortent l'un après l'autre de l'obscurité, puis se battent normalement.
+/// Un embusqué de tunnel (TunnelAmbusher) dans un trou camouflé gère lui-même sa sortie, ses tirs et son retour :
+/// la trappe se contente alors de trembler, s'ouvrir et se refermer à ses signaux.
 /// Les ennemis sont créés au lancement à partir des prefabs de la liste (layer Enemy, ordre d'affichage des personnages).
 /// La liste est vide dans la map : c'est à l'équipe d'y mettre les ennemis. Sans ennemi, la trappe du trou s'anime quand
 /// même (elle tremble, s'ouvre puis se referme à l'approche du joueur) et le tunnel ne fait rien.
@@ -63,11 +67,17 @@ public class EnemyHideout : MonoBehaviour
         SetLid(false);
 
         int layer = LayerMask.NameToLayer("Enemy");
-        foreach (var prefab in enemies)
+        bool anyCleared = false;
+        for (int i = 0; i < enemies.Length; i++)
         {
+            var prefab = enemies[i];
             if (prefab == null) continue;
+            // Ennemi déjà tué avant le dernier checkpoint : il ne revient pas après une mort du joueur
+            string id = LevelSession.MakeId("cachette " + name + " " + i, transform.position);
+            if (LevelSession.IsCleared(id)) { anyCleared = true; if (mode == HideMode.PopAndDuck) break; continue; }
             var e = Instantiate(prefab, SpawnPos, Quaternion.identity);
             e.name = prefab.name + " (cachette)";
+            if (e.TryGetComponent(out EnemyBase spawned)) spawned.SpawnId = id;
             if (layer >= 0) foreach (var t in e.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
             SetOrder(e, CharacterOrder);
             e.SetActive(false);
@@ -76,7 +86,10 @@ public class EnemyHideout : MonoBehaviour
         }
 
         if (_player == null) return;   // pas de joueur (scène de la map seule) : rien ne bouge
-        if (mode == HideMode.PopAndDuck) StartCoroutine(PopLoop(_hidden.Count > 0 ? _hidden[0] : null));
+        if (anyCleared && _hidden.Count == 0) { SetLid(true); return; }   // occupant déjà tué : trou ouvert, vide
+        if (mode == HideMode.PopAndDuck && _hidden.Count > 0 && _hidden[0].TryGetComponent(out TunnelAmbusher ambusher))
+            HostAmbusher(_hidden[0], ambusher);
+        else if (mode == HideMode.PopAndDuck) StartCoroutine(PopLoop(_hidden.Count > 0 ? _hidden[0] : null));
         else if (_hidden.Count > 0) StartCoroutine(AmbushRoutine());
     }
 
@@ -112,6 +125,22 @@ public class EnemyHideout : MonoBehaviour
             yield return new WaitForSeconds(hiddenTime);
         }
         SetLid(true);   // l'ennemi est mort : le trou reste ouvert, vide
+    }
+
+    /// <summary>
+    /// L'embusqué de tunnel sort et replonge tout seul, depuis le trou (pieds à l'ouverture) : la trappe suit ses
+    /// signaux et lui transmet sa zone de déclenchement et ses temps, réglés sur la cachette.
+    /// </summary>
+    void HostAmbusher(GameObject e, TunnelAmbusher ambusher)
+    {
+        e.transform.position = SpawnPos;
+        ambusher.BindToHideout(triggerDistance, triggerHeight, warningTime, hiddenTime);
+        ambusher.WarningStarted += () => StartCoroutine(Rattle(ambusher.WarningTime));
+        ambusher.EmergeStarted += () => SetLid(true);
+        ambusher.Hid += () => SetLid(false);
+        // Mort : le trou reste ouvert, vide
+        if (e.TryGetComponent(out Health health)) health.Died += () => SetLid(true);
+        e.SetActive(true);
     }
 
     IEnumerator Rattle(float duration)

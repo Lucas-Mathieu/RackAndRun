@@ -325,6 +325,8 @@ namespace RackAndRun.UI
         private void Restart()
         {
             IsPaused = false;
+            // Recommencer depuis le début : vies, checkpoint et ennemis tués sont oubliés.
+            LevelSession.ResetProgress();
             SceneLoader.Reload();
         }
 

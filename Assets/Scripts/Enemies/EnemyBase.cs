@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using RackAndRun.Combat;
 using RackAndRun.Weapon;
@@ -75,6 +76,15 @@ namespace RackAndRun.Enemies
 
         /// <summary>Distance entre les yeux et le centre du joueur (infinie sans cible valide).</summary>
         protected float DistanceToTarget { get; private set; } = float.PositiveInfinity;
+
+        /// <summary>
+        /// Identifiant stable d'un chargement du niveau à l'autre (nom et position d'origine, ou cachette d'origine).
+        /// Sert à ne pas faire revenir, après une mort, les ennemis tués avant le dernier checkpoint.
+        /// </summary>
+        public string SpawnId { get; set; }
+
+        /// <summary>Un ennemi vient de mourir (avant d'être détruit).</summary>
+        public static event Action<EnemyBase> AnyDied;
 
         protected bool HasTarget => Target != null && (TargetHealth == null || !TargetHealth.IsDead);
 
@@ -257,6 +267,7 @@ namespace RackAndRun.Enemies
 
         protected virtual void OnDied()
         {
+            AnyDied?.Invoke(this);
             Destroy(gameObject);
         }
     }
