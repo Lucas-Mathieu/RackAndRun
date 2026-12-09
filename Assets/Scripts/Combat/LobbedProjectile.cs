@@ -13,6 +13,8 @@ namespace RackAndRun.Combat
     {
         [Tooltip("Rayon des dégâts à l'impact (m). 0 = pas d'explosion.")]
         [SerializeField, Min(0f)] private float _explosionRadius = 2f;
+        [Tooltip("Animation de mort du joueur si l'explosion le tue (projeté loin du point d'impact).")]
+        [SerializeField] private DeathType _deathType = DeathType.Grenade;
         [Tooltip("Effet visuel instancié à l'impact (facultatif).")]
         [SerializeField] private GameObject _impactEffectPrefab;
         [Tooltip("Objet laissé au sol à l'impact, par exemple une HazardZone (facultatif).")]
@@ -144,7 +146,7 @@ namespace RackAndRun.Combat
                     Health health = OverlapHits[i].GetComponentInParent<Health>();
                     if (health != null && !health.CompareTag(_ownerTag) && DamagedThisBlast.Add(health))
                     {
-                        health.TakeDamage(_damage);
+                        health.TakeDamage(_damage, _deathType, true, position);
                     }
                 }
             }
