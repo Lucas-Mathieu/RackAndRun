@@ -87,7 +87,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 7
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &2413805679001415151
@@ -211,7 +211,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 7
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &6355601088862164600
@@ -301,7 +301,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 7
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &7059717027596532002
@@ -439,12 +439,63 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Enemies.Enemy
   _detectionRange: 12
-  _attackRange: 0.9
-  _moveSpeed: 3.5
-  _attackCooldown: 0.8
+  _hearingRange: 2.5
+  _eyeHeight: 0.5
+  _sightBlockers:
+    serializedVersion: 2
+    m_Bits: 0
+  _memoryTime: 4
+  _allyAlertRadius: 8
+  _requireOnScreen: 1
+  _screenMargin: -0.3
+  _model: {fileID: 9124205495284380685}
+  _telegraphScale: 0.15
+  _moveSpeed: 2.8
+  _acceleration: 40
+  _passThroughCharacters: 1
+  _wallLookAhead: 0.25
+  _patrolRadius: 3
+  _patrolSpeedMultiplier: 0.4
+  _patrolPause: 1.5
+  _lookAroundPeriod: 0.8
+  _attackRange: 1.6
+  _preferredMinRange: 0
+  _retreatSpeedMultiplier: 0.8
+  _attackCooldown: 1.6
+  _firstAttackDelay: 0.2
   _damage: 1
+  _windupTime: 0.5
   _projectilePrefab: {fileID: 0}
   _muzzleOffset: {x: 0.5, y: 1}
-  _rushWhenPlayerBusy: 1
-  _rushSpeedMultiplier: 1.8
-  _model: {fileID: 9124205495284380685}
+  _burstCount: 1
+  _burstInterval: 0.12
+  _aimSpread: 3
+  _leadFactor: 0.5
+  _lungeSpeed: 7
+  _lungeDuration: 0.25
+  _meleeReach: 0.15
+  _lobPrefab: {fileID: 0}
+  _lobDamage: 3
+  _lobCooldown: 6
+  _lobFirstDelay: 2
+  _lobMinRange: 4
+  _lobMaxRange: 12
+  _lobFlightTime: 1.1
+  _lobWindupTime: 0.7
+  _busyReaction: 1
+  _rushSpeedMultiplier: 1.4
+  _pressRangeFactor: 0.5
+  _pressCooldownMultiplier: 0.85
+  _easeSpeedMultiplier: 0.5
+  _easeCooldownMultiplier: 1.8
+  _easeSpreadMultiplier: 2.5
+  _lobWhilePlayerBusy: 1
+  _flinchTime: 0.15
+  _flinchOncePerAttack: 1
+  _groundLayer:
+    serializedVersion: 2
+    m_Bits: 0
+  _ledgeLookAhead: 0.3
+  _safeStepDown: 0.3
+  _maxStepDown: 1.2
+  _dropTargetTolerance: 0.3

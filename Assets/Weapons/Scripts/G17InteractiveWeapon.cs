@@ -15,6 +15,8 @@ namespace RackRun.Weapons
     /// </summary>
     public sealed class G17InteractiveWeapon : RackRunWeapon
     {
+        public G17InteractiveWeapon() : base(MalfunctionSettings.WithRisk(0.003f, 0.15f)) { }
+
         G17Action _a;
 
         [Header("Défaut de verrouillage")]

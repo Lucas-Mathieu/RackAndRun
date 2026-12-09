@@ -14,6 +14,9 @@ namespace RackRun.Weapons
     /// </summary>
     public sealed class M16InteractiveWeapon : RackRunWeapon
     {
+        // Tir automatique, 30 coups : risque par tir faible, sinon il s'enraye à chaque chargeur.
+        public M16InteractiveWeapon() : base(MalfunctionSettings.WithRisk(0.0015f, 0.12f)) { }
+
         public bool IsA2;
 
         // ---- Bande de coupe du cache-poussière ouvert : montre le haut du chargeur sans faire disparaître tout le clapet ----

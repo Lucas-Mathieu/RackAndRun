@@ -19,6 +19,9 @@ namespace RackRun.Weapons
     /// </summary>
     public sealed class M590InteractiveWeapon : RackRunWeapon
     {
+        // Peu de coups par rechargement : risque par tir plus élevé pour qu'il s'enraye aussi souvent que les autres.
+        public M590InteractiveWeapon() : base(MalfunctionSettings.WithRisk(0.012f, 0.2f)) { }
+
         M590Action _a;
 
         // ---- Fente de la pompe : on voit les cartouches du tube sans perdre la pompe de vue ----

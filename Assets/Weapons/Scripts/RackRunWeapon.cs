@@ -48,6 +48,14 @@ namespace RackRun.Weapons
     [DisallowMultipleComponent]
     public abstract class RackRunWeapon : MonoBehaviour
     {
+        protected RackRunWeapon() { }
+
+        /// <summary>Valeurs de départ des incidents propres à l'arme (gardées tant qu'elles ne sont pas changées dans l'Inspector).</summary>
+        protected RackRunWeapon(MalfunctionSettings defaults)
+        {
+            _malfunctionSettings = defaults;
+        }
+
         public string WeaponDisplayName = "Weapon";
         public int HotkeySlot = 1;
 
@@ -62,6 +70,8 @@ namespace RackRun.Weapons
 
         [Header("Sons (repris de Lockwork)")]
         [SerializeField] private WeaponSoundSettings _sounds = WeaponSoundSettings.Default;
+        [Tooltip("Écrit dans la Console chaque bruit joué, avec l'incident en cours, et le début / la fin de chaque incident.")]
+        [SerializeField] private bool _logSoundsToConsole = true;
 
         protected LooseItemSettings LooseItems => _looseItems;
         protected ClosedBoltInsertSettings ClosedBoltInsert => _closedBoltEffort;
@@ -276,13 +286,24 @@ namespace RackRun.Weapons
         protected void PlaySfx(WeaponSfxId id, float volume)
         {
             if (_voice == null || volume <= 0f) return;
+            AudioClip clip = _voice.Pick(id);
+            LogSound(id, clip);
             if (id == WeaponSfxId.Shot)
             {
                 float shot = volume * _sounds.ShotVolume * _sounds.MasterVolume;
-                WeaponSfx.Play(_voice.Pick(id), shot, _sounds.PitchJitter, shot: true, tailVolume: shot * _sounds.ShotTailVolume);
+                WeaponSfx.Play(clip, shot, _sounds.PitchJitter, shot: true, tailVolume: shot * _sounds.ShotTailVolume);
                 return;
             }
-            WeaponSfx.Play(_voice.Pick(id), volume * _sounds.MechanicsVolume * _sounds.MasterVolume, _sounds.PitchJitter);
+            WeaponSfx.Play(clip, volume * _sounds.MechanicsVolume * _sounds.MasterVolume, _sounds.PitchJitter);
+        }
+
+        /// <summary>Trace dans la Console le bruit joué (et l'incident en cours s'il y en a un). Messages en anglais.</summary>
+        void LogSound(WeaponSfxId id, AudioClip clip)
+        {
+            if (!_logSoundsToConsole || !Application.isPlaying) return;
+            string clipName = clip ? clip.name : "no clip";
+            string incident = ActiveMalfunction != MalfunctionType.None ? $" | malfunction: {ActiveMalfunction}" : "";
+            Debug.Log($"[WeaponSfx] {WeaponDisplayName}: playing sound {id} ({clipName}){incident}", this);
         }
 
         /// <summary>
@@ -384,6 +405,7 @@ namespace RackRun.Weapons
             if (changed && type != MalfunctionType.None)
             {
                 if (lowerRisk) LowerRiskAfterMalfunction();
+                if (_logSoundsToConsole) Debug.Log($"[Weapon] {WeaponDisplayName}: malfunction started: {type}", this);
                 OnMalfunctionTriggered?.Invoke(type, title);
             }
         }
@@ -397,6 +419,7 @@ namespace RackRun.Weapons
             IncidentHint = "";
             LastClearedNotice = string.IsNullOrEmpty(clearedMsg) ? $"Résolu : {GetMalfunctionShortName(prev)}" : clearedMsg;
             LastClearedTimer = 2.0f;
+            if (_logSoundsToConsole) Debug.Log($"[Weapon] {WeaponDisplayName}: malfunction cleared: {prev}", this);
             OnMalfunctionCleared?.Invoke(prev);
         }
 

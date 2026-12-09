@@ -35,13 +35,6 @@ namespace RackAndRun.Enemies
     [RequireComponent(typeof(Rigidbody2D))]
     public class Enemy : EnemyBase
     {
-        private enum JumpPhase
-        {
-            None,
-            Windup,
-            Air
-        }
-
         private enum AttackPhase
         {
             None,
@@ -55,18 +48,12 @@ namespace RackAndRun.Enemies
         [SerializeField] private float _moveSpeed = 3f;
         [Tooltip("Accélération horizontale (m/s²). Élevée = départs et arrêts secs.")]
         [SerializeField, Min(0.1f)] private float _acceleration = 40f;
-        [Tooltip("Hauteur d'obstacle que l'ennemi franchit en sautant (m). 0 = ne saute jamais.")]
-        [SerializeField, Min(0f)] private float _jumpHeight;
-        [Tooltip("Largeur de trou maximale franchie d'un saut pendant une poursuite (m). 0 = ne saute pas les trous.")]
-        [SerializeField, Min(0f)] private float _maxJumpDistance;
-        [Tooltip("Temps d'élan avant un saut (s). Élevé = saut lourd, lent à partir.")]
-        [SerializeField, Min(0f)] private float _jumpWindupTime = 0.1f;
-        [Tooltip("Multiplicateur de gravité pendant le saut (< 1 = saut plus lent et plus flottant).")]
-        [SerializeField, Range(0.2f, 1f)] private float _jumpGravityMultiplier = 1f;
-        [Tooltip("Délai minimal entre deux sauts (s).")]
-        [SerializeField, Min(0f)] private float _jumpCooldown = 0.5f;
+        [Tooltip("Traverse le joueur et les autres ennemis au lieu de les pousser. Sans ça, un groupe serré au bord d'une fosse y pousse celui de devant.")]
+        [SerializeField] private bool _passThroughCharacters = true;
         [Tooltip("Distance devant le collider où l'on cherche un mur (m).")]
         [SerializeField, Min(0.01f)] private float _wallLookAhead = 0.25f;
+        [Tooltip("Plus haute marche que l'ennemi enjambe d'un petit bond (m). Ce n'est pas un saut : il ne franchit jamais un trou. 0 = bloqué par toute marche.")]
+        [SerializeField, Min(0f)] private float _maxStepUp = 1.1f;
 
         [Header("Patrouille (au repos)")]
         [Tooltip("Rayon de patrouille autour du point de départ (m). 0 = immobile.")]
@@ -86,6 +73,8 @@ namespace RackAndRun.Enemies
 
         [Header("Attaque")]
         [SerializeField] private float _attackCooldown = 1f;
+        [Tooltip("Délai entre le moment où l'ennemi repère le joueur et sa première attaque (s).")]
+        [SerializeField, Min(0f)] private float _firstAttackDelay = 0.2f;
         [SerializeField] private float _damage = 1f;
         [Tooltip("Temps de préparation visible avant l'attaque (s) : laisse au joueur le temps de réagir.")]
         [SerializeField, Min(0f)] private float _windupTime = 0.35f;
@@ -142,14 +131,21 @@ namespace RackAndRun.Enemies
         [Header("Réaction aux tirs")]
         [Tooltip("Durée pendant laquelle un tir encaissé fige l'ennemi et annule son attaque en préparation (s). 0 = imperturbable.")]
         [SerializeField, Min(0f)] private float _flinchTime = 0.25f;
+        [Tooltip("Une seule interruption par attaque : sous un tir nourri, l'ennemi finit quand même par riposter.")]
+        [SerializeField] private bool _flinchOncePerAttack = true;
 
         [Header("Bords de plateforme")]
         [Tooltip("Layers du sol. Vide = layer « Ground ».")]
         [SerializeField] private LayerMask _groundLayer;
         [Tooltip("Distance devant le collider où l'on cherche le sol (m).")]
         [SerializeField, Min(0f)] private float _ledgeLookAhead = 0.3f;
-        [Tooltip("Plus grande descente que l'ennemi accepte de faire en marchant (m). Au-delà, il s'arrête au bord.")]
+        [Tooltip("Dénivelé toujours accepté, comme une marche (m). Au-delà, c'est un bord.")]
+        [SerializeField, Min(0f)] private float _safeStepDown = 1.1f;
+        [Tooltip("Plus grande descente acceptée, uniquement en poursuite et si le joueur est lui-même en contrebas (m). "
+                 + "L'ennemi ne sait pas remonter : il ne descend donc jamais dans un trou où le joueur n'est pas.")]
         [SerializeField, Min(0f)] private float _maxStepDown = 1.2f;
+        [Tooltip("Tolérance sur la hauteur du joueur pour le considérer en contrebas (m).")]
+        [SerializeField, Min(0f)] private float _dropTargetTolerance = 0.3f;
 
         private const float Skin = 0.05f;
 
@@ -170,12 +166,9 @@ namespace RackAndRun.Enemies
         private float _nextAttackTime;
         private float _nextLobTime;
         private float _flinchUntil;
-
-        private JumpPhase _jumpPhase;
-        private float _jumpPhaseStart;
-        private Vector2 _jumpVelocity;
-        private float _nextJumpTime;
-        private float _baseGravityScale;
+        private bool _wasAlerted;
+        private bool _attackInterrupted;
+        private Collider2D _ignoredTargetCollider;
 
         private float _homeX;
         private float _patrolTargetX;
@@ -225,11 +218,16 @@ namespace RackAndRun.Enemies
         {
             base.Awake();
             _body = GetComponent<Rigidbody2D>();
-            _baseGravityScale = _body.gravityScale;
             _collider = GetComponent<Collider2D>();
             if (_groundLayer.value == 0)
             {
                 _groundLayer = LayerMask.GetMask("Ground");
+            }
+
+            // Les ennemis ne se bousculent pas entre eux (même layer) : seul le décor les arrête.
+            if (_passThroughCharacters && (_groundLayer.value & (1 << gameObject.layer)) == 0)
+            {
+                _body.excludeLayers |= 1 << gameObject.layer;
             }
 
             _groundFilter.useTriggers = false;
@@ -256,12 +254,20 @@ namespace RackAndRun.Enemies
             float toTargetX = HasTarget ? Target.position.x - transform.position.x : 0f;
             float directionToTarget = toTargetX < 0f ? -1f : 1f;
 
-            // Un saut engagé va jusqu'à la réception : aucune décision en l'air.
-            if (_jumpPhase != JumpPhase.None)
+            // Le joueur non plus ne pousse pas l'ennemi (et n'est pas bloqué par lui).
+            if (_passThroughCharacters && _collider != null && TargetCollider != null && TargetCollider != _ignoredTargetCollider)
             {
-                TickJump();
-                return;
+                Physics2D.IgnoreCollision(_collider, TargetCollider, true);
+                _ignoredTargetCollider = TargetCollider;
             }
+
+            // Il vient de repérer le joueur : un temps de réaction avant la première attaque.
+            if (IsAlerted && !_wasAlerted)
+            {
+                _nextAttackTime = Mathf.Max(_nextAttackTime, Time.time + _firstAttackDelay);
+            }
+
+            _wasAlerted = IsAlerted;
 
             // Une attaque engagée va jusqu'au bout (sauf si un tir encaissé l'interrompt).
             if (_phase != AttackPhase.None)
@@ -557,6 +563,7 @@ namespace RackAndRun.Enemies
         private void FinishAttack()
         {
             _phase = AttackPhase.None;
+            _attackInterrupted = false;
 
             float cooldown = _attackCooldown;
             if (PlayerBusy)
@@ -618,7 +625,7 @@ namespace RackAndRun.Enemies
         protected override void OnDamaged(float amount)
         {
             base.OnDamaged(amount);
-            if (_flinchTime <= 0f)
+            if (_flinchTime <= 0f || (_flinchOncePerAttack && _attackInterrupted))
             {
                 return;
             }
@@ -629,6 +636,7 @@ namespace RackAndRun.Enemies
             if (_phase != AttackPhase.None && _phase != AttackPhase.Lunge)
             {
                 _phase = AttackPhase.None;
+                _attackInterrupted = true;
                 SetTelegraph(0f);
                 _nextAttackTime = Mathf.Max(_nextAttackTime, _flinchUntil);
             }
@@ -645,8 +653,8 @@ namespace RackAndRun.Enemies
         // ------------------------------------------------------------------
 
         /// <summary>
-        /// Avance à la vitesse horizontale voulue, sans tomber d'un bord ni pousser contre un mur
-        /// (un obstacle assez bas est sauté). Renvoie faux si l'ennemi ne peut pas avancer dans cette direction.
+        /// Avance à la vitesse horizontale voulue, sans tomber d'un bord ni pousser contre un mur.
+        /// Renvoie faux si l'ennemi ne peut pas avancer dans cette direction : il freine alors net.
         /// </summary>
         private bool Move(float velocityX, bool instant = false)
         {
@@ -656,26 +664,15 @@ namespace RackAndRun.Enemies
             {
                 float direction = Mathf.Sign(velocityX);
 
-                // On ne saute qu'en poursuite : en patrouille, un bord ou un mur fait simplement demi-tour.
-                bool mayJump = _jumpHeight > 0f && _phase == AttackPhase.None && Time.time >= _nextJumpTime
-                               && (State == EnemyState.Chase || State == EnemyState.Rush || State == EnemyState.Search);
-
-                if (IsLedgeAhead(direction))
+                // Plus il va vite, plus il regarde loin : un bond ou une charge ne l'emporte pas dans le vide.
+                float lookAhead = _ledgeLookAhead + Mathf.Abs(velocityX) * Time.fixedDeltaTime * 2f;
+                canMove = !IsLedgeAhead(direction, lookAhead);
+                if (canMove && IsWallAhead(direction, Skin * 4f))
                 {
-                    canMove = false;
-                    if (mayJump && TryFindLanding(direction, out Vector2 gapJump))
+                    // Marche assez basse et sol libre au-dessus : petit bond pour la monter. Sinon c'est un mur.
+                    canMove = TryStepUp(direction, Mathf.Abs(velocityX));
+                    if (canMove)
                     {
-                        StartJump(gapJump);
-                        return true;
-                    }
-                }
-                else if (IsWallAhead(direction, Skin * 4f))
-                {
-                    canMove = false;
-                    if (mayJump && !IsWallAhead(direction, _jumpHeight + Skin))
-                    {
-                        // Marge de 20 % pour passer l'arête sans accrocher.
-                        StartJump(new Vector2(direction * _moveSpeed, JumpSpeed(_jumpHeight * 1.2f)));
                         return true;
                     }
                 }
@@ -683,120 +680,38 @@ namespace RackAndRun.Enemies
 
             float target = canMove ? velocityX : 0f;
             Vector2 velocity = _body.linearVelocity;
-            velocity.x = instant ? target : Mathf.MoveTowards(velocity.x, target, _acceleration * Time.fixedDeltaTime);
+            velocity.x = instant || !canMove
+                ? target
+                : Mathf.MoveTowards(velocity.x, target, _acceleration * Time.fixedDeltaTime);
             _body.linearVelocity = velocity;
             return canMove;
         }
 
-        // ------------------------------------------------------------------
-        // Saut
-        // ------------------------------------------------------------------
-
-        private float JumpGravity => Mathf.Abs(Physics2D.gravity.y) * _baseGravityScale * _jumpGravityMultiplier;
-
-        /// <summary>Vitesse verticale de départ pour monter à la hauteur donnée avec la gravité du saut.</summary>
-        private float JumpSpeed(float height)
-        {
-            return Mathf.Sqrt(2f * JumpGravity * height);
-        }
-
         /// <summary>
-        /// Cherche où retomber de l'autre côté d'un trou, dans la limite de <see cref="_maxJumpDistance"/>,
-        /// et calcule la vitesse de saut pour y arriver. Faux si le trou est trop large ou la rive d'en face trop haute.
+        /// Monte une marche d'au plus <see cref="_maxStepUp"/> : rien ne bloque à cette hauteur et un sol attend juste derrière l'arête.
+        /// Vitesse verticale juste suffisante, vitesse horizontale gardée : il se pose sur la marche, pas au-delà.
         /// </summary>
-        private bool TryFindLanding(float direction, out Vector2 jumpVelocity)
+        private bool TryStepUp(float direction, float speed)
         {
-            jumpVelocity = default;
-            if (_maxJumpDistance <= 0f || _collider == null)
+            if (_maxStepUp <= 0f || _collider == null || IsWallAhead(direction, _maxStepUp + Skin))
             {
                 return false;
             }
 
             Bounds bounds = _collider.bounds;
-            float feetY = bounds.min.y;
-            float gravity = JumpGravity;
-            float speedY = JumpSpeed(_jumpHeight);
-            const float step = 0.25f;
-
-            for (float offset = bounds.extents.x + _ledgeLookAhead; offset <= bounds.extents.x + _maxJumpDistance; offset += step)
+            var probe = new Vector2(bounds.center.x + direction * (bounds.extents.x + _wallLookAhead), bounds.min.y + _maxStepUp + Skin);
+            if (!RaycastGround(probe, Vector2.down, _maxStepUp, false, out RaycastHit2D top))
             {
-                var origin = new Vector2(bounds.center.x + direction * offset, feetY + _jumpHeight);
-                if (!RaycastGround(origin, Vector2.down, _jumpHeight + _maxStepDown, true, out RaycastHit2D hit))
-                {
-                    continue;
-                }
-
-                // Sol au ras du sommet du saut : la rive d'en face est trop haute (ou c'est un mur).
-                if (hit.distance < 0.3f)
-                {
-                    return false;
-                }
-
-                // Temps de vol jusqu'à la hauteur de réception, puis vitesse horizontale pour y poser tout le corps.
-                float deltaY = hit.point.y - feetY;
-                float discriminant = speedY * speedY - 2f * gravity * deltaY;
-                if (discriminant < 0f)
-                {
-                    return false;
-                }
-
-                float flightTime = (speedY + Mathf.Sqrt(discriminant)) / gravity;
-                float distance = offset + bounds.extents.x + 0.1f;
-                jumpVelocity = new Vector2(direction * distance / flightTime, speedY);
-                return true;
+                return false;
             }
 
-            return false;
+            float height = top.point.y - bounds.min.y + 0.15f;
+            float gravity = Mathf.Abs(Physics2D.gravity.y) * _body.gravityScale;
+            _body.linearVelocity = new Vector2(direction * Mathf.Max(speed, 1.5f), Mathf.Sqrt(2f * gravity * height));
+            return true;
         }
 
-        private void StartJump(Vector2 velocity)
-        {
-            _jumpVelocity = velocity;
-            _jumpPhase = JumpPhase.Windup;
-            _jumpPhaseStart = Time.time;
-            Face(velocity.x);
-        }
-
-        private void TickJump()
-        {
-            Vector2 velocity = _body.linearVelocity;
-
-            if (_jumpPhase == JumpPhase.Windup)
-            {
-                // Élan : immobile, le modèle gonfle, puis il décolle.
-                velocity.x = 0f;
-                _body.linearVelocity = velocity;
-
-                float progress = _jumpWindupTime <= 0f ? 1f : (Time.time - _jumpPhaseStart) / _jumpWindupTime;
-                SetTelegraph(progress);
-                if (progress < 1f)
-                {
-                    return;
-                }
-
-                SetTelegraph(0f);
-                _jumpPhase = JumpPhase.Air;
-                _jumpPhaseStart = Time.time;
-                _body.gravityScale = _baseGravityScale * _jumpGravityMultiplier;
-                _body.linearVelocity = _jumpVelocity;
-                return;
-            }
-
-            // En l'air : la vitesse horizontale calculée au départ est tenue jusqu'à la réception.
-            velocity.x = _jumpVelocity.x;
-            _body.linearVelocity = velocity;
-
-            float airTime = Time.time - _jumpPhaseStart;
-            const float liftOffTime = 0.15f; // le temps de quitter le sol avant de guetter la réception
-            const float maxAirTime = 4f;     // sécurité : coincé contre un obstacle
-            if ((airTime > liftOffTime && velocity.y <= 0.01f && IsGrounded()) || airTime > maxAirTime)
-            {
-                _jumpPhase = JumpPhase.None;
-                _body.gravityScale = _baseGravityScale;
-                _nextJumpTime = Time.time + _jumpCooldown;
-            }
-        }
-
+        /// <summary>Au sol si le centre ou l'un des deux bords du collider repose sur quelque chose.</summary>
         private bool IsGrounded()
         {
             if (_collider == null)
@@ -805,12 +720,18 @@ namespace RackAndRun.Enemies
             }
 
             Bounds bounds = _collider.bounds;
-            Vector2 feet = new Vector2(bounds.center.x, bounds.min.y + Skin);
-            return RaycastGround(feet, Vector2.down, Skin * 3f, true, out _);
+            float y = bounds.min.y + Skin;
+            float inset = bounds.extents.x - Skin;
+            return RaycastGround(new Vector2(bounds.center.x, y), Vector2.down, Skin * 3f, true, out _)
+                   || RaycastGround(new Vector2(bounds.center.x - inset, y), Vector2.down, Skin * 3f, true, out _)
+                   || RaycastGround(new Vector2(bounds.center.x + inset, y), Vector2.down, Skin * 3f, true, out _);
         }
 
-        /// <summary>Vrai si avancer dans cette direction ferait tomber l'ennemi de plus de <see cref="_maxStepDown"/>.</summary>
-        private bool IsLedgeAhead(float direction)
+        /// <summary>
+        /// Vrai si avancer dans cette direction ferait tomber l'ennemi. Une marche (<see cref="_safeStepDown"/>) passe toujours ;
+        /// une descente plus grande n'est acceptée qu'en poursuite, vers un joueur lui-même en contrebas.
+        /// </summary>
+        private bool IsLedgeAhead(float direction, float lookAhead)
         {
             if (_collider == null)
             {
@@ -818,8 +739,26 @@ namespace RackAndRun.Enemies
             }
 
             Bounds bounds = _collider.bounds;
-            Vector2 probe = new Vector2(bounds.center.x + direction * (bounds.extents.x + _ledgeLookAhead), bounds.min.y + Skin);
-            return !RaycastGround(probe, Vector2.down, _maxStepDown + Skin, true, out _);
+            Vector2 probe = new Vector2(bounds.center.x + direction * (bounds.extents.x + lookAhead), bounds.min.y + Skin);
+            float reach = Mathf.Max(_safeStepDown, _maxStepDown) + Skin;
+            if (!RaycastGround(probe, Vector2.down, reach, true, out RaycastHit2D hit))
+            {
+                return true;
+            }
+
+            if (hit.distance - Skin <= _safeStepDown)
+            {
+                return false;
+            }
+
+            bool pursuing = State == EnemyState.Chase || State == EnemyState.Rush;
+            if (!pursuing || !HasTarget)
+            {
+                return true;
+            }
+
+            float targetFeetY = TargetCollider != null ? TargetCollider.bounds.min.y : Target.position.y;
+            return targetFeetY > hit.point.y + _dropTargetTolerance;
         }
 
         /// <summary>Mur devant l'ennemi, à la hauteur donnée au-dessus de ses pieds. Les plateformes one-way ne comptent pas.</summary>

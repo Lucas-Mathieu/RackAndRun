@@ -232,33 +232,35 @@ MonoBehaviour:
     m_Bits: 0
   _memoryTime: 4
   _allyAlertRadius: 8
+  _requireOnScreen: 1
+  _screenMargin: 2
   _model: {fileID: 6624149983742847779}
   _telegraphScale: 0.15
-  _hoverHeight: 5
-  _standoffDistance: 5
-  _cruiseSpeed: 4
-  _runSpeed: 11
-  _acceleration: 25
+  _hoverHeight: 4
+  _standoffDistance: 4
+  _repositionDistance: 7
+  _repositionHeight: 2.5
+  _cruiseSpeed: 3
+  _acceleration: 12
   _groundClearance: 2.5
   _groundLayer:
     serializedVersion: 2
     m_Bits: 0
-  _bobAmplitude: 0.3
+  _bobAmplitude: 0.2
   _bobFrequency: 2
-  _idleWanderRadius: 2
   _payloads:
   - {fileID: 5882957474355374161, guid: 87e0cf4de6f957943be34755c39cf552, type: 3}
   - {fileID: 101783918975402826, guid: ad6c9981e3daf694883a7d3bbfed902f, type: 3}
   _payloadDamage: 1
-  _dropCooldown: 5
-  _firstDropDelay: 1.5
-  _busyCooldownMultiplier: 0.75
+  _dropCooldown: 7
+  _firstDropDelay: 2.5
+  _windupTime: 0.7
+  _throwFlightTime: 0.9
+  _throwRange: 9
+  _busyCooldownMultiplier: 1
   _busyPayloadIndex: 0
   _leadFactor: 1
-  _runTimeout: 4
   _dropOffset: {x: 0, y: -0.4}
-  _evadeTime: 0.6
-  _evadeClimb: 2
 --- !u!1 &6070744012240595189
 GameObject:
   m_ObjectHideFlags: 0
