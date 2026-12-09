@@ -8,16 +8,19 @@ using UnityEditor.SceneManagement;
 
 namespace RackAndRun.UI
 {
-    /// <summary>Barre de vie du joueur et écran affiché à sa mort. À poser sur le joueur.</summary>
-    // shortcut: dessiné en IMGUI (OnGUI), sans mise en page ni adaptation à la résolution ;
+    /// <summary>Vie du joueur en cœurs pixel art et écran affiché à sa mort. À poser sur le joueur.</summary>
+    // shortcut: dessiné en IMGUI (OnGUI), sans mise en page ;
     // à remplacer par un vrai HUD (uGUI ou UI Toolkit) quand l'écran 80/20 sera construit.
     [RequireComponent(typeof(Health))]
     public class PlayerHealthUI : MonoBehaviour
     {
+        [Tooltip("Coin haut-gauche de la rangée de cœurs, en pixels d'écran.")]
         [SerializeField] private Vector2 _position = new Vector2(24f, 24f);
-        [SerializeField] private Vector2 _size = new Vector2(300f, 24f);
-        [SerializeField] private Color _backColor = new Color(0.1f, 0.1f, 0.1f, 0.8f);
-        [SerializeField] private Color _fillColor = new Color(0.85f, 0.33f, 0.12f);
+        [Tooltip("Taille d'un pixel d'art des cœurs à l'écran, pour une hauteur de 1080 (adaptée à la résolution).")]
+        [SerializeField, Range(1, 8)] private int _pixelScale = 4;
+        [Tooltip("Durée du clignotement d'un cœur perdu (s).")]
+        [SerializeField, Min(0f)] private float _heartBlinkDuration = 0.3f;
+        [SerializeField, Min(0.01f)] private float _heartBlinkInterval = 0.05f;
         [SerializeField] private string _deathText = "Le personnage est mort";
         [SerializeField] private int _deathFontSize = 64;
         [Tooltip("Assombrissement du fond à la mort : blanc = inchangé, noir = écran noir.")]
@@ -32,19 +35,34 @@ namespace RackAndRun.UI
 
         private Health _health;
         private RenderTexture _deathBackdrop;
+        private HeartFill[] _hearts;
+        private HeartFill[] _previousHearts;
+        private int _previousCount;
+        private float _blinkEnd = float.NegativeInfinity;
 
         private void Awake()
         {
             _health = GetComponent<Health>();
             _health.Died += OnDied;
+            _health.Damaged += OnDamaged;
         }
 
         private void OnDestroy()
         {
+            _health.Died -= OnDied;
+            _health.Damaged -= OnDamaged;
             if (_deathBackdrop != null)
             {
                 RenderTexture.ReleaseTemporary(_deathBackdrop);
             }
+        }
+
+        // Garde les cœurs d'avant le coup : les cœurs perdus clignotent entre l'ancien et le nouvel état.
+        private void OnDamaged(float amount)
+        {
+            _previousCount = PixelHud.ComputeHearts(
+                Mathf.Min(_health.Max, _health.Current + amount), _health.Max, ref _previousHearts);
+            _blinkEnd = Time.time + _heartBlinkDuration;
         }
 
         private void OnDied()
@@ -83,12 +101,23 @@ namespace RackAndRun.UI
                 return;
             }
 
-            float ratio = Mathf.Clamp01(_health.Current / _health.Max);
-            GUI.color = _backColor;
-            GUI.DrawTexture(new Rect(_position, _size), Texture2D.whiteTexture);
-            GUI.color = _fillColor;
-            GUI.DrawTexture(new Rect(_position.x, _position.y, _size.x * ratio, _size.y), Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            DrawHearts(PixelHud.ScaleFor(_pixelScale));
+        }
+
+        private void DrawHearts(int scale)
+        {
+            int count = PixelHud.ComputeHearts(_health.Current, _health.Max, ref _hearts);
+            bool showPrevious = Time.time < _blinkEnd
+                && Mathf.FloorToInt(Time.time / _heartBlinkInterval) % 2 == 0;
+
+            float step = (PixelHud.HeartWidth + 1) * scale;
+            for (int i = 0; i < count; i++)
+            {
+                HeartFill fill = showPrevious && i < _previousCount ? _previousHearts[i] : _hearts[i];
+                var rect = new Rect(Mathf.Round(_position.x + i * step), Mathf.Round(_position.y),
+                    PixelHud.HeartWidth * scale, PixelHud.HeartHeight * scale);
+                GUI.DrawTexture(rect, PixelHud.GetHeart(fill));
+            }
         }
 
         private void DrawDeathScreen()
