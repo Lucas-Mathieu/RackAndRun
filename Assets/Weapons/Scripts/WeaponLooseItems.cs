@@ -29,6 +29,18 @@ namespace RackRun.Weapons
         [Tooltip("Décalage vers le flanc droit de l'arme (côté caméra) d'un objet libre, pour qu'il passe devant l'arme quand on le porte.")]
         public float LiftTowardViewer;
 
+        [Tooltip("Profondeur (m) sur laquelle le puits recentre progressivement le chargeur qui y entre. À l'ouverture il suit encore le pointeur de côté, au-delà il est dans l'axe.")]
+        public float WellFunnelDepth;
+
+        [Tooltip("Vitesse à laquelle le chargeur guidé rejoint sa position dans le puits (1/s). Plus bas = plus souple.")]
+        public float WellGuideSharpness;
+
+        /// <summary>Profondeur d'entonnoir utilisable, même si un prefab ancien a désérialisé la valeur à zéro.</summary>
+        public float FunnelDepth => WellFunnelDepth > 0.001f ? WellFunnelDepth : 0.03f;
+
+        /// <summary>Vitesse de guidage utilisable, même si un prefab ancien a désérialisé la valeur à zéro.</summary>
+        public float GuideSharpness => WellGuideSharpness > 0.5f ? WellGuideSharpness : 18f;
+
         public static LooseItemSettings Default => new LooseItemSettings
         {
             FallGravity = 7.5f,
@@ -36,7 +48,9 @@ namespace RackRun.Weapons
             CornerMargin = 0.016f,
             CaptureRadius = 0.035f,
             SpareRoundCount = 4,
-            LiftTowardViewer = 0.04f
+            LiftTowardViewer = 0.04f,
+            WellFunnelDepth = 0.03f,
+            WellGuideSharpness = 18f
         };
     }
 
@@ -208,35 +222,40 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Comme <see cref="TestCapture(Vector3, Vector3, float, float, out float, out Vector3)"/>, mais le chargeur ne
-        /// peut entrer dans le puits que par son ouverture, en venant d'en dessous : un chargeur glissé par le côté,
-        /// au-dessus de l'entrée, traverserait la carcasse et n'est donc pas capté. <paramref name="previous"/> :
-        /// position du chargeur à la frame précédente (même convention que <paramref name="offset"/>).
+        /// Le chargeur porté entre-t-il dans le puits ? Il n'est capté qu'au moment où son sommet franchit l'ouverture
+        /// du puits (hauteur <paramref name="entryRise"/> sur la course), en venant d'en dessous et à peu près dans
+        /// l'axe. Sous l'ouverture il reste libre ; glissé par le côté au-dessus de l'ouverture, il n'est jamais capté.
+        /// <paramref name="previous"/> : position du chargeur à la frame précédente (même convention que
+        /// <paramref name="offset"/>). <paramref name="residual"/> : écart latéral à l'axe au moment de la capture,
+        /// résorbé ensuite progressivement à mesure que le chargeur s'enfonce.
         /// </summary>
-        public static bool TestCapture(Vector3 previous, Vector3 offset, Vector3 railAxis, float railLength, float captureRadius, out float rise, out Vector3 residual)
+        public static bool TestCapture(Vector3 previous, Vector3 offset, Vector3 railAxis, float railLength, float entryRise,
+            float captureRadius, out float rise, out Vector3 residual)
         {
-            if (!TestCapture(offset, railAxis, railLength, captureRadius, out rise, out residual)) return false;
-
+            rise = 0f;
+            residual = Vector3.zero;
             Vector3 axis = new Vector3(0f, railAxis.y, railAxis.z).normalized;
             float radius = Mathf.Max(0.005f, captureRadius);
-            // Hauteur de l'ouverture du puits sur la course : au-dessus, le chargeur est déjà dans la carcasse
-            float mouth = radius;
+            float mouth = Mathf.Clamp(entryRise, 0f, railLength);
 
             Vector3 prevPlane = new Vector3(0f, previous.y, previous.z);
             Vector3 curPlane = new Vector3(0f, offset.y, offset.z);
             float alongPrev = Vector3.Dot(prevPlane, axis);
             float along = Vector3.Dot(curPlane, axis);
 
-            // Encore à l'entrée du puits : capté normalement
-            if (along <= mouth) return true;
-            // Déjà au-dessus de l'ouverture à la frame précédente : il est arrivé par le côté
-            if (alongPrev > mouth) return false;
+            // Il faut franchir l'ouverture de bas en haut pendant cette frame
+            if (alongPrev >= mouth || along < mouth || along > railLength + radius) return false;
 
-            // Geste rapide : il a franchi l'ouverture entre deux frames. Il faut qu'il soit passé dans l'axe à ce moment-là.
+            // Position au moment du franchissement : elle doit être dans l'axe du puits (à la tolérance près)
             float t = (mouth - alongPrev) / Mathf.Max(1e-6f, along - alongPrev);
             Vector3 atMouth = Vector3.Lerp(prevPlane, curPlane, t);
             Vector3 asideAtMouth = atMouth - axis * Vector3.Dot(atMouth, axis);
-            return asideAtMouth.magnitude <= radius;
+            if (asideAtMouth.magnitude > radius) return false;
+
+            rise = Mathf.Clamp(along, mouth, railLength);
+            Vector3 aside = curPlane - axis * along;
+            residual = Vector3.ClampMagnitude(aside, radius);
+            return true;
         }
     }
 
@@ -257,7 +276,8 @@ namespace RackRun.Weapons
             Waiting,    // posé en bas de la vue, prêt à être saisi
             Carried,    // tenu par le joueur, libre dans le plan
             Returning,  // lâché loin de l'arme : retourne à son emplacement (ou sous le puits)
-            OnRail      // dans l'axe du puits : seule la translation d'insertion reste
+            OnRail,     // engagé dans le puits : il s'enfonce le long du puits, recentré progressivement
+            UnderWell   // tenu juste sous le puits, sans y être engagé (libre)
         }
 
         public Phase Current { get; private set; }
@@ -274,13 +294,18 @@ namespace RackRun.Weapons
         /// <summary>Le chargeur est sorti de l'arme et encore à l'écran.</summary>
         public bool IsVisibleOut => Current != Phase.None && Current != Phase.Gone;
 
-        public bool CanGrab => Current == Phase.Arriving || Current == Phase.Waiting || Current == Phase.Returning || Current == Phase.OnRail;
+        public bool CanGrab => Current == Phase.Arriving || Current == Phase.Waiting || Current == Phase.Returning
+            || Current == Phase.OnRail || Current == Phase.UnderWell;
+
+        /// <summary>Le chargeur est sous le puits (posé, ou saisi à cet endroit et pas encore éloigné).</summary>
+        public bool HeldUnderWell => Current == Phase.UnderWell || (Current == Phase.Carried && _grabbedUnderWell);
 
         LooseItemSettings _settings = LooseItemSettings.Default;
         MagazineSpots _spots;
         Vector3 _velocity, _from, _grabOffset;
+        Vector3 _railAside0, _railTarget;   // écart latéral à la capture, et cible actuelle du guidage dans le puits
         float _t, _lift;
-        bool _returnToWell;
+        bool _returnToWell, _grabbedUnderWell;
 
         /// <summary>À appeler chaque frame tant que le chargeur est sorti (voir <see cref="MagazineSpots.Compute"/>).</summary>
         public void Configure(Rect view, float hiddenBelowY, Rect magazineAtWell, LooseItemSettings settings)
@@ -309,12 +334,33 @@ namespace RackRun.Weapons
             _lift = 0f;
         }
 
-        /// <summary>Le chargeur est tenu à l'entrée du puits, dans son axe (chargeur non vide retiré, état imposé).</summary>
+        /// <summary>
+        /// Le chargeur pend juste sous le puits, sans y être engagé (chargeur non vide retiré, état imposé). Il est
+        /// libre : il faut le remonter jusqu'à l'ouverture pour qu'il entre.
+        /// </summary>
         public void HoldAtWell()
+        {
+            if (Current == Phase.OnRail || Current == Phase.None)
+            {
+                // Sorti du puits par le bas : il garde son léger écart et se recale en douceur (voir Tick)
+                Offset = new Vector3(_lift, Offset.y, Offset.z);
+            }
+            else
+            {
+                Offset = Vector3.zero;
+                _lift = 0f;
+            }
+            Current = Phase.UnderWell;
+            _grabbedUnderWell = false;
+        }
+
+        /// <summary>Le chargeur est encore engagé dans le puits (on vient de le décrocher en tirant dessus).</summary>
+        public void HoldInWell()
         {
             Current = Phase.OnRail;
             Offset = Vector3.zero;
             _lift = 0f;
+            _railAside0 = _railTarget = Vector3.zero;
         }
 
         /// <summary>
@@ -326,6 +372,7 @@ namespace RackRun.Weapons
             Current = Phase.OnRail;
             _lift = Mathf.Max(0f, lift);
             Offset = new Vector3(_lift, residual.y, residual.z);
+            _railAside0 = _railTarget = new Vector3(0f, residual.y, residual.z);
         }
 
         public bool TryGrab()
@@ -333,6 +380,7 @@ namespace RackRun.Weapons
             if (!CanGrab) return false;
             if (Current != Phase.OnRail)
             {
+                _grabbedUnderWell = Current == Phase.UnderWell;
                 _grabOffset = Offset;
                 Current = Phase.Carried;
             }
@@ -345,22 +393,42 @@ namespace RackRun.Weapons
         /// entre l'entrée du puits et la position engagée. Renvoie vrai à l'instant où le chargeur entre dans l'axe du
         /// puits par son ouverture (pas par le côté) ; <paramref name="rise"/> donne alors sa hauteur sur la course.
         /// </summary>
-        public bool Carry(Vector3 localDelta, Vector3 railAxis, float railLength, out float rise)
+        public bool Carry(Vector3 localDelta, Vector3 railAxis, float railLength, float entryRise, out float rise)
         {
             rise = 0f;
             if (Current != Phase.Carried) return false;
             Vector3 previous = Offset;
             Offset = new Vector3(_lift, _grabOffset.y + localDelta.y, _grabOffset.z + localDelta.z);
+            // Éloigné de sa place sous le puits : un clic ne le remettra plus d'office
+            if (_grabbedUnderWell && new Vector2(localDelta.y, localDelta.z).sqrMagnitude > 0.012f * 0.012f)
+                _grabbedUnderWell = false;
 
-            if (!MagazineSpots.TestCapture(previous, Offset, railAxis, railLength, _settings.CaptureRadius, out rise, out Vector3 residual))
+            if (!MagazineSpots.TestCapture(previous, Offset, railAxis, railLength, entryRise, _settings.CaptureRadius, out rise, out Vector3 residual))
             {
                 rise = 0f;
                 return false;
             }
-            // Ce qui dépasse de l'axe se résorbe ensuite en douceur (voir Tick)
+            // L'écart à l'axe se résorbe à mesure que le chargeur s'enfonce (voir Guide)
             Offset = new Vector3(_lift, residual.y, residual.z);
+            _railAside0 = _railTarget = new Vector3(0f, residual.y, residual.z);
             Current = Phase.OnRail;
+            _grabbedUnderWell = false;
             return true;
+        }
+
+        /// <summary>
+        /// Guidage souple dans le puits : <paramref name="pointerAside"/> est l'écart latéral du pointeur depuis la
+        /// capture, <paramref name="depthIn"/> la profondeur du chargeur au-delà de l'ouverture. À l'ouverture le
+        /// chargeur suit encore le pointeur de côté ; plus il s'enfonce, plus le puits le ramène dans l'axe.
+        /// </summary>
+        public void Guide(Vector3 pointerAside, float depthIn)
+        {
+            if (Current != Phase.OnRail) return;
+            float radius = Mathf.Max(0.005f, _settings.CaptureRadius);
+            float play = radius * (1f - Mathf.Clamp01(depthIn / _settings.FunnelDepth));
+            Vector3 wanted = _railAside0 + new Vector3(0f, pointerAside.y, pointerAside.z);
+            // Le jeu permis se referme avec la profondeur ; l'écart initial lui-même s'efface aussi
+            _railTarget = Vector3.ClampMagnitude(wanted, play);
         }
 
         /// <summary>
@@ -381,7 +449,8 @@ namespace RackRun.Weapons
         /// </summary>
         public void Release(bool backToWell = false)
         {
-            if (Current != Phase.Carried && Current != Phase.OnRail) return;
+            if (Current != Phase.Carried && Current != Phase.OnRail && Current != Phase.UnderWell) return;
+            _grabbedUnderWell = false;
             _from = Offset;
             _t = 0f;
             _returnToWell = backToWell;
@@ -423,7 +492,7 @@ namespace RackRun.Weapons
                     float eased = 1f - (1f - Mathf.Clamp01(_t)) * (1f - Mathf.Clamp01(_t));
                     bool toWell = Current == Phase.Returning && _returnToWell;
                     plane = Vector3.Lerp(new Vector3(0f, _from.y, _from.z), toWell ? Vector3.zero : _spots.Rest, eased);
-                    if (_t >= 1f) Current = toWell ? Phase.OnRail : Phase.Waiting;
+                    if (_t >= 1f) Current = toWell ? Phase.UnderWell : Phase.Waiting;
                     break;
 
                 case Phase.Waiting:
@@ -432,7 +501,12 @@ namespace RackRun.Weapons
                     break;
 
                 case Phase.OnRail:
-                    plane = Vector3.MoveTowards(plane, Vector3.zero, 0.9f * dt);
+                    // Rejoint en douceur la position voulue par le guidage (pas de recalage sec)
+                    plane = Vector3.Lerp(plane, _railTarget, 1f - Mathf.Exp(-_settings.GuideSharpness * dt));
+                    break;
+
+                case Phase.UnderWell:
+                    plane = Vector3.Lerp(plane, Vector3.zero, 1f - Mathf.Exp(-10f * dt));
                     break;
             }
             Offset = new Vector3(_lift, plane.y, plane.z);
@@ -599,17 +673,17 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Déplace le chargeur porté. Renvoie vrai quand il est dans l'axe du puits (voir
+        /// Déplace le chargeur porté. Renvoie vrai quand il entre dans le puits par son ouverture (voir
         /// <see cref="MagazineSpots.TestCapture"/>) : c'est alors à l'arme de le prendre comme nouveau chargeur.
         /// </summary>
-        public bool Carry(Vector3 localDelta, Vector3 railAxis, float railLength, out float rise, out Vector3 residual)
+        public bool Carry(Vector3 localDelta, Vector3 railAxis, float railLength, float entryRise, out float rise, out Vector3 residual)
         {
             rise = 0f;
             residual = Vector3.zero;
             if (Current != Phase.Carried) return false;
             Vector3 previous = Offset;
             Offset = new Vector3(_lift, _grab.y + localDelta.y, _grab.z + localDelta.z);
-            return MagazineSpots.TestCapture(previous, Offset, railAxis, railLength, _settings.CaptureRadius, out rise, out residual);
+            return MagazineSpots.TestCapture(previous, Offset, railAxis, railLength, entryRise, _settings.CaptureRadius, out rise, out residual);
         }
 
         /// <summary>Lâché loin du puits : retourne à son emplacement.</summary>

@@ -64,6 +64,8 @@ namespace RackRun.Weapons
 
         [Header("Chargeur de rechange et cartouches libres")]
         [SerializeField] private LooseItemSettings _looseItems = LooseItemSettings.Default;
+        [Tooltip("Course (mm) depuis la position « chargeur sorti sous le puits » jusqu'à l'ouverture du puits. En dessous le chargeur est libre, il n'est guidé qu'une fois engagé. 0 = calculé d'après les maillages.")]
+        [SerializeField, Min(0f)] private float _magwellEntryOverrideMm = 0f;
 
         [Header("Insertion chargeur sur culasse fermée")]
         [SerializeField] private ClosedBoltInsertSettings _closedBoltEffort = ClosedBoltInsertSettings.Default;
@@ -871,6 +873,36 @@ namespace RackRun.Weapons
         protected Rect GetViewArea(Rect fallback)
         {
             return _hasViewArea ? _viewAreaLocal : fallback;
+        }
+
+        /// <summary>
+        /// Hauteur sur la course d'insertion (m, depuis la position « sorti sous le puits ») à laquelle le haut du
+        /// chargeur atteint l'ouverture du puits : bas de <paramref name="wellBody"/> (carcasse inférieure, carcasse
+        /// du pistolet). <paramref name="magSeatedRect"/> : emprise du chargeur engagé.
+        /// </summary>
+        protected float ComputeMagwellEntryRise(Rect magSeatedRect, Transform wellBody, Vector3 insertAxis, float dropMeters)
+        {
+            float rise;
+            if (_magwellEntryOverrideMm > 0f)
+            {
+                rise = _magwellEntryOverrideMm * 0.001f;
+            }
+            else
+            {
+                Rect well = ComputeSideRect(wellBody, includeChildren: false);
+                if (well.height <= 0f) well = ComputeSideRect(wellBody, includeChildren: true);
+                if (well.height > 0f)
+                {
+                    // Sorti, le haut du chargeur est à « haut engagé - course » ; il touche l'ouverture en remontant jusqu'au bas du puits
+                    float axisY = Mathf.Max(0.2f, insertAxis.normalized.y);
+                    rise = dropMeters - (magSeatedRect.yMax - well.yMin) / axisY;
+                }
+                else
+                {
+                    rise = dropMeters * 0.4f;
+                }
+            }
+            return Mathf.Clamp(rise, 0.005f, dropMeters - 0.02f);
         }
 
         /// <summary>Emprise des maillages de <paramref name="root"/> (et de ses enfants si demandé) dans le plan latéral de l'arme (x = Z local, y = Y local), pose actuelle.</summary>

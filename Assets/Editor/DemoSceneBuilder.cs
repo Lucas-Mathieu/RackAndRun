@@ -36,7 +36,7 @@ namespace RackAndRun.EditorTools
     {
         // À incrémenter quand le contenu généré change : les démos d'une version antérieure sont régénérées
         // automatiquement au chargement de l'éditeur. La version est portée par un objet marqueur dans la scène.
-        private const int BuilderVersion = 15;
+        private const int BuilderVersion = 16;
         private static readonly string VersionMarkerName = $"DemoBuildInfo (v{BuilderVersion})";
         private static readonly string AutoBuildSessionKey = $"RackAndRun.DemoSceneBuilder.AutoBuildTried.v{BuilderVersion}";
 
@@ -49,6 +49,7 @@ namespace RackAndRun.EditorTools
         private const string Cafard = "Cafard";
         private const string Heavy = "Heavy";
         private const string Support = "Support";
+        private const string TunnelAmbusher = "TunnelAmbusher";
 
         // Les limites des maps sont calées sur la cible 1920x1080.
         private const float TargetAspect = 16f / 9f;
@@ -121,6 +122,8 @@ namespace RackAndRun.EditorTools
                     // Salle 1 : départ.
                     new Spawn(Cafard, 2f, -4f),
                     new Spawn(Infantry, 4.5f, 2f),
+                    // Embusqué de tunnel sur le sol de la première salle : il surgit quand le joueur arrive.
+                    new Spawn(TunnelAmbusher, 7f, -4f),
                     new Spawn(Infantry, 12f, -3f),
                     new Spawn(Support, 16f, -3f),
                     new Spawn(Cafard, 20f, -3f),

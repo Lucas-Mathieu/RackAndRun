@@ -110,6 +110,8 @@ namespace RackRun.Weapons
         bool _spareUsed;                    // le chargeur de rechange de cette sortie a été mis dans l'arme
         bool _spareHandoff;                 // le glisser du chargeur de rechange se poursuit sur celui de l'arme
         Rect _magRestRect;      // emprise du chargeur engagé, plan latéral de l'arme
+        float _magEntryRise;    // hauteur sur la course où le chargeur atteint l'ouverture du puits
+        const float MagwellLeaveMargin = 0.006f; // sous l'ouverture, marge avant que le chargeur ne quitte le puits
         float _magRailUpZero;   // course du pointeur au moment où le puits a capté le chargeur
         Vector3 _magRailDeltaZero;
         float _magUnseatedTargetDrop = UnseatedClosedBoltDrop;
@@ -319,6 +321,7 @@ namespace RackRun.Weapons
             {
                 // Chargeur libre : emprise du chargeur engagé (pose de repos)
                 _magRestRect = ComputeSideRect(_mag.T, includeChildren: false);
+                _magEntryRise = ComputeMagwellEntryRise(_magRestRect, GetPart(IsA2 ? "LowerReceiver_A2" : "LowerReceiver")?.T ?? GetPart("LowerReceiver")?.T, MagInsertAxisLocal, MagDropMeters);
                 // Chargeur de rechange : copie du chargeur de l'arme, prise pendant qu'il est posé plein
                 PoseMagazineContents(MagCapacity, 0f);
                 _spareMag = SpareMagazine.Create(_mag.T, _magSpring != null ? _magSpring.T : null);
@@ -773,7 +776,7 @@ namespace RackRun.Weapons
                 _a.Breech.FeedT = 0.42;
                 _a.Breech.ExternalMin = _a.Breech.JamX;
             }
-            _looseMag.HoldAtWell();
+            _looseMag.HoldInWell();
         }
 
         public override void UpdateMagDrag(float metersUp, Vector3 localDeltaMeters)
@@ -801,7 +804,7 @@ namespace RackRun.Weapons
             {
                 // Chargeur libre : il suit le pointeur. Dès qu'il entre dans le puits par son ouverture (jamais par le côté),
                 // le puits le guide et la poussée continue de là où il se trouve.
-                if (_looseMag.Carry(localDeltaMeters, Vector3.up, MagDropMeters, out float rise))
+                if (_looseMag.Carry(localDeltaMeters, Vector3.up, MagDropMeters, _magEntryRise, out float rise))
                 {
                     _magRailUpZero = metersUp;
                     _magRailDeltaZero = localDeltaMeters;
@@ -819,25 +822,26 @@ namespace RackRun.Weapons
             else
                 _closedBoltPush.Reset();
 
+            Vector3 axisN = MagInsertAxisLocal.normalized;
             Vector3 sinceCapture = localDeltaMeters - _magRailDeltaZero;
-            Vector3 sideways = sinceCapture - MagInsertAxisLocal.normalized * Vector3.Dot(sinceCapture, MagInsertAxisLocal.normalized);
+            Vector3 sideways = sinceCapture - axisN * Vector3.Dot(sinceCapture, axisN);
             sideways.x = 0f;
-            // Seuils plus larges que ceux de la capture, pour ne pas osciller entre « libre » et « guidé »
-            float leaveMargin = Mathf.Max(0.005f, LooseItems.CaptureRadius) + 0.03f;
-            // Près de la butée, ou en appui contre la culasse fermée, le chargeur est tenu par le puits : un écart
-            // latéral du pointeur ne le fait plus ressortir. Sinon une poussée qui ne suit pas exactement l'axe du puits
-            // (incliné sur le Glock) le relâchait en pleine poussée et remettait l'effort à zéro.
-            bool heldByWell = _magDragStartDrop - up <= UnseatedClosedBoltDrop + 0.035f;
-            bool pulledAway = _magDragStartDrop - up > MagDropMeters + leaveMargin
-                              || (!heldByWell && sideways.magnitude > leaveMargin);
-            if (MagOut && _looseMag.Current == LooseMagazine.Phase.OnRail && pulledAway)
+            // Profondeur du chargeur au-delà de l'ouverture du puits (négative : il en ressort par le bas)
+            float depthIn = MagDropMeters - (_magDragStartDrop - up) - _magEntryRise;
+            // Redescendu sous l'ouverture : il quitte le puits et redevient libre, rien ne le retient en dessous
+            bool pulledOut = depthIn < -MagwellLeaveMargin;
+            // Tout juste engagé, un franc écart de côté le fait aussi ressortir ; plus enfoncé, le puits le tient
+            float sideLeave = Mathf.Max(0.005f, LooseItems.CaptureRadius) + 0.02f;
+            bool yankedAside = depthIn < 0.008f && sideways.magnitude > sideLeave;
+            if (MagOut && _looseMag.Current == LooseMagazine.Phase.OnRail && (pulledOut || yankedAside))
             {
-                // Le joueur redescend franchement sous le puits ou s'en écarte : le chargeur redevient libre
                 Vector3 riseOffset = Vector3.up * (MagDropMeters - _magDropNow);
                 _magDropNow = MagDropMeters;
                 _looseMag.LeaveWell(localDeltaMeters, riseOffset);
                 return;
             }
+            // Guidage souple : le chargeur suit encore un peu le pointeur de côté à l'entrée, puis s'aligne
+            _looseMag.Guide(sideways, depthIn);
             UpdateMagDrag(up);
         }
 
@@ -927,7 +931,7 @@ namespace RackRun.Weapons
                 if (MagOut)
                 {
                     // Un chargeur libre ne s'insère pas d'un clic : il faut le porter jusqu'au puits
-                    if (_looseMag.IsFree)
+                    if (_looseMag.IsFree && !_looseMag.HeldUnderWell)
                     {
                         _looseMag.Release(backToWell: _spareMag != null && _spareMag.IsOffered);
                         return;
@@ -1014,7 +1018,7 @@ namespace RackRun.Weapons
                 UpdateMagDrag(metersUp, localDeltaMeters);
                 return;
             }
-            if (!_spareMag.Carry(localDeltaMeters, axis, MagDropMeters, out float rise, out Vector3 residual)) return;
+            if (!_spareMag.Carry(localDeltaMeters, axis, MagDropMeters, _magEntryRise, out float rise, out Vector3 residual)) return;
 
             TakeSpareMagazine(rise, residual);
             _spareHandoff = true;
@@ -1775,6 +1779,9 @@ namespace RackRun.Weapons
             else
             {
                 if (_looseMag.Current == LooseMagazine.Phase.None) _looseMag.HoldAtWell();
+                // Lâché encore engagé : il redescend du puits, puis pend dessous sans être guidé
+                else if (_looseMag.Current == LooseMagazine.Phase.OnRail && !_draggingMag && _magDropNow >= MagDropMeters - 0.0005f)
+                    _looseMag.HoldAtWell();
                 _looseMag.Configure(view, hiddenBelow, atWell, LooseItems);
             }
             _looseMag.Tick(Time.deltaTime);
