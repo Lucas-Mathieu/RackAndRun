@@ -304,6 +304,7 @@ namespace RackRun.Weapons
         MagazineSpots _spots;
         Vector3 _velocity, _from, _grabOffset;
         Vector3 _railAside0, _railTarget;   // écart latéral à la capture, et cible actuelle du guidage dans le puits
+        float _railPlay;                    // jeu latéral que les parois du puits laissent à la profondeur actuelle
         float _t, _lift;
         bool _returnToWell, _grabbedUnderWell;
 
@@ -361,6 +362,7 @@ namespace RackRun.Weapons
             Offset = Vector3.zero;
             _lift = 0f;
             _railAside0 = _railTarget = Vector3.zero;
+            _railPlay = 0f;
         }
 
         /// <summary>
@@ -373,6 +375,7 @@ namespace RackRun.Weapons
             _lift = Mathf.Max(0f, lift);
             Offset = new Vector3(_lift, residual.y, residual.z);
             _railAside0 = _railTarget = new Vector3(0f, residual.y, residual.z);
+            _railPlay = Mathf.Max(0.005f, _settings.CaptureRadius);
         }
 
         public bool TryGrab()
@@ -411,6 +414,7 @@ namespace RackRun.Weapons
             // L'écart à l'axe se résorbe à mesure que le chargeur s'enfonce (voir Guide)
             Offset = new Vector3(_lift, residual.y, residual.z);
             _railAside0 = _railTarget = new Vector3(0f, residual.y, residual.z);
+            _railPlay = Mathf.Max(0.005f, _settings.CaptureRadius);
             Current = Phase.OnRail;
             _grabbedUnderWell = false;
             return true;
@@ -429,6 +433,7 @@ namespace RackRun.Weapons
             Vector3 wanted = _railAside0 + new Vector3(0f, pointerAside.y, pointerAside.z);
             // Le jeu permis se referme avec la profondeur ; l'écart initial lui-même s'efface aussi
             _railTarget = Vector3.ClampMagnitude(wanted, play);
+            _railPlay = play;
         }
 
         /// <summary>
@@ -503,6 +508,10 @@ namespace RackRun.Weapons
                 case Phase.OnRail:
                     // Rejoint en douceur la position voulue par le guidage (pas de recalage sec)
                     plane = Vector3.Lerp(plane, _railTarget, 1f - Mathf.Exp(-_settings.GuideSharpness * dt));
+                    // Les parois du puits sont rigides : le lissage ne doit jamais laisser le chargeur plus écarté que le
+                    // jeu permis à sa profondeur. Sinon, poussé vite, il est déjà enfoncé mais encore décalé, et il suit
+                    // les petits écarts du pointeur de gauche à droite à travers les parois.
+                    plane = Vector3.ClampMagnitude(plane, _railPlay);
                     break;
 
                 case Phase.UnderWell:
