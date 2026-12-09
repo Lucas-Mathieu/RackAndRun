@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// Fait suivre la caméra à une couche de décor avec un facteur de parallaxe.
@@ -37,6 +38,7 @@ public class ParallaxLayer : MonoBehaviour
     public float pixelsPerUnit = 16f;
 
     Camera viewCam;
+    PixelPerfectCamera pixelPerfect;
     Transform cam;
     Vector3 startPos;
     Vector3 camStart;
@@ -54,6 +56,7 @@ public class ParallaxLayer : MonoBehaviour
         viewCam = Camera.main;
         if (viewCam == null) return;
         cam = viewCam.transform;
+        pixelPerfect = viewCam.GetComponent<PixelPerfectCamera>();
         startPos = transform.position;
         camStart = useReferenceCamera
             ? new Vector3(referenceCameraPosition.x, referenceCameraPosition.y, cam.position.z)
@@ -70,35 +73,62 @@ public class ParallaxLayer : MonoBehaviour
         if (!initialised || cam == null) Init();
         if (cam == null) return;
 
-        Vector3 delta = cam.position - camStart;
+        // Tout part de la caméra telle qu'elle sera affichée. Le PixelPerfectCamera arrondit sa position au pixel au
+        // rendu : si la couche suivait la position brute, elle sauterait d'un pixel pendant que la caméra affichée
+        // reste immobile (demi-tours, lissage), et le décor tremblerait par rapport au niveau.
+        Vector3 camPos = snapToPixels ? SnapToPixel(cam.position) : cam.position;
+
+        Vector3 delta = camPos - camStart;
         float x = startPos.x + delta.x * factorX;
         float y = startPos.y + delta.y * factorY;
 
         if (anchorToViewTop)
         {
-            float viewTop = viewCam.ViewportToWorldPoint(new Vector3(0f, 1f, 0f)).y;
+            // Calculé depuis la caméra et non via ViewportToWorldPoint : le PixelPerfectCamera remplace la matrice de
+            // vue au rendu, elle date donc encore de l'image précédente à ce moment-là.
+            float viewTop = camPos.y + viewCam.orthographicSize;
             y = viewTop + topOverlap - boundsTopOffset;
         }
         else if (loopHeight > 0f)
         {
             // garde le centre de la couche près de la caméra, par sauts d'un motif entier (invisible)
-            float offset = cam.position.y - (y + boundsCenterOffset);
+            float offset = camPos.y - (y + boundsCenterOffset);
             y += Mathf.Round(offset / loopHeight) * loopHeight;
         }
 
         if (loopWidth > 0f)
         {
             // distance entre la caméra et la couche, ramenée dans un motif
-            float offset = cam.position.x - x;
+            float offset = camPos.x - x;
             x += Mathf.Floor(offset / loopWidth + 0.5f) * loopWidth;
         }
 
-        if (snapToPixels && pixelsPerUnit > 0f)
+        if (snapToPixels)
         {
-            x = Mathf.Round(x * pixelsPerUnit) / pixelsPerUnit;
-            y = Mathf.Round(y * pixelsPerUnit) / pixelsPerUnit;
+            // Décalage à l'écran arrondi au pixel, puis reporté sur la caméra affichée (déjà sur la grille) : la couche
+            // ne bouge que quand la caméra affichée change de pixel.
+            Vector3 onScreen = SnapToPixel(new Vector3(x - camPos.x, y - camPos.y, 0f));
+            x = camPos.x + onScreen.x;
+            y = camPos.y + onScreen.y;
         }
 
         transform.position = new Vector3(x, y, transform.position.z);
+    }
+
+    // Même arrondi que le PixelPerfectCamera de la caméra, sinon celui des pixels d'art de la couche.
+    Vector3 SnapToPixel(Vector3 position)
+    {
+        if (pixelPerfect != null && pixelPerfect.isActiveAndEnabled)
+        {
+            return pixelPerfect.RoundToPixel(position);
+        }
+
+        if (pixelsPerUnit <= 0f)
+        {
+            return position;
+        }
+
+        return new Vector3(Mathf.Round(position.x * pixelsPerUnit) / pixelsPerUnit,
+            Mathf.Round(position.y * pixelsPerUnit) / pixelsPerUnit, position.z);
     }
 }
