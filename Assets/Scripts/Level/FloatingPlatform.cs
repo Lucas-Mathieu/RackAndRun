@@ -27,6 +27,16 @@ namespace RackAndRun.Level
             _origin = _rigidbody.position;
         }
 
+        private void OnDrawGizmosSelected()
+        {
+            // course de la plateforme (en jeu, elle part de sa position actuelle dans la scène)
+            Vector3 o = Application.isPlaying ? (Vector3)_origin : transform.position;
+            Gizmos.color = new Color(0.6f, 1f, 0.8f, 0.8f);
+            Gizmos.DrawWireCube(o + Vector3.up * _amplitude, new Vector3(3f, 0.75f, 0f));
+            Gizmos.DrawWireCube(o - Vector3.up * _amplitude, new Vector3(3f, 0.75f, 0f));
+            Gizmos.DrawLine(o + Vector3.up * _amplitude, o - Vector3.up * _amplitude);
+        }
+
         private void FixedUpdate()
         {
             float angle = (Time.time / _period + _phase) * Mathf.PI * 2f;

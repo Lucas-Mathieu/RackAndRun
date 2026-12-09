@@ -168,6 +168,176 @@ public static partial class JungleArtGenerator
     }
 
     // =====================================================================
+    //  AUTRES TERRAINS (même découpe auto-raccord que la roche)
+    // =====================================================================
+    /// <summary>Forme commune des terrains : -1 = pixel vide (coin arrondi), sinon distance au bord (0 = contour).</summary>
+    static int EdgeDist(int key, int x, int y)
+    {
+        bool N = (key & 1) != 0, E = (key & 2) != 0, S = (key & 4) != 0, W = (key & 8) != 0;
+        bool NE = (key & 16) != 0, SE = (key & 32) != 0, SW = (key & 64) != 0, NW = (key & 128) != 0;
+        int d = 99;
+        if (!N) d = Mathf.Min(d, 15 - y);
+        if (!S) d = Mathf.Min(d, y);
+        if (!W) d = Mathf.Min(d, x);
+        if (!E) d = Mathf.Min(d, 15 - x);
+        if (N && E && !NE) d = Mathf.Min(d, Mathf.Max(15 - x, 15 - y));
+        if (S && E && !SE) d = Mathf.Min(d, Mathf.Max(15 - x, y));
+        if (S && W && !SW) d = Mathf.Min(d, Mathf.Max(x, y));
+        if (N && W && !NW) d = Mathf.Min(d, Mathf.Max(x, 15 - y));
+        int cut = 99;
+        if (!N && !E) cut = Mathf.Min(cut, (15 - x) + (15 - y));
+        if (!S && !E) cut = Mathf.Min(cut, (15 - x) + y);
+        if (!S && !W) cut = Mathf.Min(cut, x + y);
+        if (!N && !W) cut = Mathf.Min(cut, x + (15 - y));
+        if (cut < 2) return -1;
+        return cut == 2 ? 0 : d;
+    }
+
+    /// <summary>Sable tassé : rides, cailloux, petits coquillages ; dessus clair.</summary>
+    static Color32[] SandPixels(int key, int seed)
+    {
+        bool N = (key & 1) != 0;
+        Color32 edge = C("6E5A3C"), top = C("F4E8C0");
+        var c = new Cv(16, 16, seed);
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++)
+            {
+                int d = EdgeDist(key, x, y); if (d < 0) continue;
+                float n = Hash(x >> 1, y >> 1, seed), n2 = Hash(x, y, seed + 1);
+                Color32 col;
+                if (d == 0) col = edge;
+                else if (!N && 15 - y <= 2 && d <= 2) col = 15 - y == 1 ? top : SaL;
+                else if (d <= 1) col = n < 0.5f ? SaL : SaM;
+                else
+                {
+                    col = n < 0.25f ? SaL : SaM;
+                    // rides : elles dépendent de la position seule, donc continuent d'une tuile à l'autre
+                    int wave = (y + Mathf.RoundToInt(Mathf.Sin(x * 0.55f) * 1.2f)) & 7;
+                    if (wave == 0) col = SaD; else if (wave == 1 && n2 < 0.6f) col = SaL;
+                    if (n2 > 0.97f) col = RMid;          // caillou
+                }
+                c.Set(x, y, col, KStone);
+            }
+        if (Hash(seed, 3, 4) < 0.4f)                       // petit coquillage
+        {
+            int px = 3 + (int)(Hash(seed, 5, 4) * 9), py = 3 + (int)(Hash(seed, 6, 4) * 7);
+            if (c.K(px, py) == KStone && c.K(px + 1, py + 1) == KStone)
+            { c.Set(px, py, ShM, KStone); c.Set(px + 1, py, ShL, KStone); c.Set(px, py + 1, ShL, KStone); c.Set(px + 1, py + 1, C("F4F0FF"), KStone); }
+        }
+        if (!N)                                            // touffes d'algues sur le dessus
+            for (int x = 1; x < 15; x++)
+                if (Hash(x, 7, seed) < 0.12f)
+                {
+                    int t = 15; while (t > 0 && !c.Op(x, t)) t--;
+                    c.Set(x, t, AgMid, KMoss); if (t + 1 < 16) c.Set(x, t + 1, AgHi, KMoss);
+                }
+        return c.px;
+    }
+
+    /// <summary>Pierre de temple : briques 8x4 décalées (alignées d'une tuile à l'autre), mousse dessus.</summary>
+    static Color32[] TempleStonePixels(int key, int seed)
+    {
+        bool N = (key & 1) != 0;
+        var c = new Cv(16, 16, seed);
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++)
+            {
+                int d = EdgeDist(key, x, y); if (d < 0) continue;
+                int row = y >> 2, bx = (x + (row & 1) * 4) >> 3;
+                float b = Hash(bx + seed % 7, row, 61);
+                bool mortar = (y & 3) == 0 || ((x + (row & 1) * 4) & 7) == 0;
+                Color32 col;
+                if (d == 0) col = TMortar;
+                else if (d == 1) col = THi;
+                else if (mortar) col = TDark;
+                else
+                {
+                    col = b < 0.33f ? TMid : b < 0.66f ? TMid2 : TLight;
+                    if ((y & 3) == 3) col = b < 0.5f ? TLight : THi;          // arête éclairée de chaque brique
+                    if (Hash(x, y, seed + 3) < 0.05f) col = TDark;          // usure
+                }
+                c.Set(x, y, col, KStone);
+            }
+        if (Hash(seed, 8, 6) < 0.3f)                                         // glyphe gravé
+        {
+            int gx = 4 + (int)(Hash(seed, 9, 6) * 2) * 8, gy = 5 + (int)(Hash(seed, 10, 6) * 2) * 4;
+            if (c.K(gx, gy) == KStone && c.K(gx + 2, gy + 1) == KStone && EdgeDist(key, gx, gy) > 2)
+            { c.Set(gx, gy, PeGlow, KStone); c.Set(gx + 1, gy + 1, PeGlow, KStone); c.Set(gx + 2, gy, PeGlow, KStone); }
+        }
+        if (!N)
+            for (int x = 0; x < 16; x++)
+            {
+                int t = 15; while (t > 0 && !c.Op(x, t)) t--;
+                if (!c.Op(x, t)) continue;
+                int gh = 2 + (Hash(x, 0, seed + 10) < 0.4f ? 1 : 0) + (Hash(x, 1, seed + 10) < 0.15f ? 2 : 0);
+                for (int k = 0; k < gh; k++) { int y = t - k; if (y < 0) break; c.Set(x, y, k == 0 ? AgHi : k == 1 ? AgMid : AgDark, KMoss); }
+            }
+        return c.px;
+    }
+
+    /// <summary>Récif de corail : roche rose poreuse, taches violettes, bourgeons sur le dessus.</summary>
+    static Color32[] CoralReefPixels(int key, int seed)
+    {
+        bool N = (key & 1) != 0;
+        var c = new Cv(16, 16, seed);
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++)
+            {
+                int d = EdgeDist(key, x, y); if (d < 0) continue;
+                Color32 dk = CoPD, md = CoPM, lt = CoPL;
+                // pores : petits trous sur une grille 4x4 décalée
+                int cx = (x & ~3) + 1 + (int)(Hash(x >> 2, y >> 2, seed + 7) * 2), cy = (y & ~3) + 1 + (int)(Hash(x >> 2, y >> 2, seed + 8) * 2);
+                bool pore = x == cx && y == cy && Hash(x >> 2, y >> 2, seed + 9) < 0.55f;
+                Color32 col;
+                if (d == 0) col = C("4A1630");
+                else if (d == 1) col = lt;
+                else if (pore) col = dk;
+                else if (x == cx && y == cy + 1 && Hash(x >> 2, y >> 2, seed + 9) < 0.55f) col = lt;   // bord éclairé du pore
+                else
+                {
+                    float n = Hash(x, y, seed + 2);
+                    col = n < 0.15f ? lt : md;
+                    if (n > 0.93f) col = CoVM;                                   // petites taches violettes
+                    else if (Hash(x >> 1, y >> 1, seed + 4) < 0.12f) col = dk;   // grain plus sombre
+                }
+                c.Set(x, y, col, KCoral);
+            }
+        if (!N)
+            for (int x = 0; x < 16; x++)
+            {
+                int t = 15; while (t > 0 && !c.Op(x, t)) t--;
+                if (!c.Op(x, t)) continue;
+                // silhouette bosselée : on creuse le haut de certaines colonnes, puis pointes claires
+                int dig = Hash(x >> 1, 2, seed + 11) < 0.4f ? 1 : 0;
+                for (int k = 0; k < dig; k++) c.Set(x, t - k, None, 0);
+                int top = t - dig;
+                c.Set(x, top, CoPH, KCoral); if (top - 1 >= 0) c.Set(x, top - 1, CoPL, KCoral);
+                if (Hash(x, 3, seed + 11) < 0.12f && top - 2 >= 0) c.Set(x, top - 2, CoOL, KCoral);     // polype orangé
+            }
+        return c.px;
+    }
+
+    /// <summary>Corniche de pierre fine (traversable par en dessous), avec consoles aux extrémités.</summary>
+    static Sprite StoneLedgeSprite(int mask)
+    {
+        bool E = (mask & 2) != 0, W = (mask & 8) != 0;
+        var c = new Cv(16, 16, 330 + mask);
+        int x0 = W ? 0 : 1, x1 = E ? 15 : 14;
+        for (int y = 10; y < 16; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                Color32 col = y == 15 ? THi : y == 14 ? TLight : y == 10 ? TDark : (Hash(x >> 2, y, mask) < 0.4f ? TMid2 : TMid);
+                if ((x & 7) == 0 && y > 10 && y < 15) col = TDark;   // joints
+                c.Set(x, y, col, 16);
+            }
+        for (int x = x0; x <= x1; x++) if (Hash(x, 2, mask) < 0.5f) c.Set(x, 15, AgHi, 16);   // mousse
+        if (!W) for (int y = 5; y < 10; y++) for (int x = 2; x < 2 + (y - 4); x++) c.Set(x, y, x == 2 ? TDark : TMid, 16);
+        if (!E) for (int y = 5; y < 10; y++) for (int x = 13 - (y - 5); x <= 13; x++) c.Set(x, y, x == 13 ? TDark : TMid, 16);
+        Outline(c, _ => TMortar);
+        return WSave(c, "Tiles/StoneLedge_" + mask, new Vector2(0.5f, 0.5f));
+    }
+
+    // =====================================================================
     //  PLANCHES EN BOIS FLOTTÉ (traversables par en dessous)
     // =====================================================================
     static Sprite DriftwoodSprite(int mask)
@@ -880,6 +1050,13 @@ public static partial class JungleArtGenerator
         for (int i = 0; i < pk.Length; i++) ps[i] = DriftwoodSprite(pk[i]);
         TileAsset<JungleTerrainTile>("Driftwood", t =>
         { t.keys = pk; t.sprites = ps; t.variants = 1; t.horizontalOnly = true; t.colliderType = Tile.ColliderType.Grid; }, WaterTileAssetDir);
+        BuildTerrainTile("Sand", 2, SandPixels, WaterTileAssetDir);
+        BuildTerrainTile("TempleStone", 2, TempleStonePixels, WaterTileAssetDir);
+        BuildTerrainTile("CoralReef", 2, CoralReefPixels, WaterTileAssetDir);
+        var ls = new Sprite[pk.Length];
+        for (int i = 0; i < pk.Length; i++) ls[i] = StoneLedgeSprite(pk[i]);
+        TileAsset<JungleTerrainTile>("StoneLedge", t =>
+        { t.keys = pk; t.sprites = ls; t.variants = 1; t.horizontalOnly = true; t.colliderType = Tile.ColliderType.Grid; }, WaterTileAssetDir);
 
         // oursins : pas de collider sur la tuile, comme les épines (hitbox gérées par le code gameplay)
         var up = UrchinsUp(410);
@@ -922,6 +1099,13 @@ public static partial class JungleArtGenerator
         DepthGradient(140);
         SurfaceSky();
         AssetDatabase.SaveAssets();
+
+        // les terrains auto-raccord viennent d'être redessinés : les tilemaps ouvertes doivent reprendre les nouvelles images
+        foreach (var tm in UnityEngine.Object.FindObjectsByType<Tilemap>(FindObjectsSortMode.None))
+        {
+            tm.RefreshAllTiles();
+            EditorUtility.SetDirty(tm);
+        }
         Debug.Log("[Water] Art régénéré dans " + WaterArtDir);
     }
 }

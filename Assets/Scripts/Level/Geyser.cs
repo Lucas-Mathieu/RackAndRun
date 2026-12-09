@@ -8,11 +8,14 @@ namespace RackAndRun.Level
     /// <summary>
     /// Geyser : colonne d'eau qui porte le joueur jusqu'à son sommet tant qu'il reste dedans.
     /// Peut cracher en continu ou par intermittence (le jet disparaît pendant la pause).
-    /// La zone de poussée est le BoxCollider2D (trigger) de l'objet, du pied de la colonne à son sommet.
+    /// La zone de poussée est le BoxCollider2D (trigger) de l'objet, du pied de la colonne à son sommet :
+    /// changer « Height » dans l'Inspector met à jour la zone ET la colonne d'eau visible.
     /// </summary>
     [RequireComponent(typeof(BoxCollider2D))]
     public class Geyser : MonoBehaviour
     {
+        [Tooltip("Hauteur de la colonne d'eau, depuis la bouche du geyser (m).")]
+        [SerializeField, Min(1f)] private float _height = 10f;
         [Tooltip("Hauteur au-dessus du sommet de la colonne atteinte par les pieds en sortant du jet (m).")]
         [SerializeField, Min(0f)] private float _overshoot = 1.5f;
 
@@ -47,6 +50,55 @@ namespace RackAndRun.Level
         private void Reset()
         {
             GetComponent<BoxCollider2D>().isTrigger = true;
+            ApplyHeight();
+        }
+
+        private void OnValidate()
+        {
+            ApplyHeight();
+        }
+
+        /// <summary>Cale la zone de poussée et la colonne visible sur la hauteur réglée.</summary>
+        private void ApplyHeight()
+        {
+            var zone = GetComponent<BoxCollider2D>();
+            if (zone != null)
+            {
+                zone.isTrigger = true;
+                zone.size = new Vector2(zone.size.x, _height);
+                zone.offset = new Vector2(0f, _height * 0.5f);
+            }
+
+#if UNITY_EDITOR
+            // Unity interdit de redimensionner un sprite pendant OnValidate : on le fait juste après.
+            UnityEditor.EditorApplication.delayCall += ResizeJet;
+#else
+            ResizeJet();
+#endif
+        }
+
+        /// <summary>Colonne d'eau visible de la hauteur réglée (rendu « Tiled »).</summary>
+        public void ResizeJet()
+        {
+            if (this == null || _jet == null || _jet.drawMode == SpriteDrawMode.Simple)
+            {
+                return;
+            }
+
+            float h = Mathf.Max(0.1f, _height - _jet.transform.localPosition.y);
+            if (!Mathf.Approximately(_jet.size.y, h))
+            {
+                _jet.size = new Vector2(_jet.size.x, h);
+            }
+        }
+
+        private void OnDrawGizmos()
+        {
+            // colonne de poussée et point le plus haut atteint, visibles dans la vue Scene
+            Vector3 b = transform.position;
+            Gizmos.color = new Color(0.4f, 0.9f, 1f, 0.8f);
+            Gizmos.DrawWireCube(b + Vector3.up * (_height * 0.5f), new Vector3(1.2f, _height, 0f));
+            Gizmos.DrawLine(b + new Vector3(-1f, _height + _overshoot, 0f), b + new Vector3(1f, _height + _overshoot, 0f));
         }
 
         private void Awake()

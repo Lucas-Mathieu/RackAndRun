@@ -70,107 +70,68 @@ public static class WaterLevelBuilder
         KillBox((x0 + x1 + 1) * 0.5f, top - 0.2f, x1 - x0 + 1, 1.6f);
     }
 
-    static GameObject SpriteGO(string name, string sprite, Vector3 pos, int order, Transform parent, bool flip = false)
+    /// <summary>Pose un exemplaire du prefab (lié au prefab : le modifier modifie tous les exemplaires).</summary>
+    static GameObject Place(string prefabPath, Vector3 pos, Transform parent)
     {
-        var go = new GameObject(name);
-        go.transform.SetParent(parent, false);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
         go.transform.position = pos;
-        var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = Sp(sprite); sr.sortingOrder = order; sr.flipX = flip;
         return go;
     }
+    static GameObject G(string name, Vector3 pos) => Place(WaterPrefabs.GameplayPath(name), pos, gameplay);
+    static GameObject D(string name, Vector3 pos) => Place(WaterPrefabs.DecorPath(name), pos, props);
 
     /// <summary>Méduse de rebond (Bouncer déjà branché). Nommée « Mushroom » comme le champignon de la jungle.</summary>
-    static void Jelly(float x, float surface)
-    {
-        var go = SpriteGO("Mushroom_Jellyfish", "Props/Jellyfish", new Vector3(x, surface, 0), 7, gameplay);
-        var bc = go.AddComponent<BoxCollider2D>(); bc.isTrigger = true; bc.size = new Vector2(1.4f, 0.5f); bc.offset = new Vector2(0f, 1.25f);
-        var so = new SerializedObject(go.AddComponent<Bouncer>());
-        so.FindProperty("_renderer").objectReferenceValue = go.GetComponent<SpriteRenderer>();
-        so.FindProperty("_idleSprite").objectReferenceValue = Sp("Props/Jellyfish");
-        so.FindProperty("_squashedSprite").objectReferenceValue = Sp("Props/Jellyfish_Squash");
-        so.ApplyModifiedPropertiesWithoutUndo();
-    }
+    static void Jelly(float x, float surface) => G("Mushroom_Jellyfish", new Vector3(x, surface, 0));
 
-    /// <summary>Geyser posé sur une surface : bouche, colonne d'eau animée et zone de poussée de la hauteur donnée.
-    /// offTime = 0 : jet continu.</summary>
+    /// <summary>Geyser posé sur une surface ; offTime = 0 : jet continu.</summary>
     static void GeyserAt(float x, float surface, float height, float onTime, float offTime, float phase = 0f)
     {
-        var go = new GameObject("Geyser"); go.transform.SetParent(gameplay, false); go.transform.position = new Vector3(x, surface, 0);
-        SpriteGO("Geyser_Vent", "Props/Geyser_Vent", new Vector3(x, surface - 0.1f, 0), 6, go.transform);
-        var jet = SpriteGO("Geyser_Jet", "Props/Geyser_Jet_0", new Vector3(x, surface + 0.3f, 0), 3, go.transform);
-        var sr = jet.GetComponent<SpriteRenderer>(); sr.drawMode = SpriteDrawMode.Tiled; sr.size = new Vector2(1.5f, height - 0.3f);
-        var an = jet.AddComponent<SpriteFrameAnimator>(); an.fps = 12f;
-        an.frames = new[] { Sp("Props/Geyser_Jet_0"), Sp("Props/Geyser_Jet_1"), Sp("Props/Geyser_Jet_2"), Sp("Props/Geyser_Jet_3") };
-        var bc = go.AddComponent<BoxCollider2D>(); bc.isTrigger = true; bc.size = new Vector2(1.2f, height); bc.offset = new Vector2(0f, height * 0.5f);
-        var so = new SerializedObject(go.AddComponent<Geyser>());
+        var geyser = G("Geyser", new Vector3(x, surface, 0)).GetComponent<Geyser>();
+        var so = new SerializedObject(geyser);
+        so.FindProperty("_height").floatValue = height;
         so.FindProperty("_onDuration").floatValue = Mathf.Max(0.1f, onTime);
         so.FindProperty("_offDuration").floatValue = offTime;
         so.FindProperty("_phase").floatValue = phase;
-        so.FindProperty("_jet").objectReferenceValue = sr;
-        so.ApplyModifiedPropertiesWithoutUndo();
+        so.ApplyModifiedProperties();   // OnValidate : la zone de poussée prend la hauteur
+        geyser.ResizeJet();             // et la colonne d'eau tout de suite (pas au prochain tour de l'éditeur)
     }
 
     /// <summary>Plateforme à bulles de 3 cases ; surface = hauteur des pieds au milieu de son mouvement.</summary>
     static void Floater(float x, float surface, float phase)
     {
-        var go = SpriteGO("FloatingPlatform", "Props/FloatSlab", new Vector3(x, surface - 0.375f, 0), 6, gameplay);
-        go.AddComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Kinematic;
-        var bc = go.AddComponent<BoxCollider2D>(); bc.size = new Vector2(2.8f, 0.75f);
-        var so = new SerializedObject(go.AddComponent<FloatingPlatform>());
-        so.FindProperty("_amplitude").floatValue = 1.2f;
-        so.FindProperty("_period").floatValue = 3.5f;
+        var so = new SerializedObject(G("FloatingPlatform", new Vector3(x, surface - 0.375f, 0)).GetComponent<FloatingPlatform>());
         so.FindProperty("_phase").floatValue = phase;
-        so.ApplyModifiedPropertiesWithoutUndo();
+        so.ApplyModifiedProperties();
     }
 
-    /// <summary>Dalle de corail de 3 cases ; (x,y) = case en bas à gauche, surface ≈ y+1.</summary>
-    static void Crumble(int x, int y)
-    {
-        var go = SpriteGO("CrumbleLog", "Props/CoralSlab", new Vector3(x + 1.5f, y + 0.5f, 0), 6, gameplay);
-        var bc = go.AddComponent<BoxCollider2D>(); bc.size = new Vector2(2.8f, 0.75f);
-    }
-
-    static void Clam(float x, float surface, bool start)
-    {
-        var go = SpriteGO(start ? "Checkpoint_Start" : "Checkpoint", "Props/Clam_Closed", new Vector3(x, surface, 0), 3, gameplay);
-        var bc = go.AddComponent<BoxCollider2D>(); bc.isTrigger = true; bc.size = new Vector2(1f, 2f); bc.offset = new Vector2(0f, 1f);
-    }
-
-    static void Goal(float x, float surface)
-    {
-        var go = SpriteGO("Goal_Shrine", "Props/Temple", new Vector3(x, surface - 0.1f, 0), 3, gameplay);
-        var bc = go.AddComponent<BoxCollider2D>(); bc.isTrigger = true; bc.size = new Vector2(2f, 2.5f); bc.offset = new Vector2(0f, 1.3f);
-    }
+    /// <summary>Dalle de corail de 3 cases qui s'effondre ; (x,y) = case en bas à gauche, surface ≈ y+1.</summary>
+    static void Crumble(int x, int y) => G("CrumbleLog", new Vector3(x + 1.5f, y + 0.5f, 0));
+    static void Clam(float x, float surface, bool start) => G(start ? "Checkpoint_Start" : "Checkpoint", new Vector3(x, surface, 0));
+    static void Goal(float x, float surface) => G("Goal_Shrine", new Vector3(x, surface - 0.1f, 0));
 
     static void KillBox(float cx, float cy, float w, float h)
     {
-        var go = new GameObject("Water_KillZone"); go.transform.SetParent(gameplay, false); go.transform.position = new Vector3(cx, cy, 0);
-        var bc = go.AddComponent<BoxCollider2D>(); bc.isTrigger = true; bc.size = new Vector2(w, h);
+        G("Water_KillZone", new Vector3(cx, cy, 0)).GetComponent<BoxCollider2D>().size = new Vector2(w, h);
     }
 
-    // grand décor en arrière (rôle des arbres de la jungle) ; sink l'enfonce dans le sol si la salle est basse
-    static void Big(string s, float x, float surface, bool flip, float sink = 0f) => SpriteGO("BigDecor", "Props/" + s, new Vector3(x, surface - 0.3f - sink, 0), -5, props, flip);
-    static void Deco(string s, float x, float surface, bool front, bool flip) => SpriteGO("Deco", "Props/" + s, new Vector3(x, surface - 0.15f, 0), front ? 8 : 4, props, flip);
+    // grand décor en arrière ; sink l'enfonce dans le sol si la salle est basse
+    static void Big(string s, float x, float surface, bool flip, float sink = 0f)
+        => D(s, new Vector3(x, surface - 0.3f - sink, 0)).GetComponent<SpriteRenderer>().flipX = flip;
+    static void Deco(string s, float x, float surface, bool front, bool flip)
+    {
+        var sr = D(s, new Vector3(x, surface - 0.15f, 0)).GetComponent<SpriteRenderer>();
+        sr.sortingOrder = front ? 8 : 4; sr.flipX = flip;
+    }
     /// <summary>Varech qui ondule (4 images). v = "A" ou "B".</summary>
     static void Kelp(string v, float x, float surface, bool front, bool flip)
     {
-        var go = SpriteGO("Kelp", "Props/Kelp_" + v + "_0", new Vector3(x, surface - 0.15f, 0), front ? 8 : 4, props, flip);
-        var an = go.AddComponent<SpriteFrameAnimator>(); an.fps = 4f + (Mathf.Abs(x * 7.3f) % 2f);
-        an.frames = new[] { Sp("Props/Kelp_" + v + "_0"), Sp("Props/Kelp_" + v + "_1"), Sp("Props/Kelp_" + v + "_2"), Sp("Props/Kelp_" + v + "_3") };
+        var go = D("Kelp_" + v, new Vector3(x, surface - 0.15f, 0));
+        var sr = go.GetComponent<SpriteRenderer>(); sr.sortingOrder = front ? 8 : 4; sr.flipX = flip;
+        go.GetComponent<SpriteFrameAnimator>().fps = 4f + (Mathf.Abs(x * 7.3f) % 2f);   // pas tous au même rythme
     }
-
     static void Waterfall(float x, float bottom, float scaleY)
-    {
-        const string J = "Assets/Jungle/Art/Props/Waterfall_";   // la cascade de la jungle sert telle quelle
-        var wf = new GameObject("Waterfall"); wf.transform.SetParent(props, false); wf.transform.position = new Vector3(x, bottom, 0);
-        var sr = wf.AddComponent<SpriteRenderer>(); sr.sortingOrder = -12;
-        sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(J + "0.png");
-        wf.transform.localScale = new Vector3(1.25f, scaleY, 1f);
-        var an = wf.AddComponent<SpriteFrameAnimator>(); an.fps = 10f;
-        an.frames = new Sprite[4];
-        for (int i = 0; i < 4; i++) an.frames[i] = AssetDatabase.LoadAssetAtPath<Sprite>(J + i + ".png");
-    }
+        => D("Waterfall", new Vector3(x, bottom, 0)).transform.localScale = new Vector3(1.25f, scaleY, 1f);
 
     // ------------------------------------------------------------------ le niveau
     const int Top = 107;          // hauteur de la surface (sortie du puits)
@@ -272,10 +233,21 @@ public static class WaterLevelBuilder
         return true;
     }
 
-    [MenuItem("Tools/Water/Build Level")]
+    /// <summary>Menu : demande confirmation, car reconstruire efface toutes les modifications faites à la main dans la scène.</summary>
+    [MenuItem("Tools/Water/Rebuild Level (efface les modifications)")]
+    public static void BuildFromMenu()
+    {
+        if (File.Exists(ScenePath) && !EditorUtility.DisplayDialog("Reconstruire le niveau eau ?",
+                "Le niveau est reconstruit de zéro depuis WaterLevelBuilder.cs : tout ce que tu as peint ou déplacé à la main " +
+                "dans WaterMap.unity sera perdu.", "Reconstruire", "Annuler"))
+            return;
+        Build();
+    }
+
     public static void Build()
     {
         if (Ta<TileBase>("WaterTerrain") == null) JungleArtGenerator.GenerateWaterArt();
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(WaterPrefabs.GameplayPath("Geyser")) == null) WaterPrefabs.CreateAll();
         if (!OpenOrCreateScene()) return;
 
         tTerrain = Ta<TileBase>("WaterTerrain"); tPlank = Ta<TileBase>("Driftwood");
@@ -298,6 +270,9 @@ public static class WaterLevelBuilder
             var tm = go.AddComponent<Tilemap>(); go.AddComponent<TilemapRenderer>().sortingOrder = order;
             return tm;
         }
+        // calques de décor à peindre (sans collision) : derrière la roche, et devant elle mais derrière le joueur
+        MakeMap("Decor_Fond", -5);
+        MakeMap("Decor", 4);
         var water = MakeMap("Water", 4);
         var terrain = MakeMap("Terrain", 5);
         var planks = MakeMap("Planks", 6);
@@ -367,7 +342,8 @@ public static class WaterLevelBuilder
         var sky = bg.Find("4_SurfaceSky");
         if (sky == null) { sky = new GameObject("4_SurfaceSky").transform; sky.SetParent(bg, false); sky.gameObject.AddComponent<SpriteRenderer>(); }
         var ssr = sky.GetComponent<SpriteRenderer>(); ssr.sprite = Sp("Background/Surface_Sky"); ssr.drawMode = SpriteDrawMode.Tiled;
-        ssr.size = new Vector2(32f, 16f);   // une seule fois la texture : un seul soleil ssr.sortingOrder = -25; sky.position = new Vector3(CenterX, Top - 0.5f, 0f);
+        ssr.size = new Vector2(32f, 16f);   // une seule fois la texture : un seul soleil
+        ssr.sortingOrder = -25; sky.position = new Vector3(CenterX, Top - 0.5f, 0f);
 
         // bulles qui montent dans tout le puits (à la place des lucioles)
         var bub = root.Find("Bubbles");
