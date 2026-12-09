@@ -15,6 +15,8 @@ namespace RackRun.Weapons
     /// </summary>
     public sealed class G17InteractiveWeapon : RackRunWeapon
     {
+        public G17InteractiveWeapon() : base(MalfunctionSettings.WithRisk(0.0042f, 0.18f)) { }
+
         G17Action _a;
 
         [Header("Défaut de verrouillage")]
@@ -79,6 +81,7 @@ namespace RackRun.Weapons
 
         // ---- Malfunction States ----
         bool _outOfBattery;
+        bool _outOfBatterySettled;
         bool _doubleFeedActive;
         int _seenDuds;
         MalfunctionType _pendingDynamic = MalfunctionType.None;
@@ -421,17 +424,18 @@ namespace RackRun.Weapons
 
             float r = UnityEngine.Random.value;
             bool hasMagRounds = !MagOut && !_magUnseated && _a.MagRounds > 0;
-            if (r < 0.38f)
+            // Double alimentation volontairement rare (~8 %) : c'est l'incident le plus long à résoudre.
+            if (r < 0.40f)
             {
                 _pendingDynamic = MalfunctionType.Stovepipe;
                 _pendingDynamicArmed = true;
             }
-            else if (r < 0.62f && hasMagRounds)
+            else if (r < 0.66f && hasMagRounds)
             {
                 _pendingDynamic = MalfunctionType.OutOfBattery;
                 _pendingDynamicArmed = true;
             }
-            else if (r < 0.82f && hasMagRounds)
+            else if (r < 0.92f && hasMagRounds)
             {
                 _pendingDynamic = MalfunctionType.Dud;
                 _pendingDynamicArmed = true;
@@ -1201,9 +1205,17 @@ namespace RackRun.Weapons
         {
             if (_a == null || _a.Breech == null) return;
 
+            // La culasse est d'abord venue buter sur l'arrêt du défaut ; seul un geste du joueur (réarmer) la renvoie
+            // plus loin. Sans ça, la culasse encore en course au moment du défaut le résolvait toute seule.
+            if (ActiveMalfunction != MalfunctionType.OutOfBattery) _outOfBatterySettled = false;
+
             if (ActiveMalfunction == MalfunctionType.OutOfBattery)
             {
-                if (_a.Slide.X > 0.015)
+                if (_a.Slide.X <= OutOfBatteryStopX + 0.003)
+                {
+                    _outOfBatterySettled = true;
+                }
+                else if (_outOfBatterySettled && _a.Slide.X > 0.015)
                 {
                     _outOfBattery = false;
                     _a.Breech.ExternalMin = 0;

@@ -68,11 +68,24 @@ namespace RackRun.Weapons
         {
             DynamicMode = DynamicMalfunctionPreset.Normal,
             BaseRisk = 0.0f,
-            RiskPerShot = 0.025f,
-            MaxRisk = 0.65f,
+            RiskPerShot = 0.003f,
+            MaxRisk = 0.15f,
             RiskRetentionAfterMalfunction = 0.30f,
-            OpenDustCoverRiskPerSec = 0.012f,
+            OpenDustCoverRiskPerSec = 0.006f,
             JungleMudMultiplier = 2.2f
         };
+
+        /// <summary>
+        /// Réglages de départ propres à une arme. Le risque monte à chaque tir : une arme qui tire peu de coups par
+        /// rechargement (fusil à pompe) a besoin d'un risque par tir plus élevé pour s'enrayer aussi souvent qu'une autre.
+        /// Repère, incident par chargeur plein : M16 (30 coups) environ 1 sur 2, Glock (17) environ 1 sur 3, M590 (8) environ 1 sur 3.
+        /// </summary>
+        public static MalfunctionSettings WithRisk(float riskPerShot, float maxRisk)
+        {
+            MalfunctionSettings settings = Default;
+            settings.RiskPerShot = riskPerShot;
+            settings.MaxRisk = maxRisk;
+            return settings;
+        }
     }
 }

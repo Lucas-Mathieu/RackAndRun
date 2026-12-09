@@ -6,6 +6,7 @@ using RackAndRun.Combat;
 using RackAndRun.Level;
 using RackAndRun.Player;
 using RackAndRun.UI;
+using RackAndRun.Visuals;
 using RackAndRun.Weapon;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -35,7 +36,7 @@ namespace RackAndRun.EditorTools
     {
         // À incrémenter quand le contenu généré change : les démos d'une version antérieure sont régénérées
         // automatiquement au chargement de l'éditeur. La version est portée par un objet marqueur dans la scène.
-        private const int BuilderVersion = 7;
+        private const int BuilderVersion = 12;
         private static readonly string VersionMarkerName = $"DemoBuildInfo (v{BuilderVersion})";
         private static readonly string AutoBuildSessionKey = $"RackAndRun.DemoSceneBuilder.AutoBuildTried.v{BuilderVersion}";
 
@@ -124,11 +125,11 @@ namespace RackAndRun.EditorTools
                     new Spawn(Support, 16f, -3f),
                     new Spawn(Cafard, 20f, -3f),
                     new Spawn(Infantry, 23f, -3f),
-                    // Salle 3 : rive avant le grand mur.
-                    new Spawn(Infantry, 50f, -2f),
-                    new Spawn(Cafard, 54f, -2f),
-                    new Spawn(Heavy, 56f, -2f),
-                    new Spawn(Infantry, 58f, -2f),
+                    // Salle 3 : rive avant le grand mur. Trois ennemis espacés : le joueur arrive par les piliers
+                    // au-dessus des épines, sans abri, et un groupe serré au bord de la fosse s'y gêne.
+                    new Spawn(Infantry, 51f, -2f),
+                    new Spawn(Heavy, 55f, -2f),
+                    new Spawn(Infantry, 59f, -2f),
                     // Au-delà du grand mur (atteignable une fois le rebond des champignons codé).
                     new Spawn(Infantry, 64f, 5f),
                     new Spawn(Cafard, 72f, 0f),
@@ -138,9 +139,8 @@ namespace RackAndRun.EditorTools
                     new Spawn(Cafard, 100f, 0f),
                     new Spawn(Infantry, 120f, 13f),
                     new Spawn(Infantry, 156f, 0f),
-                    new Spawn(Cafard, 158f, 0f),
                     new Spawn(Heavy, 160f, 0f),
-                    new Spawn(Infantry, 163f, 0f),
+                    new Spawn(Infantry, 164f, 0f),
                 },
             },
             new DemoDefinition
@@ -471,7 +471,7 @@ namespace RackAndRun.EditorTools
             SetupCamera(camera, player.transform);
             int enemies = PlaceEnemies(demo, solidTilemaps, enemyLayer);
 
-            // Viseur « + » rouge à la place du curseur de la souris.
+            // Viseur holographique à la place du curseur de la souris.
             var crosshair = new SerializedObject(new GameObject("Crosshair").AddComponent<CrosshairCursor>());
             crosshair.FindProperty("_layout").objectReferenceValue = layout;
             crosshair.ApplyModifiedPropertiesWithoutUndo();
@@ -845,6 +845,21 @@ namespace RackAndRun.EditorTools
             controllerSo.FindProperty("_crouchAction").objectReferenceValue = TestSceneBuilder.FindActionReference("Player", "Crouch");
             controllerSo.ApplyModifiedPropertiesWithoutUndo();
 
+            // Animations de course et d'accroupissement, sur le modèle placé sous « Visual ».
+            var animatorSo = new SerializedObject(player.AddComponent<SoldierAnimator>());
+            animatorSo.FindProperty("_visual").objectReferenceValue = visual;
+            animatorSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Arme en main : celle de la zone d'arme, orientée vers le viseur.
+            if (!player.TryGetComponent(out HeldWeaponVisual heldWeapon))
+            {
+                heldWeapon = player.AddComponent<HeldWeaponVisual>();
+            }
+
+            var heldWeaponSo = new SerializedObject(heldWeapon);
+            heldWeaponSo.FindProperty("_weaponZone").objectReferenceValue = weaponZone;
+            heldWeaponSo.ApplyModifiedPropertiesWithoutUndo();
+
             // Tir avec l'arme de la zone d'arme : un projectile ne part que si l'arme tire réellement.
             var shooter = player.AddComponent<WeaponShooter>();
             var shooterSo = new SerializedObject(shooter);
@@ -891,6 +906,17 @@ namespace RackAndRun.EditorTools
 
                 // Deux scripts ne peuvent pas piloter la même caméra.
                 UnityEngine.Object.DestroyImmediate(mapCamera);
+            }
+
+            // Rendu net des personnages 3D : pas d'adoucissement de leurs bords (MSAA), et agrandissement final
+            // en Point plutôt qu'en RetroAA, qui fait baver les pixels quand l'image défile.
+            camera.allowMSAA = false;
+            if (camera.TryGetComponent(out UnityEngine.Rendering.Universal.PixelPerfectCamera pixelPerfect))
+            {
+                var pixelPerfectSo = new SerializedObject(pixelPerfect);
+                SerializedProperty filter = pixelPerfectSo.FindProperty("m_FilterMode");
+                filter.enumValueIndex = Array.IndexOf(filter.enumNames, "Point");
+                pixelPerfectSo.ApplyModifiedPropertiesWithoutUndo();
             }
 
             if (!camera.TryGetComponent(out PlaceholderCameraFollow follow))
