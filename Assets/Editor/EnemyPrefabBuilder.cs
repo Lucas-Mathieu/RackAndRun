@@ -1,6 +1,7 @@
 using System.IO;
 using RackAndRun.Combat;
 using RackAndRun.Enemies;
+using RackAndRun.Visuals;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -12,7 +13,7 @@ namespace RackAndRun.EditorTools
     /// et des zones qu'ils laissent au sol, en cubes comme le soldat.
     /// Les réglages de gameplay posés ici ne sont que des valeurs de départ : ils s'ajustent ensuite dans l'Inspector.
     /// </summary>
-    public static class EnemyPrefabBuilder
+    public static partial class EnemyPrefabBuilder
     {
         private const string OutputFolder = "Assets/Art/Characters/Enemies";
         private const string MaterialFolder = OutputFolder + "/Materials";
@@ -21,7 +22,11 @@ namespace RackAndRun.EditorTools
         private const int SortingOrder = 7;
 
         // À changer quand les réglages de départ changent : les prefabs existants sont alors régénérés d'office.
-        private const string VersionLabel = "EnemyBuilderV4";
+        private const string VersionLabel = "EnemyBuilderV6";
+
+        // Matériau des effets en sprites : non éclairé, pour que les flammes restent vives sous une lumière 2D faible.
+        public const string UnlitSpriteMaterialPath =
+            "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
 
         // Vrai : les prefabs déjà présents sont gardés tels quels (réglages de l'Inspector compris).
         private static bool _onlyMissing;
@@ -103,6 +108,15 @@ namespace RackAndRun.EditorTools
             trigger.isTrigger = true;
             root.AddComponent<Projectile>();
             AddBox(root.transform, "Tracer", "Bullet", "F2C94C", Vector3.zero, new Vector3(0.3f, 0.08f, 0.08f));
+
+            // Rendu pixel art (traceur, flash, étincelles) ; tirs ennemis plus rouges que ceux du joueur.
+            var fx = new SerializedObject(root.AddComponent<BulletFx>());
+            fx.FindProperty("_core").colorValue = new Color32(0xF2, 0x8A, 0x3A, 0xFF);
+            fx.FindProperty("_flame").colorValue = new Color32(0xD0, 0x48, 0x3B, 0xFF);
+            fx.FindProperty("_ember").colorValue = new Color32(0x9E, 0x33, 0x29, 0xFF);
+            fx.FindProperty("_dark").colorValue = new Color32(0x4F, 0x4A, 0x44, 0xFF);
+            fx.FindProperty("_spriteMaterial").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(UnlitSpriteMaterialPath);
+            fx.ApplyModifiedPropertiesWithoutUndo();
 
             return Save(root).GetComponent<Projectile>();
         }
@@ -259,11 +273,7 @@ namespace RackAndRun.EditorTools
             }
 
             GameObject root = NewEnemy("Infantry", new Vector2(0.4f, 1.8f), out Transform model);
-            AddBox(model, "Legs", "InfantryTrousers", "4A4636", new Vector3(0f, 0.4f, 0f), new Vector3(0.3f, 0.8f, 0.4f));
-            AddBox(model, "Torso", "InfantryUniform", "B8A46A", new Vector3(0f, 1.1f, 0f), new Vector3(0.36f, 0.6f, 0.5f));
-            AddBox(model, "Head", "InfantrySkin", "D9A679", new Vector3(0.02f, 1.55f, 0f), new Vector3(0.3f, 0.3f, 0.34f));
-            AddBox(model, "Hat", "InfantryHat", "8C7A45", new Vector3(0.02f, 1.74f, 0f), new Vector3(0.5f, 0.1f, 0.5f));
-            AddBox(model, "Rifle", "InfantryRifle", "2B2B2B", new Vector3(0.45f, 1.1f, -0.28f), new Vector3(0.8f, 0.08f, 0.06f));
+            BuildInfantryModel(model);
 
             var enemy = new SerializedObject(root.GetComponent<Enemy>());
             enemy.FindProperty("_eyeHeight").floatValue = 1.5f;
@@ -300,9 +310,7 @@ namespace RackAndRun.EditorTools
             }
 
             GameObject root = NewEnemy("Cafard", new Vector2(0.7f, 0.75f), out Transform model);
-            AddBox(model, "Legs", "CafardLegs", "2A1A10", new Vector3(0f, 0.12f, 0f), new Vector3(0.5f, 0.24f, 0.6f));
-            AddBox(model, "Body", "CafardShell", "5A3A22", new Vector3(0f, 0.45f, 0f), new Vector3(0.6f, 0.4f, 0.5f));
-            AddBox(model, "Head", "CafardHead", "3B2416", new Vector3(0.35f, 0.6f, 0f), new Vector3(0.25f, 0.25f, 0.3f));
+            BuildCafardModel(model);
 
             var enemy = new SerializedObject(root.GetComponent<Enemy>());
             enemy.FindProperty("_eyeHeight").floatValue = 0.5f;
@@ -335,14 +343,7 @@ namespace RackAndRun.EditorTools
             }
 
             GameObject root = NewEnemy("Heavy", new Vector2(0.9f, 2.2f), out Transform model);
-            AddBox(model, "Legs", "HeavyTrousers", "3A3A2A", new Vector3(0f, 0.45f, 0f), new Vector3(0.6f, 0.9f, 0.6f));
-            AddBox(model, "Torso", "HeavyUniform", "4F5A32", new Vector3(0f, 1.35f, 0f), new Vector3(0.8f, 0.9f, 0.7f));
-            AddBox(model, "Vest", "HeavyVest", "2E3320", new Vector3(0.05f, 1.4f, 0f), new Vector3(0.84f, 0.5f, 0.74f));
-            AddBox(model, "Head", "InfantrySkin", "D9A679", new Vector3(0.03f, 1.95f, 0f), new Vector3(0.36f, 0.34f, 0.38f));
-            AddBox(model, "Helmet", "HeavyHelmet", "5C6B3A", new Vector3(0.03f, 2.16f, 0f), new Vector3(0.5f, 0.16f, 0.5f));
-            AddBox(model, "MachineGun", "InfantryRifle", "2B2B2B", new Vector3(0.7f, 1.2f, -0.4f), new Vector3(1.3f, 0.16f, 0.12f));
-            AddBox(model, "AmmoDrum", "HeavyAmmo", "1E1E1E", new Vector3(0.55f, 1.02f, -0.4f), new Vector3(0.3f, 0.3f, 0.2f));
-            AddBox(model, "Backpack", "HeavyPack", "6B5A36", new Vector3(-0.5f, 1.4f, 0f), new Vector3(0.3f, 0.7f, 0.6f));
+            BuildHeavyModel(model);
 
             var enemy = new SerializedObject(root.GetComponent<Enemy>());
             enemy.FindProperty("_eyeHeight").floatValue = 1.9f;
@@ -399,12 +400,9 @@ namespace RackAndRun.EditorTools
 
             Transform model = new GameObject("Model").transform;
             model.SetParent(root.transform, false);
-            AddBox(model, "Abdomen", "SupportAbdomen", "E0A526", new Vector3(-0.3f, 0f, 0f), new Vector3(0.6f, 0.4f, 0.4f));
-            AddBox(model, "Stripe", "SupportStripe", "1E1A12", new Vector3(-0.3f, 0f, 0f), new Vector3(0.16f, 0.42f, 0.42f));
-            AddBox(model, "Thorax", "SupportThorax", "3A2A14", new Vector3(0.15f, 0.05f, 0f), new Vector3(0.4f, 0.36f, 0.36f));
-            AddBox(model, "Head", "SupportHead", "C98A1E", new Vector3(0.45f, 0.05f, 0f), new Vector3(0.24f, 0.26f, 0.3f));
-            AddBox(model, "Wings", "SupportWings", "D8E4E8", new Vector3(0f, 0.34f, 0f), new Vector3(0.9f, 0.06f, 0.7f));
-            AddBox(model, "Payload", "FireBombShell", "8A2A16", new Vector3(0f, -0.35f, 0f), new Vector3(0.3f, 0.3f, 0.3f));
+            BuildSupportModel(model);
+            root.AddComponent<PixelArtStyle>();
+            root.AddComponent<EnemyAnimator>();
 
             var support = new SerializedObject(root.GetComponent<FlyingSupport>());
             support.FindProperty("_eyeHeight").floatValue = 0f;
@@ -438,6 +436,8 @@ namespace RackAndRun.EditorTools
             box.offset = new Vector2(0f, colliderSize.y * 0.5f);
             root.AddComponent<Health>();
             root.AddComponent<Enemy>();
+            root.AddComponent<PixelArtStyle>();
+            root.AddComponent<EnemyAnimator>();
 
             model = new GameObject("Model").transform;
             model.SetParent(root.transform, false);
