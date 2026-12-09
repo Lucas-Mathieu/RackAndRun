@@ -21,7 +21,7 @@ namespace RackAndRun.EditorTools
         private const int SortingOrder = 7;
 
         // À changer quand les réglages de départ changent : les prefabs existants sont alors régénérés d'office.
-        private const string VersionLabel = "EnemyBuilderV4";
+        private const string VersionLabel = "EnemyBuilderV5";
 
         // Vrai : les prefabs déjà présents sont gardés tels quels (réglages de l'Inspector compris).
         private static bool _onlyMissing;
@@ -346,7 +346,6 @@ namespace RackAndRun.EditorTools
 
             var enemy = new SerializedObject(root.GetComponent<Enemy>());
             enemy.FindProperty("_eyeHeight").floatValue = 1.9f;
-            enemy.FindProperty("_detectionRange").floatValue = 14f;
             enemy.FindProperty("_attackRange").floatValue = 9f;
             enemy.FindProperty("_moveSpeed").floatValue = 1.2f;
             enemy.FindProperty("_patrolRadius").floatValue = 1f;
@@ -411,7 +410,6 @@ namespace RackAndRun.EditorTools
             // Elle vole près du bord haut de l'écran : on tolère qu'elle agisse en le dépassant un peu.
             support.FindProperty("_screenMargin").floatValue = 2f;
             support.FindProperty("_hoverHeight").floatValue = 4f;
-            support.FindProperty("_detectionRange").floatValue = 14f;
             support.FindProperty("_model").objectReferenceValue = model;
             SerializedProperty payloads = support.FindProperty("_payloads");
             payloads.arraySize = 2;

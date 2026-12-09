@@ -314,7 +314,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ceb83e875c9ddc949918808941d2b59d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Enemies.Enemy
-  _detectionRange: 14
+  _detectionRange: 20
+  _hearsGunshots: 1
   _hearingRange: 2.5
   _eyeHeight: 1.9
   _sightBlockers:

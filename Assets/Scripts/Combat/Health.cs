@@ -24,15 +24,20 @@ namespace RackAndRun.Combat
         public float Current { get; private set; }
         public bool IsDead => Current <= 0f;
 
+        /// <summary>Vrai pendant une invulnérabilité temporaire (après un dégât du joueur) : les dégâts sont ignorés.</summary>
+        public bool IsInvulnerable => Time.time < _invulnerableUntil;
+
+        private float _invulnerableUntil = float.NegativeInfinity;
+
         private void Awake()
         {
             Current = _maxHealth;
         }
 
-        /// <summary>Retire des points de vie. Sans effet si déjà mort ou si le montant est nul.</summary>
+        /// <summary>Retire des points de vie. Sans effet si déjà mort, invulnérable ou si le montant est nul.</summary>
         public void TakeDamage(float amount)
         {
-            if (IsDead || amount <= 0f)
+            if (IsDead || amount <= 0f || IsInvulnerable)
             {
                 return;
             }
@@ -44,6 +49,26 @@ namespace RackAndRun.Combat
             {
                 Died?.Invoke();
             }
+        }
+
+        /// <summary>Mort immédiate, même pendant une invulnérabilité (chute hors de l'écran, eau).</summary>
+        public void Kill()
+        {
+            if (IsDead)
+            {
+                return;
+            }
+
+            float amount = Current;
+            Current = 0f;
+            Damaged?.Invoke(amount);
+            Died?.Invoke();
+        }
+
+        /// <summary>Ignore les dégâts pendant cette durée (prolonge une invulnérabilité en cours, ne la raccourcit pas).</summary>
+        public void SetInvulnerable(float duration)
+        {
+            _invulnerableUntil = Mathf.Max(_invulnerableUntil, Time.time + duration);
         }
 
         /// <summary>Remet les points de vie au maximum (respawn, checkpoint…).</summary>

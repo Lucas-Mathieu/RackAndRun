@@ -52,7 +52,7 @@ namespace RackAndRun.Combat
 
             if (_instantKill)
             {
-                health.TakeDamage(health.Current);
+                health.Kill();
                 return;
             }
 

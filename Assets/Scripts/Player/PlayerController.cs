@@ -55,11 +55,17 @@ namespace RackAndRun.Player
                  "La gravité et la vitesse de saut en sont déduites.")]
         [SerializeField] private float _timeToApex = 0.34f;
         [Tooltip("Durée de maintien d'Espace nécessaire pour obtenir le saut complet (s). " +
-                 "Relâcher avant donne un saut plus court, proportionnellement.")]
-        [SerializeField, Range(0.02f, 0.4f)] private float _fullJumpHoldTime = 0.12f;
-        [Tooltip("Multiplicateur de gravité en montée pour un appui très bref sur Espace (saut minimal). " +
-                 "3 = le saut minimal fait environ 1/3 du saut complet.")]
-        [SerializeField] private float _shortJumpGravityMultiplier = 3f;
+                 "Relâcher avant coupe la montée : plus le relâchement est tôt, plus le saut est court.")]
+        [SerializeField, Range(0.02f, 0.4f)] private float _fullJumpHoldTime = 0.3f;
+        [Tooltip("Multiplicateur de gravité en montée dès qu'Espace est relâché avant le saut complet. " +
+                 "Plus élevé = le saut s'arrête plus vite après le relâchement.")]
+        [SerializeField, Min(1f)] private float _shortJumpGravityMultiplier = 2.5f;
+        [Tooltip("Part de la vitesse de montée gardée au relâchement d'Espace avant le saut complet. "
+                 + "Bas = saut court plus net, et saut long réservé à un vrai maintien.")]
+        [SerializeField, Range(0.1f, 1f)] private float _releaseVelocityFactor = 0.6f;
+        [Tooltip("Multiplicateur de gravité à la retombée d'un saut court (le saut complet garde celui de la chute). "
+                 + "Plus bas = petit saut moins sec, qui reste un peu en l'air.")]
+        [SerializeField, Min(1f)] private float _shortJumpFallGravityMultiplier = 1.2f;
         [Tooltip("Durée pendant laquelle on peut encore sauter après avoir quitté le sol (s).")]
         [SerializeField, Range(0f, 0.3f)] private float _coyoteTime = 0.12f;
         [Tooltip("Jump buffer : un appui sur Saut fait juste avant d'atterrir est mémorisé pendant cette durée (s), " +
@@ -150,6 +156,7 @@ namespace RackAndRun.Player
         private bool _isJumping;
         private bool _jumpHeightDecided;
         private float _riseGravityMultiplier = 1f;
+        private bool _shortHop;
 
         // État physique.
         private bool _isGrounded;
@@ -373,6 +380,7 @@ namespace RackAndRun.Player
             _coyoteCounter = 0f;
             _jumpBufferCounter = 0f;
             _isJumping = false;
+            _shortHop = false;
             _rigidbody.gravityScale = _baseGravityScale;
         }
 
@@ -469,6 +477,7 @@ namespace RackAndRun.Player
             if (_isGrounded)
             {
                 _isJumping = false;
+                _shortHop = false;
             }
         }
 
@@ -620,6 +629,7 @@ namespace RackAndRun.Player
                 _isJumping = true;
                 _jumpHeightDecided = false;
                 _riseGravityMultiplier = 1f;
+                _shortHop = false;
             }
 
             DecideJumpHeight();
@@ -627,8 +637,8 @@ namespace RackAndRun.Player
 
         /// <summary>
         /// Hauteur variable sans « cassure » de la courbe : au lieu de couper brutalement la vitesse,
-        /// on augmente la gravité en montée selon la durée d'appui. Appui bref = gravité forte
-        /// (saut court), appui ≥ _fullJumpHoldTime = gravité normale (saut complet).
+        /// la gravité en montée est renforcée dès qu'Espace est relâché. La hauteur dépend donc de l'instant
+        /// du relâchement (la montée déjà faite compte) ; appui ≥ _fullJumpHoldTime = saut complet.
         /// La décision est prise une seule fois par saut.
         /// </summary>
         private void DecideJumpHeight()
@@ -649,9 +659,18 @@ namespace RackAndRun.Player
                 return;
             }
 
-            // Relâché avant la durée de saut complet : saut proportionnellement plus court.
-            float holdRatio = Mathf.Clamp01(_jumpHoldDuration / _fullJumpHoldTime);
-            _riseGravityMultiplier = Mathf.Lerp(_shortJumpGravityMultiplier, 1f, holdRatio);
+            // Relâché avant la durée de saut complet : la montée est freinée tout de suite.
+            // Avant, la gravité était aussi atténuée selon la durée d'appui, en plus de la montée déjà faite :
+            // un appui rapide (~0,08 s) donnait encore les trois quarts du saut complet.
+            _riseGravityMultiplier = _shortJumpGravityMultiplier;
+            _shortHop = true;
+            Vector2 velocity = _rigidbody.linearVelocity;
+            if (velocity.y > 0f)
+            {
+                velocity.y *= _releaseVelocityFactor;
+                _rigidbody.linearVelocity = velocity;
+            }
+
             _jumpHeightDecided = true;
         }
 
@@ -701,7 +720,7 @@ namespace RackAndRun.Player
             else if (velocity.y <= 0f && !_isGrounded)
             {
                 _isJumping = false;
-                multiplier = _fallGravityMultiplier;
+                multiplier = _shortHop ? _shortJumpFallGravityMultiplier : _fallGravityMultiplier;
             }
 
             _rigidbody.gravityScale = _baseGravityScale * multiplier;

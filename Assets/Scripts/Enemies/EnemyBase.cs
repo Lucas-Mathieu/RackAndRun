@@ -14,8 +14,12 @@ namespace RackAndRun.Enemies
     public abstract class EnemyBase : MonoBehaviour
     {
         [Header("Perception")]
-        [Tooltip("Distance maximale à laquelle l'ennemi voit le joueur (ligne de vue dégagée requise).")]
-        [SerializeField] private float _detectionRange = 12f;
+        [Tooltip("Distance maximale à laquelle l'ennemi voit le joueur (ligne de vue dégagée requise). "
+                 + "Doit couvrir la diagonale de la vue de jeu (~20 m) : un ennemi visible à l'écran doit pouvoir réagir.")]
+        [SerializeField] private float _detectionRange = 20f;
+        [Tooltip("Entend les tirs du joueur : à l'écran, il se met en alerte sur sa position même sans le voir, "
+                 + "et vient se placer pour tirer (bord de sa plateforme…).")]
+        [SerializeField] private bool _hearsGunshots = true;
         [Tooltip("Distance à laquelle le joueur est repéré même sans ligne de vue (bruit).")]
         [SerializeField, Min(0f)] private float _hearingRange = 2.5f;
         [Tooltip("Hauteur des yeux au-dessus du pivot (m).")]
@@ -207,6 +211,19 @@ namespace RackAndRun.Enemies
                 {
                     // Pas de propagation en chaîne : seul celui qui a vu prévient.
                     ally.Alert(targetPosition, false);
+                }
+            }
+        }
+
+        /// <summary>Le joueur vient de tirer : les ennemis à l'écran qui l'entendent se mettent en alerte sur sa position.</summary>
+        public static void ReportGunshot(Vector2 position)
+        {
+            for (int i = 0; i < ActiveEnemies.Count; i++)
+            {
+                EnemyBase enemy = ActiveEnemies[i];
+                if (enemy._hearsGunshots && enemy.IsOnScreen && !enemy.CanSeeTarget)
+                {
+                    enemy.Alert(position, false);
                 }
             }
         }

@@ -1,4 +1,5 @@
 using RackAndRun.Combat;
+using RackAndRun.Enemies;
 using RackAndRun.UI;
 using RackAndRun.Weapon;
 using UnityEngine;
@@ -33,6 +34,9 @@ namespace RackAndRun.Player
         [SerializeField] private PlaceholderProjectile _projectilePrefab;
         [Tooltip("Distance entre le point de tir et l'apparition du projectile, dans la direction visée (unités).")]
         [SerializeField] private float _muzzleDistance = 0.6f;
+        [Tooltip("Portée des balles et des plombs (m). La vue de jeu fait ~15 m de large : il faut au moins de quoi "
+                 + "toucher un ennemi au bord opposé de l'écran, et un peu au-delà.")]
+        [SerializeField, Min(1f)] private float _maxRange = 60f;
         [Tooltip("Utilisés si l'arme active n'a pas de profil balistique.")]
         [SerializeField, Min(1)] private int _fallbackProjectilesPerShot = 1;
         [SerializeField, Range(0f, 90f)] private float _fallbackSpreadAngle;
@@ -176,6 +180,8 @@ namespace RackAndRun.Player
         /// <summary>Un coup est réellement parti de l'arme : on lance ses projectiles dans la zone de jeu.</summary>
         private void OnShotFired()
         {
+            EnemyBase.ReportGunshot(transform.position);
+
             if (_projectilePrefab == null)
             {
                 return;
@@ -198,6 +204,7 @@ namespace RackAndRun.Player
 
                 PlaceholderProjectile projectile = Instantiate(_projectilePrefab, muzzle + direction * _muzzleDistance, Quaternion.identity);
                 projectile.Launch(direction, damage, speedMultiplier);
+                projectile.SetMaxRange(_maxRange);
             }
         }
 

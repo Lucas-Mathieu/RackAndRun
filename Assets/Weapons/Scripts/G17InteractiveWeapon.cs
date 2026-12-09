@@ -15,7 +15,7 @@ namespace RackRun.Weapons
     /// </summary>
     public sealed class G17InteractiveWeapon : RackRunWeapon
     {
-        public G17InteractiveWeapon() : base(MalfunctionSettings.WithRisk(0.0042f, 0.18f)) { }
+        public G17InteractiveWeapon() : base(MalfunctionSettings.WithRisk(0.0035f, 0.16f)) { }
 
         G17Action _a;
 
@@ -671,8 +671,8 @@ namespace RackRun.Weapons
 
             if (MagOut && _looseMag.Current == LooseMagazine.Phase.Carried)
             {
-                // Chargeur libre : il suit le pointeur. Dès qu'il entre dans l'axe du puits, à n'importe quelle
-                // hauteur, le puits le guide et la poussée continue de là où il se trouve.
+                // Chargeur libre : il suit le pointeur. Dès qu'il entre dans le puits par son ouverture (jamais par le côté),
+                // le puits le guide et la poussée continue de là où il se trouve.
                 if (_looseMag.Carry(localDeltaMeters, MagAxis, MagDropMeters, out float rise))
                 {
                     _magRailUpZero = metersUp;
