@@ -82,6 +82,7 @@ namespace RackAndRun.EditorTools
             { DeathType.Grenade, Grenade() },
             { DeathType.Bullet, Bullet() },
             { DeathType.Drowning, Drowning() },
+            { DeathType.Cafard, Cafard() },
         };
 
         /// <summary>
@@ -443,6 +444,103 @@ namespace RackAndRun.EditorTools
                 under.At(1.62f),
                 // Un temps sous l'eau, l'éclaboussure retombe, avant l'Animation Event de fin.
                 under.At(2.05f),
+            };
+        }
+
+        /// <summary>
+        /// Cafard : la bête bondit sur la poitrine (PlayerHealth tourne le soldat vers elle). Il recule sous le choc en
+        /// se protégeant des bras, bascule et tombe sur le dos ; allongé, il repousse la bête à bout de bras en battant
+        /// des jambes, faiblit, puis les bras retombent au sol.
+        /// </summary>
+        private static Pose[] Cafard()
+        {
+            const float lyingDrop = 0.53f;
+
+            var rest = new Pose();
+            // Choc du bond : buste rejeté en arrière, avant-bras levés devant le visage.
+            var impact = new Pose
+            {
+                HipsX = -0.08f, Torso = 22f, Head = 18f,
+                ArmR = 110f, ForearmR = 75f, ArmL = 95f, ForearmL = 85f,
+                ThighL = 18f, ShinL = -30f, FootL = 10f,
+            };
+            var stagger = new Pose
+            {
+                HipsX = -0.3f, HipsDrop = 0.05f, HipsRot = 28f, Torso = 14f, Head = 12f,
+                ArmR = 100f, ForearmR = 70f, ArmL = 90f, ForearmL = 80f,
+                ThighR = 35f, ShinR = -25f, FootR = 10f, ThighL = -10f, ShinL = -20f, FootL = 10f,
+            };
+            var falling = new Pose
+            {
+                HipsX = -0.6f, HipsDrop = 0.3f, HipsRot = 68f, Torso = 8f, Head = 10f,
+                ArmR = 105f, ForearmR = 60f, ArmL = 95f, ForearmL = 70f,
+                ThighR = 55f, ShinR = -40f, FootR = 10f, ThighL = 30f, ShinL = -35f, FootL = 10f,
+            };
+            // Sur le dos (bassin tourné de 90°) : à 90° aux épaules, les bras pointent vers le ciel et repoussent la bête.
+            var landed = new Pose
+            {
+                HipsX = -0.8f, HipsDrop = lyingDrop, HipsRot = 90f, Head = 12f,
+                ArmR = 85f, ForearmR = 35f, ArmL = 75f, ForearmL = 45f,
+                ThighR = 45f, ShinR = -70f, FootR = 15f, ThighL = 30f, ShinL = -50f, FootL = 15f,
+            };
+            // Lutte : bras qui poussent chacun leur tour, jambes qui battent.
+            Pose pushA = landed.At(0f);
+            pushA.Head = 20f;
+            pushA.ArmR = 95f;
+            pushA.ForearmR = 10f;
+            pushA.ArmL = 70f;
+            pushA.ForearmL = 55f;
+            pushA.ThighR = 60f;
+            pushA.ShinR = -95f;
+            pushA.ThighL = 15f;
+            pushA.ShinL = -20f;
+            Pose pushB = landed.At(0f);
+            pushB.Head = 4f;
+            pushB.ArmR = 70f;
+            pushB.ForearmR = 50f;
+            pushB.ArmL = 92f;
+            pushB.ForearmL = 12f;
+            pushB.ThighR = 20f;
+            pushB.ShinR = -25f;
+            pushB.ThighL = 55f;
+            pushB.ShinL = -90f;
+            // Il faiblit : bras pliés, la bête l'emporte.
+            var weak = new Pose
+            {
+                HipsX = -0.8f, HipsDrop = lyingDrop, HipsRot = 90f, Head = -4f,
+                ArmR = 60f, ForearmR = 70f, ArmL = 50f, ForearmL = 80f,
+                ThighR = 30f, ShinR = -45f, FootR = 10f, ThighL = 20f, ShinL = -30f, FootL = 10f,
+            };
+            // Bras retombés au sol au-dessus de la tête, tête tournée sur le côté.
+            var limp = new Pose
+            {
+                HipsX = -0.8f, HipsDrop = lyingDrop, HipsRot = 90f, Head = -14f,
+                ArmR = 150f, ForearmR = 15f, ArmL = 120f, ForearmL = 20f,
+                ThighR = 15f, ShinR = -20f, FootR = 5f, ThighL = 8f, ShinL = -12f, FootL = 5f,
+            };
+            Pose twitch = limp.At(0f);
+            twitch.ForearmR = 40f;
+            twitch.ThighR = 24f;
+            twitch.ShinR = -34f;
+
+            return new[]
+            {
+                rest.At(0f),
+                impact.At(0.06f),
+                stagger.At(0.2f),
+                falling.At(0.36f),
+                landed.At(0.46f),
+                pushA.At(0.6f),
+                pushB.At(0.74f),
+                pushA.At(0.88f),
+                pushB.At(1.02f),
+                pushA.At(1.16f),
+                weak.At(1.36f),
+                limp.At(1.56f),
+                twitch.At(1.72f),
+                limp.At(1.84f),
+                // Tenue de la pose finale avant l'Animation Event de fin.
+                limp.At(2.15f),
             };
         }
 
