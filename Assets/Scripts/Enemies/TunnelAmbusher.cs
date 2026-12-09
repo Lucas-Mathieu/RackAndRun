@@ -1,3 +1,4 @@
+using System;
 using RackAndRun.Combat;
 using UnityEngine;
 
@@ -11,6 +12,10 @@ namespace RackAndRun.Enemies
     /// Le pivot reste à l'ouverture du tunnel (au ras du sol) ; seul le modèle monte et descend.
     /// Sous terre il est intouchable (collider coupé) : il faut le viser pendant qu'il est dehors.
     /// Corps cinématique et collider trigger : il ne bloque pas le joueur qui passe sur le trou.
+    ///
+    /// Placé dans une trappe de la map (EnemyHideout, « trou camouflé »), c'est la trappe qui l'accueille : elle
+    /// tremble pour prévenir le joueur (phase d'alerte), s'ouvre quand il sort et se referme quand il replonge
+    /// (voir <see cref="BindToHideout"/> et les événements). Sa propre ouverture provisoire est alors masquée.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
     public class TunnelAmbusher : EnemyBase
@@ -18,6 +23,7 @@ namespace RackAndRun.Enemies
         private enum Phase
         {
             Hidden,     // sous terre, attend que le joueur approche
+            Warning,    // va sortir : la trappe tremble pour prévenir le joueur
             Emerging,   // sort du tunnel
             Shooting,   // vise et tire sa série
             Lingering,  // reste dehors un moment après la série
@@ -34,6 +40,8 @@ namespace RackAndRun.Enemies
         [Tooltip("Délai sous terre avant de ressortir pendant que le joueur manipule son arme (s). " +
                  "Plus court : il profite de la fenêtre.")]
         [SerializeField, Min(0f)] private float _busyHiddenCooldown = 1.5f;
+        [Tooltip("Temps d'alerte avant chaque sortie (s) : la trappe tremble, le joueur est prévenu. 0 = sortie immédiate.")]
+        [SerializeField, Min(0f)] private float _warningTime = 0.4f;
 
         [Header("Sortie et retour")]
         [Tooltip("Durée de la sortie du tunnel (s).")]
@@ -75,6 +83,34 @@ namespace RackAndRun.Enemies
         private float _nextShotTime;
         private float _facing = 1f;
 
+        /// <summary>Va sortir : la trappe doit trembler pendant <see cref="WarningTime"/>.</summary>
+        public event Action WarningStarted;
+        /// <summary>Commence à sortir : la trappe s'ouvre.</summary>
+        public event Action EmergeStarted;
+        /// <summary>Complètement replongé : la trappe se referme.</summary>
+        public event Action Hid;
+
+        public float WarningTime => _warningTime;
+
+        /// <summary>
+        /// Installé dans une trappe de la map : il en reprend la zone de déclenchement et les temps, et masque son
+        /// ouverture provisoire (la trappe a la sienne).
+        /// </summary>
+        public void BindToHideout(float triggerDistance, float triggerHeight, float warningTime, float hiddenTime)
+        {
+            _triggerDistance = Mathf.Max(0f, triggerDistance);
+            _triggerHeight = Mathf.Max(0f, triggerHeight);
+            _warningTime = Mathf.Max(0f, warningTime);
+            _hiddenCooldown = Mathf.Max(0f, hiddenTime);
+            _busyHiddenCooldown = Mathf.Min(_busyHiddenCooldown, _hiddenCooldown);
+
+            Transform mouth = transform.Find("TunnelMouth");
+            if (mouth != null)
+            {
+                mouth.gameObject.SetActive(false);
+            }
+        }
+
         protected override void Awake()
         {
             base.Awake();
@@ -105,7 +141,16 @@ namespace RackAndRun.Enemies
                 case Phase.Hidden:
                     if (Time.time >= _cooldownUntil && ShouldEmerge())
                     {
+                        SetPhase(Phase.Warning);
+                        WarningStarted?.Invoke();
+                    }
+                    break;
+
+                case Phase.Warning:
+                    if (Time.time - _phaseStart >= _warningTime)
+                    {
                         SetPhase(Phase.Emerging);
+                        EmergeStarted?.Invoke();
                     }
                     break;
 
@@ -158,6 +203,7 @@ namespace RackAndRun.Enemies
                     {
                         _cooldownUntil = Time.time + (PlayerBusy ? _busyHiddenCooldown : _hiddenCooldown);
                         SetPhase(Phase.Hidden);
+                        Hid?.Invoke();
                     }
                     break;
             }
@@ -244,7 +290,7 @@ namespace RackAndRun.Enemies
             float flightTime = Vector2.Distance(muzzle, aimPoint) / Mathf.Max(0.01f, _projectilePrefab.Speed);
             aimPoint += TargetVelocity * (flightTime * _leadFactor);
 
-            Vector2 direction = Quaternion.Euler(0f, 0f, Random.Range(-_aimSpread, _aimSpread)) * (aimPoint - muzzle);
+            Vector2 direction = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(-_aimSpread, _aimSpread)) * (aimPoint - muzzle);
             Instantiate(_projectilePrefab, muzzle, Quaternion.identity).Launch(direction, _damage, gameObject);
         }
 
