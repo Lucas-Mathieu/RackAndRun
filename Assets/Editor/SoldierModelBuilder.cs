@@ -1,6 +1,7 @@
 using System.IO;
 using RackAndRun.Combat;
 using RackAndRun.UI;
+using RackAndRun.Visuals;
 using RackAndRun.Weapon;
 using UnityEditor;
 using UnityEngine;
@@ -89,26 +90,30 @@ namespace RackAndRun.EditorTools
 
             root.AddComponent<WeaponStatus>();
             root.AddComponent<PlayerHealthUI>();
+            root.AddComponent<PixelArtStyle>();
+            root.AddComponent<HeldWeaponVisual>();
         }
 
         private static void BuildBody(Transform root)
         {
-            Material uniformLight = GetMaterial("UniformLight", "8A8F58");
-            Material uniformMid = GetMaterial("UniformMid", "6E7443");
-            Material vestMid = GetMaterial("VestMid", "40553A");
-            Material webLight = GetMaterial("WebLight", "C2B37A");
-            Material webMid = GetMaterial("WebMid", "A0935E");
-            Material skinLight = GetMaterial("SkinLight", "E2A77D");
-            Material skinMid = GetMaterial("SkinMid", "C7895F");
-            Material skinDark = GetMaterial("SkinDark", "9E6644");
-            Material hair = GetMaterial("Hair", "3A2A1C");
-            Material eye = GetMaterial("Eye", "1E1A16");
-            Material helmetLight = GetMaterial("HelmetLight", "7F7F4E");
-            Material helmetMid = GetMaterial("HelmetMid", "646638");
-            Material helmetBand = GetMaterial("HelmetBand", "22261C");
-            Material accent = GetMaterial("Accent", "D9541E");
-            Material accentDark = GetMaterial("AccentDark", "A8401A");
-            Material metal = GetMaterial("Metal", "33373A");
+            // Palette du héros pixel art du niveau (JungleArtGenerator.PlayerFrame) : chemise verte, pantalon beige,
+            // chapeau et ceinture bruns, écharpe rouge. Le beige et le brun le détachent des buissons verts.
+            Material uniformLight = GetMaterial("UniformLight", "5FA54A");
+            Material uniformMid = GetMaterial("UniformMid", "3F7F3B");
+            Material vestMid = GetMaterial("VestMid", "2B5A2A");
+            Material webLight = GetMaterial("WebLight", "B07A44");
+            Material webMid = GetMaterial("WebMid", "4A2E1A");
+            Material skinLight = GetMaterial("SkinLight", "E2A877");
+            Material skinMid = GetMaterial("SkinMid", "B97E55");
+            Material skinDark = GetMaterial("SkinDark", "94694A");
+            Material hair = GetMaterial("Hair", "4A2E1A");
+            Material eye = GetMaterial("Eye", "1A1410");
+            Material helmetLight = GetMaterial("HelmetLight", "B07A44");
+            Material helmetMid = GetMaterial("HelmetMid", "8A5A32");
+            Material helmetBand = GetMaterial("HelmetBand", "4A2E1A");
+            Material accent = GetMaterial("Accent", "D0483B");
+            Material accentDark = GetMaterial("AccentDark", "9E3329");
+            Material metal = GetMaterial("Metal", "4F4A44");
 
             // Bassin et ceinturon.
             Transform hips = AddBone(root, "Hips", 165f, 400f, 0f);
@@ -148,6 +153,61 @@ namespace RackAndRun.EditorTools
             BuildArm(torso, false);
             BuildLeg(hips, true);
             BuildLeg(hips, false);
+            BuildWeapons(torso);
+        }
+
+        // Les trois armes du jeu, en cubes, sous un pivot placé à l'épaule côté caméra. HeldWeaponVisual montre
+        // celle de la zone d'arme et oriente le pivot vers le viseur. Cotes en pixels du jeu (16 par unité),
+        // canon vers +x, origine sur le pivot : le bout du canon tombe à ~0,6 unité, là où partent les balles.
+        private static void BuildWeapons(Transform torso)
+        {
+            // Devant le bras côté caméra (sa face avant est à z = -121) : la main ne cache pas l'arme.
+            Transform pivot = AddBone(torso, "WeaponPivot", 165f, 230f, -126f);
+            const string Black = "1A1410", Dark = "2A211D", Metal = "4F4A44", Wood = "6E4526", WoodDark = "3E2614";
+
+            var m16 = new GameObject("Gun_M16").transform;
+            m16.SetParent(pivot, false);
+            GunBox(m16, "Stock", "Gun_Black", Black, -3, 1, -1, 1.5f);
+            GunBox(m16, "Receiver", "Gun_Dark", Dark, 1, 6, -0.5f, 1.5f);
+            GunBox(m16, "CarryHandle", "Gun_Dark", Dark, 2, 5, 1.5f, 2.5f);
+            GunBox(m16, "Handguard", "Gun_Black", Black, 6, 9, -0.25f, 1.25f);
+            GunBox(m16, "FrontSight", "Gun_Dark", Dark, 8, 9, 1.25f, 2.5f);
+            GunBox(m16, "Barrel", "Gun_Metal", Metal, 9, 11, 0.25f, 0.75f);
+            GunBox(m16, "Magazine", "Gun_Dark", Dark, 3, 5, -3, -0.5f);
+            GunBox(m16, "Grip", "Gun_Black", Black, 1.5f, 2.5f, -2, -0.5f);
+
+            var g17 = new GameObject("Gun_G17").transform;
+            g17.SetParent(pivot, false);
+            GunBox(g17, "Slide", "Gun_Metal", Metal, 5, 10, 0.5f, 1.5f);
+            GunBox(g17, "Frame", "Gun_Dark", Dark, 5, 9, -0.25f, 0.5f);
+            GunBox(g17, "Grip", "Gun_Dark", Dark, 5, 6.5f, -2, -0.25f);
+            GunBox(g17, "TriggerGuard", "Gun_Black", Black, 6.5f, 7.5f, -1, -0.25f);
+
+            var m590 = new GameObject("Gun_M590").transform;
+            m590.SetParent(pivot, false);
+            GunBox(m590, "Stock", "Gun_Wood", Wood, -3, 1, -1, 1);
+            GunBox(m590, "Receiver", "Gun_Dark", Dark, 1, 5, -0.5f, 1.25f);
+            GunBox(m590, "Barrel", "Gun_Metal", Metal, 5, 11, 0.5f, 1);
+            GunBox(m590, "Tube", "Gun_Dark", Dark, 5, 10, -0.25f, 0.4f);
+            GunBox(m590, "Pump", "Gun_WoodDark", WoodDark, 6, 9, -0.6f, 0.6f);
+
+            g17.gameObject.SetActive(false);
+            m590.gameObject.SetActive(false);
+        }
+
+        // Pavé d'arme en pixels du jeu, relatif au pivot, épais d'un pixel.
+        private static void GunBox(Transform parent, string name, string material, string hex, float x0, float x1, float y0, float y1)
+        {
+            const float px = 1f / 16f;
+            var box = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            box.GetComponent<MeshFilter>().sharedMesh = _cubeMesh;
+            var renderer = box.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = GetMaterial(material, hex);
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            box.transform.SetParent(parent, false);
+            box.transform.localPosition = new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, 0f) * px;
+            box.transform.localScale = new Vector3(x1 - x0, y1 - y0, 1f) * px;
         }
 
         // Le côté droit est celui que voit la caméra : il prend les tons clairs, le côté gauche les tons sombres,
@@ -156,9 +216,9 @@ namespace RackAndRun.EditorTools
         {
             float side = right ? -1f : 1f;
             string suffix = right ? "_R" : "_L";
-            Material sleeve = right ? GetMaterial("UniformMid", "6E7443") : GetMaterial("UniformDark", "525830");
-            Material cuff = right ? GetMaterial("UniformLight", "8A8F58") : GetMaterial("UniformMid", "6E7443");
-            Material skin = right ? GetMaterial("SkinLight", "E2A77D") : GetMaterial("SkinMid", "C7895F");
+            Material sleeve = right ? GetMaterial("UniformMid", "3F7F3B") : GetMaterial("UniformDark", "2B5A2A");
+            Material cuff = right ? GetMaterial("UniformLight", "5FA54A") : GetMaterial("UniformMid", "3F7F3B");
+            Material skin = right ? GetMaterial("SkinLight", "E2A877") : GetMaterial("SkinMid", "B97E55");
 
             Transform upperArm = AddBone(torso, "UpperArm" + suffix, 165f, 230f, side * 97f);
             AddBox(upperArm, "Sleeve", sleeve, 138f, 192f, 222f, 302f, side * 76f, side * 118f);
@@ -175,12 +235,12 @@ namespace RackAndRun.EditorTools
         {
             float side = right ? -1f : 1f;
             string suffix = right ? "_R" : "_L";
-            Material trousers = right ? GetMaterial("UniformMid", "6E7443") : GetMaterial("UniformDark", "525830");
-            Material pocket = right ? GetMaterial("UniformDark", "525830") : GetMaterial("UniformMid", "6E7443");
-            Material flap = right ? GetMaterial("UniformLight", "8A8F58") : GetMaterial("UniformMid", "6E7443");
-            Material bootNylon = GetMaterial("BootNylon", "58603D");
-            Material bootUpper = GetMaterial("BootUpper", "3A3B35");
-            Material bootSole = GetMaterial("BootSole", "151613");
+            Material trousers = right ? GetMaterial("TrousersLight", "B38B5C") : GetMaterial("TrousersDark", "8A6A44");
+            Material pocket = right ? GetMaterial("TrousersDark", "8A6A44") : GetMaterial("TrousersLight", "B38B5C");
+            Material flap = right ? GetMaterial("TrousersHi", "C9A06A") : GetMaterial("TrousersLight", "B38B5C");
+            Material bootNylon = GetMaterial("BootNylon", "5A3A26");
+            Material bootUpper = GetMaterial("BootUpper", "3A2418");
+            Material bootSole = GetMaterial("BootSole", "1E120C");
 
             Transform thigh = AddBone(hips, "Thigh" + suffix, 167f, 404f, side * 40f);
             AddBox(thigh, "Thigh", trousers, 120f, 212f, 400f, 476f, side * 5f, side * 76f);

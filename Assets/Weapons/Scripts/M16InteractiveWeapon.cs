@@ -14,6 +14,9 @@ namespace RackRun.Weapons
     /// </summary>
     public sealed class M16InteractiveWeapon : RackRunWeapon
     {
+        // Tir automatique, 30 coups : risque par tir faible, sinon il s'enraye à chaque chargeur.
+        public M16InteractiveWeapon() : base(MalfunctionSettings.WithRisk(0.0022f, 0.15f)) { }
+
         public bool IsA2;
 
         // ---- Bande de coupe du cache-poussière ouvert : montre le haut du chargeur sans faire disparaître tout le clapet ----
@@ -118,6 +121,7 @@ namespace RackRun.Weapons
 
         // ---- Malfunction States ----
         bool _outOfBattery;
+        bool _outOfBatterySettled;
         bool _doubleFeedActive;
         int _seenDuds;
         MalfunctionType _pendingDynamic = MalfunctionType.None;
@@ -516,7 +520,8 @@ namespace RackRun.Weapons
             Controls.Add(_portCoverZone);
 
             _assistZone = new WeaponControlZone { Id = "forward_assist", Label = "Poussoir d'aide à la fermeture (Cliquer pour verrouiller)", Kind = ControlKind.ForwardAssist, ScreenPickRadiusPx = 28f };
-            if (_assist != null && _assist.Length > 0 && _assist[0].T) _assistZone.Parts.Add(_assist[0].T);
+            // Toutes les pièces du poussoir (capuchon visible compris), pas seulement le piston caché dans la carcasse.
+            if (_assist != null) foreach (var p in _assist) if (p.T) _assistZone.Parts.Add(p.T);
             Controls.Add(_assistZone);
 
             _jammedRoundZone = new WeaponControlZone
@@ -558,17 +563,18 @@ namespace RackRun.Weapons
             // Pick a realistic dynamic malfunction based on current rifle state
             float r = UnityEngine.Random.value;
             bool hasMagRounds = !MagOut && !_magUnseated && _a.MagRounds > 0;
-            if (r < 0.35f)
+            // Double alimentation volontairement rare (~8 %) : c'est l'incident le plus long à résoudre.
+            if (r < 0.38f)
             {
                 _pendingDynamic = MalfunctionType.Stovepipe;
                 _pendingDynamicArmed = true;
             }
-            else if (r < 0.60f && hasMagRounds)
+            else if (r < 0.66f && hasMagRounds)
             {
                 _pendingDynamic = MalfunctionType.OutOfBattery;
                 _pendingDynamicArmed = true;
             }
-            else if (r < 0.80f && hasMagRounds)
+            else if (r < 0.92f && hasMagRounds)
             {
                 _pendingDynamic = MalfunctionType.Dud;
                 _pendingDynamicArmed = true;
@@ -1496,9 +1502,17 @@ namespace RackRun.Weapons
             if (_a == null || _a.Breech == null) return;
 
             // Check automatic clearing conditions for every malfunction
+            // La culasse est d'abord venue buter sur l'arrêt du défaut ; seul un geste du joueur (réarmer) la renvoie
+            // plus loin. Sans ça, la culasse encore en course au moment du défaut le résolvait toute seule.
+            if (ActiveMalfunction != MalfunctionType.OutOfBattery) _outOfBatterySettled = false;
+
             if (ActiveMalfunction == MalfunctionType.OutOfBattery)
             {
-                if (_a.Carrier.X > 0.025)
+                if (_a.Carrier.X <= OutOfBatteryStopX + 0.003)
+                {
+                    _outOfBatterySettled = true;
+                }
+                else if (_outOfBatterySettled && _a.Carrier.X > 0.025)
                 {
                     _outOfBattery = false;
                     _a.Breech.ExternalMin = 0;

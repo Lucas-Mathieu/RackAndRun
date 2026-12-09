@@ -50,7 +50,7 @@ namespace RackAndRun.Player
 
         [Header("Saut")]
         [Tooltip("Hauteur atteinte avec un saut complet (unités).")]
-        [SerializeField] private float _jumpHeight = 3.2f;
+        [SerializeField] private float _jumpHeight = 3.8f;
         [Tooltip("Temps pour atteindre le sommet d'un saut complet (s). Plus court = saut plus sec et plus lourd. " +
                  "La gravité et la vitesse de saut en sont déduites.")]
         [SerializeField] private float _timeToApex = 0.34f;
