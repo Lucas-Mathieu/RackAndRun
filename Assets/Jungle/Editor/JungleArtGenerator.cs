@@ -145,9 +145,9 @@ public static partial class JungleArtGenerator
             }
     }
 
-    static Sprite Save(Cv c, string rel, Vector2 pivot, bool repeat = false)
+    static Sprite Save(Cv c, string rel, Vector2 pivot, bool repeat = false, string dir = null)
     {
-        string path = ArtDir + "/" + rel + ".png";
+        string path = (dir ?? ArtDir) + "/" + rel + ".png";
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         var t = new Texture2D(c.W, c.H, TextureFormat.RGBA32, false);
         t.SetPixels32(c.px); t.Apply();
@@ -158,6 +158,8 @@ public static partial class JungleArtGenerator
         imp.textureType = TextureImporterType.Sprite; imp.spriteImportMode = SpriteImportMode.Single;
         imp.spritePixelsPerUnit = 16; imp.filterMode = FilterMode.Point; imp.mipmapEnabled = false;
         imp.textureCompression = TextureImporterCompression.Uncompressed;
+        // pas de réduction à l'import pour les très grandes textures (dégradé de fond de la remontée)
+        imp.maxTextureSize = Mathf.Max(2048, Mathf.NextPowerOfTwo(Mathf.Max(c.W, c.H)));
         imp.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
         var s = new TextureImporterSettings(); imp.ReadTextureSettings(s);
         s.spriteMeshType = SpriteMeshType.FullRect; s.spriteAlignment = (int)SpriteAlignment.Custom; s.spritePivot = pivot;
@@ -421,7 +423,10 @@ public static partial class JungleArtGenerator
     }
 
     // ================= RAYONS DE LUMIÈRE =================
-    public static Sprite LightRays()
+    public static Sprite LightRays() => LightRays(new Color32(220, 255, 230, 255), null);
+
+    /// <summary>Rayons de lumière teintés ; dir = dossier d'art (null = jungle).</summary>
+    public static Sprite LightRays(Color32 tint, string dir)
     {
         var c = new Cv(256, 240, 700, true);
         var alpha = new float[c.W * c.H];
@@ -444,9 +449,9 @@ public static partial class JungleArtGenerator
                 float a = alpha[y * c.W + x];
                 int lvl = a > 0.55f ? 2 : a > 0.25f ? 1 : (a > 0.08f && a * 64f > bayer[y & 3, x & 3]) ? 1 : 0;
                 if (lvl == 0) continue;
-                c.Set(x, y, new Color32(220, 255, 230, (byte)(lvl == 2 ? 44 : 22)), 11);
+                c.Set(x, y, new Color32(tint.r, tint.g, tint.b, (byte)(lvl == 2 ? 44 : 22)), 11);
             }
-        return Save(c, "Background/LightRays", new Vector2(0.5f, 0f), true);
+        return Save(c, "Background/LightRays", new Vector2(0.5f, 0f), true, dir);
     }
 
     // ================= TUILES SOL =================
@@ -530,10 +535,11 @@ public static partial class JungleArtGenerator
         return Save(c, "Tiles/" + name, new Vector2(0.5f, 0.5f));
     }
 
-    static T TileAsset<T>(string name, Action<T> setup) where T : TileBase
+    static T TileAsset<T>(string name, Action<T> setup, string dir = null) where T : TileBase
     {
-        Directory.CreateDirectory(TileAssetDir);
-        string path = TileAssetDir + "/" + name + ".asset";
+        dir = dir ?? TileAssetDir;
+        Directory.CreateDirectory(dir);
+        string path = dir + "/" + name + ".asset";
         var t = AssetDatabase.LoadAssetAtPath<T>(path);
         bool isNew = t == null;
         if (isNew) t = ScriptableObject.CreateInstance<T>();
@@ -542,8 +548,8 @@ public static partial class JungleArtGenerator
         return t;
     }
 
-    static Tile SimpleTile(string name, Sprite s, Tile.ColliderType col)
-        => TileAsset<Tile>(name, t => { t.sprite = s; t.colliderType = col; });
+    static Tile SimpleTile(string name, Sprite s, Tile.ColliderType col, string dir = null)
+        => TileAsset<Tile>(name, t => { t.sprite = s; t.colliderType = col; }, dir);
 
     // ================= JOUEUR (explorateur) =================
     static void Rect(Cv c, int x, int y, int w, int h, Color32 col, byte kind) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) c.Set(x + i, y + j, col, kind); }
