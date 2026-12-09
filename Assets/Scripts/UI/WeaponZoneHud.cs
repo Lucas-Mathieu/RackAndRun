@@ -308,7 +308,7 @@ namespace RackAndRun.UI
             float scale = CanvasScale;
             if (Mathf.Abs(_scaler.scaleFactor - scale) > 0.0005f) _scaler.scaleFactor = scale;
 
-            float fraction = _layout ? _layout.WeaponZoneFraction : 0.36f;
+            float fraction = _layout ? _layout.EffectiveWeaponZoneFraction : 0.36f;
             if (Mathf.Abs(fraction - _appliedFraction) < 0.0001f) return;
             _appliedFraction = fraction;
 

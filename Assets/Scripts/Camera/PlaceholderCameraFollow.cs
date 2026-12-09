@@ -15,6 +15,15 @@ namespace RackAndRun.CameraSystem
         Left,
     }
 
+    /// <summary>Sens de progression vertical, pour les niveaux qui se parcourent en montant (puits sous l'eau).</summary>
+    public enum VerticalPriority
+    {
+        /// <summary>Niveau horizontal : zone morte verticale haute, la caméra bouge peu en hauteur.</summary>
+        None,
+        /// <summary>Niveau qui se parcourt en montant : la vue dégage le haut, sauf pendant une vraie chute.</summary>
+        Up,
+    }
+
     /// <summary>
     /// Caméra de suivi 2D (vue latérale, scrolling bidirectionnel), calibrée sur les proportions de JungleMap :
     /// - Zone morte horizontale + verticale : la caméra ne bouge pas sur les petits déplacements et les petits sauts.
@@ -89,6 +98,34 @@ namespace RackAndRun.CameraSystem
         [Tooltip("Temps d'amortissement du recentrage vertical au sol (s).")]
         [SerializeField, Min(0f)] private float _groundRecenterSmoothTime = 0.30f;
 
+        [Header("Niveau vertical (montée)")]
+        [Tooltip("Up : niveau qui se parcourt en montant. La vue se cale sur le dernier sol touché, décalée vers le haut " +
+                 "pour voir les plateformes au-dessus ; un saut ne la fait pas bouger (le sol reste à l'écran). Elle ne suit " +
+                 "en l'air que si le joueur approche du bord, et ne regarde vers le bas que pendant une vraie chute. " +
+                 "Remplace alors les réglages verticaux ci-dessus.")]
+        [SerializeField] private VerticalPriority _verticalPriority = VerticalPriority.None;
+        [Tooltip("Hauteur du centre de la vue au-dessus du sol où se tient le joueur (unités). Plus grand = plus de vue " +
+                 "au-dessus mais moins sous ses pieds (la demi-hauteur de la vue vaut 6,75 en 1080p).")]
+        [SerializeField] private float _upLookOffset = 2.2f;
+        [Tooltip("En l'air, hauteur du joueur au-dessus du centre de la vue à partir de laquelle la caméra monte avec lui " +
+                 "(unités). À garder au-dessus de hauteur de saut − décalage (3,2 − 2,2) : un saut sur place ne bouge rien.")]
+        [SerializeField, Min(0f)] private float _upAirTopMargin = 2.8f;
+        [Tooltip("Distance minimale entre le joueur et le bas de l'écran (unités) : la vue descend pour la respecter.")]
+        [SerializeField, Min(0f)] private float _upBottomMargin = 2.5f;
+        [Tooltip("Hauteur du centre de la vue par rapport au joueur pendant une chute (unités, négatif = vue sous le joueur).")]
+        [SerializeField] private float _upFallLookOffset = -1.5f;
+        [Tooltip("Vitesse de descente minimale (unités/s, valeur positive) pour parler de chute.")]
+        [SerializeField, Min(0.1f)] private float _upFallSpeedThreshold = 5f;
+        [Tooltip("Distance sous le dernier sol touché (unités) avant de parler de chute : retomber d'un saut " +
+                 "ne fait donc jamais regarder vers le bas.")]
+        [SerializeField, Min(0f)] private float _upFallMinDrop = 2f;
+        [Tooltip("Temps du recadrage sur un nouveau sol (s).")]
+        [SerializeField, Min(0.01f)] private float _upGroundRecenterSmoothTime = 0.35f;
+        [Tooltip("Temps de bascule de la vue vers le bas en début de chute (s).")]
+        [SerializeField, Min(0.01f)] private float _upFallEnterSmoothTime = 0.25f;
+        [Tooltip("Temps de retour de la vue vers le haut après la chute (s).")]
+        [SerializeField, Min(0.01f)] private float _upFallExitSmoothTime = 0.5f;
+
         [Header("Anticipation sur la chute rapide")]
         [Tooltip("Décalage maximal vers le bas pendant une vraie chute sous la zone morte (unités). 0 = désactivé.")]
         [SerializeField, Min(0f)] private float _fallLookDownDistance = 2.5f;
@@ -145,6 +182,9 @@ namespace RackAndRun.CameraSystem
         private float _shakeSeedY;
         private Vector2 _kickOffset;
         private bool _initialized;
+        private float _currentUpOffset;
+        private float _upOffsetVelocity;
+        private float _lastGroundY;
 
         private void Awake()
         {
@@ -237,7 +277,10 @@ namespace RackAndRun.CameraSystem
             }
 
             _anchorX = _target.position.x - _deadZoneOffsetX * HorizontalScale;
-            _anchorY = _target.position.y + _verticalOffset;
+            _currentUpOffset = _upLookOffset;
+            _upOffsetVelocity = 0f;
+            _lastGroundY = _target.position.y;
+            _anchorY = _target.position.y + (_verticalPriority == VerticalPriority.Up ? _upLookOffset : _verticalOffset);
             _prevTargetY = _target.position.y;
             _currentLookAhead = GetInitialLookAhead();
             _airDropDistance = 0f;
@@ -291,71 +334,79 @@ namespace RackAndRun.CameraSystem
 
             // --- Vertical : bande de confort au sol + zone morte en l'air ---
             bool isGrounded = _playerController != null && _playerController.IsGrounded;
-            float groundCorrection = 0f;
-            if (_recenterOnGround && isGrounded)
+            float desiredY;
+            if (_verticalPriority == VerticalPriority.Up)
             {
-                // Au sol, on ne recadre que si le joueur est sorti de la bande, et seulement jusqu'à son bord :
-                // passer d'une plateforme à sa voisine ne fait plus monter et descendre la caméra.
-                float groundDeltaY = target.y - (_anchorY - _verticalOffset);
-                if (groundDeltaY > _groundComfortUp)
-                {
-                    groundCorrection = groundDeltaY - _groundComfortUp;
-                }
-                else if (groundDeltaY < -_groundComfortDown)
-                {
-                    groundCorrection = groundDeltaY + _groundComfortDown;
-                }
-            }
-
-            if (groundCorrection != 0f)
-            {
-                float groundTargetY = _anchorY + groundCorrection;
-                _anchorY = _groundRecenterSmoothTime > 0f
-                    ? Mathf.SmoothDamp(_anchorY, groundTargetY, ref _groundRecenterVelocity, _groundRecenterSmoothTime)
-                    : groundTargetY;
+                desiredY = FollowUpward(target.y, isGrounded, dt);
             }
             else
             {
-                _groundRecenterVelocity = 0f;
-            }
-
-            float velocityY = _playerController != null
-                ? _playerController.Velocity.y
-                : (dt > 0.0001f ? (target.y - _prevTargetY) / dt : 0f);
-            _prevTargetY = target.y;
-
-            // La distance de chute se compte sur une seule descente : elle repart de zéro au sol ou dès qu'on remonte.
-            if (isGrounded || velocityY > 0f)
-            {
-                _airDropDistance = 0f;
-            }
-
-            float zoneRefY = _anchorY - _verticalOffset;
-            float deltaY = target.y - zoneRefY;
-            if (deltaY > _verticalDeadZoneUp)
-            {
-                _anchorY += deltaY - _verticalDeadZoneUp;
-            }
-            else if (deltaY < -_verticalDeadZoneDown)
-            {
-                float drop = deltaY + _verticalDeadZoneDown;
-                _anchorY += drop;
-                if (!isGrounded)
+                float groundCorrection = 0f;
+                if (_recenterOnGround && isGrounded)
                 {
-                    _airDropDistance -= drop;
+                    // Au sol, on ne recadre que si le joueur est sorti de la bande, et seulement jusqu'à son bord :
+                    // passer d'une plateforme à sa voisine ne fait plus monter et descendre la caméra.
+                    float groundDeltaY = target.y - (_anchorY - _verticalOffset);
+                    if (groundDeltaY > _groundComfortUp)
+                    {
+                        groundCorrection = groundDeltaY - _groundComfortUp;
+                    }
+                    else if (groundDeltaY < -_groundComfortDown)
+                    {
+                        groundCorrection = groundDeltaY + _groundComfortDown;
+                    }
                 }
+
+                if (groundCorrection != 0f)
+                {
+                    float groundTargetY = _anchorY + groundCorrection;
+                    _anchorY = _groundRecenterSmoothTime > 0f
+                        ? Mathf.SmoothDamp(_anchorY, groundTargetY, ref _groundRecenterVelocity, _groundRecenterSmoothTime)
+                        : groundTargetY;
+                }
+                else
+                {
+                    _groundRecenterVelocity = 0f;
+                }
+
+                float velocityY = _playerController != null
+                    ? _playerController.Velocity.y
+                    : (dt > 0.0001f ? (target.y - _prevTargetY) / dt : 0f);
+                _prevTargetY = target.y;
+
+                // La distance de chute se compte sur une seule descente : elle repart de zéro au sol ou dès qu'on remonte.
+                if (isGrounded || velocityY > 0f)
+                {
+                    _airDropDistance = 0f;
+                }
+
+                float zoneRefY = _anchorY - _verticalOffset;
+                float deltaY = target.y - zoneRefY;
+                if (deltaY > _verticalDeadZoneUp)
+                {
+                    _anchorY += deltaY - _verticalDeadZoneUp;
+                }
+                else if (deltaY < -_verticalDeadZoneDown)
+                {
+                    float drop = deltaY + _verticalDeadZoneDown;
+                    _anchorY += drop;
+                    if (!isGrounded)
+                    {
+                        _airDropDistance -= drop;
+                    }
+                }
+
+                // --- Anticipation sur la chute rapide (uniquement sur une vraie chute sous la zone morte) ---
+                bool fallingFast = !isGrounded
+                    && velocityY <= -_fallSpeedThreshold
+                    && _airDropDistance >= _fallLookDownMinDrop
+                    && _fallLookDownDistance > 0f;
+                float targetFallOffset = fallingFast ? -_fallLookDownDistance : 0f;
+                float fallSmooth = fallingFast ? _fallEnterSmoothTime : _fallExitSmoothTime;
+                _currentFallOffset = Mathf.SmoothDamp(_currentFallOffset, targetFallOffset, ref _fallOffsetVelocity, fallSmooth);
+
+                desiredY = _anchorY + _currentFallOffset;
             }
-
-            // --- Anticipation sur la chute rapide (uniquement sur une vraie chute sous la zone morte) ---
-            bool fallingFast = !isGrounded
-                && velocityY <= -_fallSpeedThreshold
-                && _airDropDistance >= _fallLookDownMinDrop
-                && _fallLookDownDistance > 0f;
-            float targetFallOffset = fallingFast ? -_fallLookDownDistance : 0f;
-            float fallSmooth = fallingFast ? _fallEnterSmoothTime : _fallExitSmoothTime;
-            _currentFallOffset = Mathf.SmoothDamp(_currentFallOffset, targetFallOffset, ref _fallOffsetVelocity, fallSmooth);
-
-            float desiredY = _anchorY + _currentFallOffset;
 
             // Clamp de la cible avant le lissage : évite d'accumuler de la vitesse contre un mur et amortit l'arrêt en bord de map.
             Vector3 clampedTarget = ClampToBounds(new Vector3(desiredX, desiredY, position.z));
@@ -371,6 +422,51 @@ namespace RackAndRun.CameraSystem
             // --- Screen shake découplé : additionné uniquement à l'écriture finale ---
             Vector2 shakeOffset = EvaluateShakeOffset(dt);
             transform.position = _basePosition + new Vector3(shakeOffset.x, shakeOffset.y, 0f);
+        }
+
+        /// <summary>
+        /// Suivi vertical d'un niveau qui se parcourt en montant. La vue se cale, décalée vers le haut, sur le dernier sol
+        /// touché : un saut sur place ne la bouge pas. Elle ne suit en l'air que pour garder le joueur dans le cadre, et ne
+        /// bascule vers le bas que pendant une vraie chute (plus bas que le dernier sol touché, et vite).
+        /// </summary>
+        private float FollowUpward(float targetY, bool isGrounded, float dt)
+        {
+            float velocityY = _playerController != null
+                ? _playerController.Velocity.y
+                : (dt > 0.0001f ? (targetY - _prevTargetY) / dt : 0f);
+            _prevTargetY = targetY;
+
+            if (isGrounded)
+            {
+                _lastGroundY = targetY;
+            }
+
+            bool falling = !isGrounded && velocityY <= -_upFallSpeedThreshold && targetY < _lastGroundY - _upFallMinDrop;
+            _currentUpOffset = Mathf.SmoothDamp(_currentUpOffset, falling ? _upFallLookOffset : _upLookOffset,
+                ref _upOffsetVelocity, falling ? _upFallEnterSmoothTime : _upFallExitSmoothTime);
+
+            // Cadrage sur le dernier sol touché (le saut ne compte pas), ou sur le joueur pendant une chute.
+            float wanted = (falling ? targetY : _lastGroundY) + _currentUpOffset;
+            _anchorY = Mathf.SmoothDamp(_anchorY, wanted, ref _groundRecenterVelocity, _upGroundRecenterSmoothTime);
+
+            // Le joueur ne sort jamais du cadre : la vue monte s'il approche du haut (geyser, rebond), descend s'il
+            // approche du bas.
+            float halfHeight = _camera != null && _camera.orthographic ? _camera.orthographicSize : 6.75f;
+            float bottomLimit = Mathf.Max(0f, halfHeight - _upBottomMargin);
+            if (targetY > _anchorY + _upAirTopMargin)
+            {
+                _anchorY = targetY - _upAirTopMargin;
+                _groundRecenterVelocity = Mathf.Max(0f, _groundRecenterVelocity);
+            }
+            else if (targetY < _anchorY - bottomLimit)
+            {
+                _anchorY = targetY + bottomLimit;
+                _groundRecenterVelocity = Mathf.Min(0f, _groundRecenterVelocity);
+            }
+
+            // Ancre gardée dans les bornes : en haut du niveau, la redescente ne garde pas d'avance invisible.
+            _anchorY = ClampToBounds(new Vector3(transform.position.x, _anchorY, 0f)).y;
+            return _anchorY;
         }
 
         /// <summary>Facteur appliqué aux réglages horizontaux : largeur de la vue rapportée à celle du ratio de référence.</summary>

@@ -20,7 +20,8 @@ namespace RackAndRun.UI
         [SerializeField] private Color _color = new Color(1f, 0.23f, 0.19f, 0.85f);
         [Tooltip("Couleur du contour, pour rester lisible sur un fond rouge ou clair. Alpha 0 = pas de contour.")]
         [SerializeField] private Color _outlineColor = new Color(0f, 0f, 0f, 0.45f);
-        [Tooltip("Taille totale du viseur en pixels (impair conseillé pour un centre net).")]
+        [Tooltip("Taille totale du viseur en pixels pour une hauteur d'écran de 1080 (impair conseillé pour un centre net). " +
+                 "Agrandi d'un facteur entier sur les écrans plus hauts (x2 en 4K) : il reste net et de même taille apparente.")]
         [SerializeField, Range(9, 64)] private int _size = 21;
         [Tooltip("Épaisseur de l'anneau en pixels.")]
         [SerializeField, Range(1, 4)] private int _ringThickness = 1;
@@ -35,6 +36,10 @@ namespace RackAndRun.UI
 
         private Texture2D _texture;
         private bool _visible;
+        private int _pixelScale = 1;
+
+        /// <summary>Facteur entier d'agrandissement selon la hauteur d'écran (référence 1080).</summary>
+        private static int ScreenPixelScale => Mathf.Max(1, Mathf.RoundToInt(Screen.height / 1080f));
 
         private void OnEnable()
         {
@@ -43,6 +48,13 @@ namespace RackAndRun.UI
 
         private void Update()
         {
+            // Résolution changée : viseur redessiné à la nouvelle échelle.
+            if (_visible && ScreenPixelScale != _pixelScale)
+            {
+                RebuildTexture();
+                SetVisible(true);
+            }
+
             if (_layout == null || Mouse.current == null)
             {
                 return;
@@ -93,8 +105,9 @@ namespace RackAndRun.UI
                 RebuildTexture();
             }
 
-            // Le point chaud (pixel qui « vise ») est le point central.
-            Vector2 hotspot = new Vector2(_texture.width / 2, _texture.height / 2);
+            // Le point chaud (pixel qui « vise ») est le centre du pixel central, une fois agrandi.
+            int hot = _size / 2 * _pixelScale + _pixelScale / 2;
+            Vector2 hotspot = new Vector2(hot, hot);
             Cursor.SetCursor(_texture, hotspot, CursorMode.Auto);
         }
 
@@ -107,14 +120,17 @@ namespace RackAndRun.UI
             }
 
             int size = _size;
-            _texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            _pixelScale = ScreenPixelScale;
+            int scale = _pixelScale;
+            int textureSize = size * scale;
+            _texture = new Texture2D(textureSize, textureSize, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp,
                 name = "CrosshairCursor"
             };
 
-            var pixels = new Color32[size * size];
+            var pixels = new Color32[textureSize * textureSize];
             int center = size / 2;
             for (int y = 0; y < size; y++)
             {
@@ -130,7 +146,14 @@ namespace RackAndRun.UI
                         pixel = _outlineColor;
                     }
 
-                    pixels[y * size + x] = pixel;
+                    // Chaque pixel du motif devient un carré de scale × scale pixels.
+                    for (int sy = 0; sy < scale; sy++)
+                    {
+                        for (int sx = 0; sx < scale; sx++)
+                        {
+                            pixels[(y * scale + sy) * textureSize + x * scale + sx] = pixel;
+                        }
+                    }
                 }
             }
 

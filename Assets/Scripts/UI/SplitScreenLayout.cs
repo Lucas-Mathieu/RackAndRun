@@ -1,4 +1,6 @@
+using RackAndRun.Settings;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace RackAndRun.UI
@@ -33,16 +35,39 @@ namespace RackAndRun.UI
                  "que le cadre de l'arme viendrait recouvrir.")]
         [SerializeField] private bool _gameViewThroughTexture;
 
+        [Tooltip("Format de référence de l'écran. Sur un écran plus large (ultra-wide), la zone de l'arme garde la largeur " +
+                 "qu'elle aurait dans ce format et tout le surplus va à la zone de jeu : l'arme n'est pas étirée.")]
+        [SerializeField, Min(1f)] private float _referenceAspect = 16f / 9f;
+
+        [Tooltip("Hauteur de la vue du niveau, en pixels d'art. 0 = celle du PixelPerfectCamera de la caméra du niveau. " +
+                 "Le grossissement est toujours entier (pixels nets, sans bande vide au bord) : la hauteur réelle s'en " +
+                 "approche au plus près selon la résolution, sans la dépasser de plus que la marge ci-dessous.")]
+        [SerializeField, Min(0)] private int _viewHeightPixels;
+
+        [Tooltip("Dépassement toléré de la hauteur de vue (0,08 = 8 %) avant de passer au grossissement supérieur.")]
+        [SerializeField, Range(0f, 0.25f)] private float _viewHeightTolerance = 0.08f;
+
         // Version du générateur de scène qui a produit cette scène : il s'en sert pour proposer une régénération
         [SerializeField, HideInInspector] private int _sceneBuilderVersion;
 
         public float WeaponZoneFraction => _weaponZoneFraction;
+
+        /// <summary>Part réelle de la largeur d'écran occupée par la zone de l'arme (réduite sur un écran très large).</summary>
+        public float EffectiveWeaponZoneFraction => Screen.width > 0 ? 1f - SplitPixelX / Screen.width : _weaponZoneFraction;
         public int SceneBuilderVersion => _sceneBuilderVersion;
         public Camera GameCamera => _gameCamera;
         public Camera WeaponCamera => _weaponCamera;
 
         /// <summary>Abscisse écran (en pixels) de la séparation entre les deux zones.</summary>
-        public float SplitPixelX => Mathf.Round(Screen.width * (1f - _weaponZoneFraction));
+        public float SplitPixelX
+        {
+            get
+            {
+                // Au-delà du format de référence, la zone de l'arme ne s'élargit plus : le surplus va au jeu.
+                float referenceWidth = Mathf.Min(Screen.width, Screen.height * _referenceAspect);
+                return Mathf.Round(Screen.width - referenceWidth * _weaponZoneFraction);
+            }
+        }
 
         public Rect GameZonePixelRect => new Rect(0f, 0f, SplitPixelX, Screen.height);
 
@@ -68,20 +93,61 @@ namespace RackAndRun.UI
         RenderTexture _gameTexture;
         GameObject _gameViewCanvas;
         RawImage _gameViewImage;
+        PixelPerfectCamera _pixelPerfect;
+        int _authoredViewHeight;
+
+        // Réglages graphiques de la vue de l'arme à (ré)appliquer à la prochaine image.
+        bool _graphicsDirty;
 
         void OnEnable()
         {
             Apply();
+            if (Application.isPlaying)
+            {
+                GameSettings.Changed += MarkGraphicsDirty;
+                _graphicsDirty = true;
+            }
         }
 
         void OnDisable()
         {
+            GameSettings.Changed -= MarkGraphicsDirty;
             ReleaseGameTexture();
         }
 
         void Update()
         {
             Apply();
+            // Appliqué dans Update, après les Start : passe après la mise en place de la caméra par l'arme.
+            if (_graphicsDirty && Application.isPlaying)
+            {
+                _graphicsDirty = false;
+                ApplyWeaponGraphics();
+            }
+        }
+
+        void MarkGraphicsDirty()
+        {
+            _graphicsDirty = true;
+        }
+
+        /// <summary>Anticrénelage, ombres et effets de la vue 3D de l'arme, d'après les options du joueur.</summary>
+        void ApplyWeaponGraphics()
+        {
+            if (!_weaponCamera)
+            {
+                return;
+            }
+
+            var data = _weaponCamera.GetUniversalAdditionalCameraData();
+            int aa = GameSettings.WeaponAntialiasing;
+            _weaponCamera.allowMSAA = aa >= 3;
+            data.antialiasing = aa == 0 ? AntialiasingMode.None
+                : aa == 1 ? AntialiasingMode.FastApproximateAntialiasing
+                : AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            data.antialiasingQuality = aa >= 3 ? AntialiasingQuality.High : AntialiasingQuality.Medium;
+            data.renderShadows = GameSettings.WeaponShadows;
+            data.renderPostProcessing = GameSettings.WeaponPostProcessing;
         }
 
         void OnValidate()
@@ -106,14 +172,44 @@ namespace RackAndRun.UI
         }
 
         /// <summary>
-        /// La caméra de jeu rend dans une texture de la taille exacte de la zone de jeu, affichée dans le coin bas gauche
-        /// de l'écran : un pixel de la texture = un pixel de l'écran, donc la position de la souris reste directement
-        /// utilisable avec cette caméra (visée, viseur).
+        /// La caméra de jeu rend dans une texture affichée dans le coin bas gauche de l'écran : un pixel de la texture =
+        /// un pixel de l'écran, donc la position de la souris reste directement utilisable avec cette caméra (visée, viseur).
         /// </summary>
+        /// <remarks>
+        /// Le PixelPerfectCamera divise la texture par un grossissement entier et centre le résultat : si la taille n'est
+        /// pas un multiple exact, il reste une bande non dessinée sur les bords (ligne parasite), et la hauteur de vue
+        /// varie fortement selon la résolution (on voyait au-delà du niveau en 16:10). La texture est donc arrondie au
+        /// multiple supérieur du grossissement choisi ici, sa résolution de référence calée dessus, et le surplus (moins
+        /// d'un pixel d'art) est rogné à l'affichage, en haut et à droite.
+        /// </remarks>
         void UpdateGameTexture()
         {
-            int width = Mathf.Max(1, Mathf.RoundToInt(SplitPixelX));
-            int height = Mathf.Max(1, Screen.height);
+            int zoneWidth = Mathf.Max(1, Mathf.RoundToInt(SplitPixelX));
+            int zoneHeight = Mathf.Max(1, Screen.height);
+
+            if (_pixelPerfect == null && _gameCamera.TryGetComponent(out _pixelPerfect))
+            {
+                _authoredViewHeight = _pixelPerfect.refResolutionY;
+            }
+
+            int width = zoneWidth;
+            int height = zoneHeight;
+            if (_pixelPerfect != null)
+            {
+                int viewHeight = _viewHeightPixels > 0 ? _viewHeightPixels : Mathf.Max(2, _authoredViewHeight);
+                // Plus petit grossissement entier qui ne montre pas (beaucoup) plus haut que prévu.
+                float maxHeight = viewHeight * (1f + _viewHeightTolerance);
+                int zoom = Mathf.Max(1, Mathf.CeilToInt(zoneHeight / maxHeight - 0.0001f));
+
+                // Dimensions en pixels d'art, paires pour que la caméra reste centrée sur un pixel.
+                int artWidth = Mathf.Max(2, (zoneWidth + 2 * zoom - 1) / (2 * zoom) * 2);
+                int artHeight = Mathf.Max(2, (zoneHeight + 2 * zoom - 1) / (2 * zoom) * 2);
+                width = artWidth * zoom;
+                height = artHeight * zoom;
+
+                if (_pixelPerfect.refResolutionX != artWidth) _pixelPerfect.refResolutionX = artWidth;
+                if (_pixelPerfect.refResolutionY != artHeight) _pixelPerfect.refResolutionY = artHeight;
+            }
 
             if (_gameTexture == null || _gameTexture.width != width || _gameTexture.height != height)
             {
@@ -154,7 +250,10 @@ namespace RackAndRun.UI
             RectTransform rect = _gameViewImage.rectTransform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
             rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = new Vector2(width, height);
+            rect.sizeDelta = new Vector2(zoneWidth, zoneHeight);
+            // Affichage pixel pour pixel : seul le surplus de la texture (en haut et à droite) est rogné.
+            var uv = new Rect(0f, 0f, zoneWidth / (float)width, zoneHeight / (float)height);
+            if (_gameViewImage.uvRect != uv) _gameViewImage.uvRect = uv;
         }
 
         void ReleaseGameTexture()
