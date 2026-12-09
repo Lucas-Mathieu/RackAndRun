@@ -187,7 +187,7 @@ namespace RackAndRun.Player
 
         /// <summary>
         /// Appelé par l'Animation Event placé à la fin de chaque clip de mort. Ne pas renommer :
-        /// le générateur des clips écrit ce nom dans les événements.
+        /// les événements des clips appellent la méthode par son nom.
         /// </summary>
         public void OnDeathAnimationFinished()
         {
@@ -199,7 +199,7 @@ namespace RackAndRun.Player
 
         /// <summary>
         /// Appelé par les Animation Events du clip de noyade (entrée dans l'eau, disparition des mains).
-        /// Le paramètre float de l'événement règle la taille. Ne pas renommer : le générateur des clips écrit ce nom.
+        /// Le paramètre float de l'événement règle la taille. Ne pas renommer : le clip appelle la méthode par son nom.
         /// </summary>
         public void OnDeathSplash(float size)
         {

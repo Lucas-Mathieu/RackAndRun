@@ -10,8 +10,7 @@ namespace RackAndRun.Visuals
     /// </summary>
     /// <remarks>
     /// Les pièces sont ajoutées sous l'os « Head » de chaque ennemi, aux deux côtés de la tête car les ennemis
-    /// se retournent par un demi-tour (voir EnemyPrefabBuilder.Models). Cotes en pixels du jeu (16 par unité),
-    /// dans le repère des modèles d'EnemyPrefabBuilder.Models.
+    /// se retournent par un demi-tour. Cotes en pixels du jeu (16 par unité), dans le repère des prefabs d'ennemis.
     /// </remarks>
     public class DivingGear : MonoBehaviour
     {

@@ -47,14 +47,10 @@ namespace RackAndRun.UI
         [Tooltip("Dépassement toléré de la hauteur de vue (0,08 = 8 %) avant de passer au grossissement supérieur.")]
         [SerializeField, Range(0f, 0.25f)] private float _viewHeightTolerance = 0.08f;
 
-        // Version du générateur de scène qui a produit cette scène : il s'en sert pour proposer une régénération
-        [SerializeField, HideInInspector] private int _sceneBuilderVersion;
-
         public float WeaponZoneFraction => _weaponZoneFraction;
 
         /// <summary>Part réelle de la largeur d'écran occupée par la zone de l'arme (réduite sur un écran très large).</summary>
         public float EffectiveWeaponZoneFraction => Screen.width > 0 ? 1f - SplitPixelX / Screen.width : _weaponZoneFraction;
-        public int SceneBuilderVersion => _sceneBuilderVersion;
         public Camera GameCamera => _gameCamera;
         public Camera WeaponCamera => _weaponCamera;
 

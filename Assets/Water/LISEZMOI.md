@@ -2,9 +2,6 @@
 
 Scène : `Assets/Scenes/WaterMap.unity`. Tout se modifie dans l'éditeur Unity, sans toucher au code.
 
-> **Attention :** le menu `Tools > Water > Rebuild Level (efface les modifications)` reconstruit le niveau
-> d'origine et **efface tout ce que tu as fait à la main**. Une fois que tu personnalises, ne l'utilise plus.
-
 ## 1. Peindre le terrain (sol, murs, plateformes fixes)
 
 1. Ouvre `Window > 2D > Tile Palette`.

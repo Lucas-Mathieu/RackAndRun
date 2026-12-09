@@ -148,7 +148,7 @@ namespace RackAndRun.UI
             if (!SceneLoader.Load(_firstLevelScene))
             {
                 Debug.LogWarning($"[MainMenu] Premier niveau « {_firstLevelScene} » absent des Build Settings " +
-                                 "(Tools > Rack & Run > Menus > Mettre à jour les Build Settings).");
+                                 "(File > Build Profiles > Scene List).");
             }
         }
 

@@ -40,7 +40,7 @@ namespace RackAndRun.UI
         [SerializeField] private string _menuScene = "MainMenu";
         [SerializeField] private InputAction _backAction = new InputAction("Back", InputActionType.Button);
 
-        [Header("Interface (branchée par le générateur)")]
+        [Header("Interface")]
         [SerializeField] private Text _titleText;
         [SerializeField] private Image _logoImage;
         [SerializeField] private Image _backgroundImage;

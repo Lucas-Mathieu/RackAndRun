@@ -15,7 +15,7 @@ namespace RackAndRun.Visuals
     [RequireComponent(typeof(PlayerController))]
     public class SoldierAnimator : MonoBehaviour
     {
-        // Longueurs des segments de jambe du modèle (SoldierModelBuilder), en unités du modèle.
+        // Longueurs des segments de jambe du prefab Soldier, en unités du modèle.
         private const float ThighLength = 0.206f;
         private const float ShinLength = 0.229f;
         private const float TorsoLength = 0.95f;

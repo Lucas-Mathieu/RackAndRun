@@ -389,7 +389,6 @@ MonoBehaviour:
   _weaponZoneFraction: 0.36
   _gameCamera: {fileID: 1406716797}
   _weaponCamera: {fileID: 1374209159}
-  _sceneBuilderVersion: 9
 --- !u!4 &236524725
 Transform:
   m_ObjectHideFlags: 0

@@ -21,7 +21,7 @@ namespace RackAndRun.Combat
 
         [Header("Mort")]
         [Tooltip("Animation de mort si cette zone porte le coup fatal. Épines : Spikes si elles pointent vers le haut " +
-                 "(on tombe dessus), SpikesHead si elles pointent vers le bas (plafond). Réglé par le générateur de scène.")]
+                 "(on tombe dessus), SpikesHead si elles pointent vers le bas (plafond).")]
         [SerializeField] private DeathType _deathType = DeathType.Spikes;
         [Tooltip("Décocher pour une mort sans animation (vide sous la map, hors de l'écran) : le niveau recommence aussitôt.")]
         [SerializeField] private bool _playDeathAnimation = true;
