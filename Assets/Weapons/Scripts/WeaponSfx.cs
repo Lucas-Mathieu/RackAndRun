@@ -208,7 +208,7 @@ namespace RackRun.Weapons
             if (shot) { a = _shots[_nextShot]; _nextShot = (_nextShot + 1) % _shots.Length; }
             else { a = _pool[_next]; _next = (_next + 1) % _pool.Length; }
             a.clip = clip;
-            a.volume = Mathf.Clamp01(volume);
+            a.volume = Mathf.Clamp01(volume) * RackAndRun.Settings.GameSettings.SfxVolume;
             a.pitch = 1f + UnityEngine.Random.Range(-pitchJitter, pitchJitter);
             a.Play();
 
@@ -217,7 +217,7 @@ namespace RackRun.Weapons
                 var tl = _tails[_nextTail];
                 _nextTail = (_nextTail + 1) % _tails.Length;
                 tl.clip = _tailClip;
-                tl.volume = Mathf.Clamp01(tailVolume);
+                tl.volume = Mathf.Clamp01(tailVolume) * RackAndRun.Settings.GameSettings.SfxVolume;
                 tl.pitch = 1f;
                 tl.Play();
             }
@@ -243,7 +243,7 @@ namespace RackRun.Weapons
             if (_railsVol < 0.004f) { if (_rails.isPlaying) _rails.Pause(); }
             else
             {
-                _rails.volume = _railsVol;
+                _rails.volume = _railsVol * RackAndRun.Settings.GameSettings.SfxVolume;
                 _rails.pitch = 0.92f + 0.2f * Mathf.Clamp01(speed / 1.2f);
                 _railsLp.cutoffFrequency = Mathf.Lerp(1800f, 12000f, Mathf.Clamp01(speed / 0.9f));
                 if (!_rails.isPlaying) _rails.Play();
@@ -253,7 +253,7 @@ namespace RackRun.Weapons
             float wantS = want * (0.3f + 0.7f * Mathf.Clamp01(shut)) * 0.75f;
             _springVol = Mathf.MoveTowards(_springVol, wantS, dt * (wantS > _springVol ? 7f : 3.5f));
             if (_springVol < 0.004f) { if (_spring.isPlaying) _spring.Pause(); return; }
-            _spring.volume = _springVol;
+            _spring.volume = _springVol * RackAndRun.Settings.GameSettings.SfxVolume;
             _spring.pitch = 0.97f + 0.06f * Mathf.Clamp01(shut);
             if (!_spring.isPlaying) _spring.Play();
         }
