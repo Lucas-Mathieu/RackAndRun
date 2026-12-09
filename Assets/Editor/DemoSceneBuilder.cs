@@ -37,7 +37,7 @@ namespace RackAndRun.EditorTools
     {
         // À incrémenter quand le contenu généré change : les démos d'une version antérieure sont régénérées
         // automatiquement au chargement de l'éditeur. La version est portée par un objet marqueur dans la scène.
-        private const int BuilderVersion = 23;
+        private const int BuilderVersion = 24;
         private static readonly string VersionMarkerName = $"DemoBuildInfo (v{BuilderVersion})";
         private static readonly string AutoBuildSessionKey = $"RackAndRun.DemoSceneBuilder.AutoBuildTried.v{BuilderVersion}";
 
@@ -211,31 +211,32 @@ namespace RackAndRun.EditorTools
                 // Rebord d'entrée du donjon, au milieu des quatre zones.
                 Checkpoint = new Vector2(53.5f, 6f),
             },
-            // Niveau eau « Remontée du puits » : on monte de y = 0 au sanctuaire (y = 108). Ennemis sur les paliers,
-            // à l'écart des checkpoints, des geysers et des méduses-champignons. Les ennemis y portent masque et tuba
-            // (DivingGear, posé dans la map).
             new DemoDefinition
             {
+                // Niveau eau « Remontée du puits » : ascension verticale, ennemis sur les corniches de chaque étage.
+                // Les ennemis y portent masque et tuba et respirent des bulles (DivingGear, posé dans la map).
                 SourcePath = "Assets/Scenes/WaterMap.unity",
                 OutputPath = "Assets/Scenes/Demo_WaterMap.unity",
-                PlayerSpawn = new Vector2(3f, 2f),
-                WeaponPrefab = "Glock17",
+                PlayerSpawn = new Vector2(4f, 1f),
+                WeaponPrefab = "M16A3",
                 Enemies = new[]
                 {
-                    new Spawn(Cafard, 15.5f, 2f),
-                    new Spawn(Infantry, 25.5f, 6f),
-                    new Spawn(Infantry, 6.5f, 13f),
-                    new Spawn(Cafard, 12f, 25f),
-                    // Sur une planche one-way (hors du terrain solide) : posé directement sur son dessus.
-                    new Spawn(Infantry, 20f, 26.02f),
-                    new Spawn(Support, 12f, 35f),
-                    new Spawn(Heavy, 27f, 54f),
-                    new Spawn(Infantry, 3f, 59f),
-                    new Spawn(Cafard, 12f, 62.02f),
-                    new Spawn(Infantry, 25.5f, 78.02f),
-                    new Spawn(Support, 13f, 88f),
-                    new Spawn(Heavy, 15f, 102f),
-                    new Spawn(Infantry, 19.5f, 104.02f),
+                    // 1 · Fond du puits.
+                    new Spawn(Cafard, 22f, 1f),
+                    new Spawn(Infantry, 25.5f, 5f),
+                    new Spawn(Infantry, 5f, 12f),
+                    // 2 · Geysers.
+                    new Spawn(Infantry, 12f, 24f),
+                    new Spawn(Support, 16f, 33f),
+                    new Spawn(Infantry, 18f, 40f),
+                    // 4 · Méduses.
+                    new Spawn(Infantry, 9f, 71f),
+                    // 5 · Dalles de corail et grand geyser.
+                    new Spawn(Support, 10f, 88f),
+                    new Spawn(Infantry, 14f, 101f),
+                    // 6 · Surface : dernier groupe devant le temple.
+                    new Spawn(Cafard, 12f, 107f),
+                    new Spawn(Heavy, 14f, 107f),
                 },
                 // Coquillage du 3e étage (plateformes à bulles), à mi-hauteur du puits.
                 Checkpoint = new Vector2(24f, 53f),
