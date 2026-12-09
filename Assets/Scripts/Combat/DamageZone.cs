@@ -19,6 +19,13 @@ namespace RackAndRun.Combat
         [Tooltip("Temps entre deux dégâts sur la même cible (s).")]
         [SerializeField, Min(0.05f)] private float _interval = 0.75f;
 
+        [Header("Mort")]
+        [Tooltip("Animation de mort si cette zone porte le coup fatal. Épines : Spikes si elles pointent vers le haut " +
+                 "(on tombe dessus), SpikesHead si elles pointent vers le bas (plafond). Réglé par le générateur de scène.")]
+        [SerializeField] private DeathType _deathType = DeathType.Spikes;
+        [Tooltip("Décocher pour une mort sans animation (vide sous la map, hors de l'écran) : le niveau recommence aussitôt.")]
+        [SerializeField] private bool _playDeathAnimation = true;
+
         private readonly Dictionary<Health, float> _nextHitTime = new Dictionary<Health, float>();
 
         private void Reset()
@@ -52,7 +59,7 @@ namespace RackAndRun.Combat
 
             if (_instantKill)
             {
-                health.TakeDamage(health.Current);
+                health.TakeDamage(health.Current, _deathType, _playDeathAnimation);
                 return;
             }
 
@@ -62,7 +69,7 @@ namespace RackAndRun.Combat
             }
 
             _nextHitTime[health] = Time.time + _interval;
-            health.TakeDamage(_maxHealthFraction > 0f ? health.Max * _maxHealthFraction : _damage);
+            health.TakeDamage(_maxHealthFraction > 0f ? health.Max * _maxHealthFraction : _damage, _deathType, _playDeathAnimation);
         }
     }
 }

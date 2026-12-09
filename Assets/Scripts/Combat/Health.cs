@@ -24,19 +24,41 @@ namespace RackAndRun.Combat
         public float Current { get; private set; }
         public bool IsDead => Current <= 0f;
 
+        /// <summary>Cause du dernier dégât reçu : à la mort, c'est celle qui choisit l'animation.</summary>
+        public DeathType LastDamageType { get; private set; } = DeathType.Bullet;
+
+        /// <summary>Faux si le dernier dégât demande une mort sans animation (chute hors de l'écran).</summary>
+        public bool LastDamagePlaysAnimation { get; private set; } = true;
+
+        /// <summary>Position de la source du dernier dégât (centre d'une explosion), si elle est connue.</summary>
+        public Vector2? LastDamagePosition { get; private set; }
+
         private void Awake()
         {
             Current = _maxHealth;
         }
 
-        /// <summary>Retire des points de vie. Sans effet si déjà mort ou si le montant est nul.</summary>
+        /// <summary>Retire des points de vie, cause par défaut (balles). Sans effet si déjà mort ou si le montant est nul.</summary>
         public void TakeDamage(float amount)
+        {
+            TakeDamage(amount, DeathType.Bullet);
+        }
+
+        /// <summary>
+        /// Retire des points de vie en précisant leur cause, qui servira d'animation si le coup est mortel.
+        /// <paramref name="playDeathAnimation"/> à faux : mort sans animation (chute dans le vide, hors de l'écran).
+        /// <paramref name="sourcePosition"/> : d'où vient le coup (le joueur est projeté dans l'autre sens).
+        /// </summary>
+        public void TakeDamage(float amount, DeathType cause, bool playDeathAnimation = true, Vector2? sourcePosition = null)
         {
             if (IsDead || amount <= 0f)
             {
                 return;
             }
 
+            LastDamageType = cause;
+            LastDamagePlaysAnimation = playDeathAnimation;
+            LastDamagePosition = sourcePosition;
             Current = Mathf.Max(0f, Current - amount);
             Damaged?.Invoke(amount);
 
