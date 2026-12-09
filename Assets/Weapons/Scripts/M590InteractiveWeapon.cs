@@ -20,7 +20,7 @@ namespace RackRun.Weapons
     public sealed class M590InteractiveWeapon : RackRunWeapon
     {
         // Peu de coups par rechargement : risque par tir plus élevé pour qu'il s'enraye aussi souvent que les autres.
-        public M590InteractiveWeapon() : base(MalfunctionSettings.WithRisk(0.012f, 0.2f)) { }
+        public M590InteractiveWeapon() : base(MalfunctionSettings.WithRisk(0.017f, 0.25f)) { }
 
         M590Action _a;
 
@@ -843,12 +843,13 @@ namespace RackRun.Weapons
             if (!RollDynamicMalfunction()) return;
 
             float r = UnityEngine.Random.value;
-            if (r < 0.38f)
+            // Double alimentation par le tube volontairement rare (~10 %) : c'est l'incident le plus long à résoudre.
+            if (r < 0.48f)
             {
                 _pendingDynamic = MalfunctionType.Stovepipe;
                 _pendingDynamicArmed = true;
             }
-            else if (r < 0.70f && _a.Tube.Count > 0)
+            else if (r < 0.90f && _a.Tube.Count > 0)
             {
                 _pendingDynamic = MalfunctionType.Dud;
                 _pendingDynamicArmed = true;

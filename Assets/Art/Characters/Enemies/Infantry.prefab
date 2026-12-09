@@ -456,6 +456,7 @@ MonoBehaviour:
   _acceleration: 40
   _passThroughCharacters: 1
   _wallLookAhead: 0.25
+  _maxStepUp: 1.1
   _patrolRadius: 2
   _patrolSpeedMultiplier: 0.4
   _patrolPause: 1.5
@@ -498,7 +499,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 0
   _ledgeLookAhead: 0.3
-  _safeStepDown: 0.3
+  _safeStepDown: 1.1
   _maxStepDown: 1.2
   _dropTargetTolerance: 0.3
 --- !u!1 &5859980881680034875

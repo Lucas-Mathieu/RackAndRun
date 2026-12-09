@@ -50,6 +50,11 @@ namespace RackAndRun.CameraSystem
         [SerializeField, Min(0f)] private float _backwardDeadZoneExtra = 2f;
         [Tooltip("Temps d'amortissement du scrolling horizontal (s). 0 = suivi immédiat.")]
         [SerializeField, Min(0f)] private float _horizontalSmoothTime = 0.14f;
+        [Tooltip("Adapte la zone morte et l'anticipation à la largeur réelle de la vue : les valeurs ci-dessus valent "
+                 + "pour le ratio de référence, et rétrécissent sur une vue plus carrée (zone de jeu à côté de l'arme).")]
+        [SerializeField] private bool _scaleWithAspect = true;
+        [Tooltip("Ratio largeur / hauteur pour lequel les réglages horizontaux sont donnés.")]
+        [SerializeField, Min(0.1f)] private float _referenceAspect = 16f / 9f;
 
         [Header("Anticipation vers l'avant (look-ahead)")]
         [Tooltip("Décalage de la caméra devant le joueur pour dégager le champ de vision (unités). 0 = désactivé.")]
@@ -231,7 +236,7 @@ namespace RackAndRun.CameraSystem
                 _targetHealth.Damaged += OnTargetDamaged;
             }
 
-            _anchorX = _target.position.x - _deadZoneOffsetX;
+            _anchorX = _target.position.x - _deadZoneOffsetX * HorizontalScale;
             _anchorY = _target.position.y + _verticalOffset;
             _prevTargetY = _target.position.y;
             _currentLookAhead = GetInitialLookAhead();
@@ -368,31 +373,48 @@ namespace RackAndRun.CameraSystem
             transform.position = _basePosition + new Vector3(shakeOffset.x, shakeOffset.y, 0f);
         }
 
+        /// <summary>Facteur appliqué aux réglages horizontaux : largeur de la vue rapportée à celle du ratio de référence.</summary>
+        private float HorizontalScale
+        {
+            get
+            {
+                if (!_scaleWithAspect || _camera == null || _camera.aspect <= 0f)
+                {
+                    return 1f;
+                }
+
+                return Mathf.Clamp(_camera.aspect / _referenceAspect, 0.3f, 2f);
+            }
+        }
+
+        private float LookAheadDistance => _lookAheadDistance * HorizontalScale;
+
         /// <summary>
         /// Bords de la zone morte horizontale, relatifs à l'ancre. Avec un sens prioritaire, la zone s'allonge
         /// vers l'arrière : reculer face aux ennemis ne déplace pas la caméra.
         /// </summary>
         private void GetDeadZoneEdges(out float left, out float right)
         {
-            float halfWidth = _deadZoneWidth * 0.5f;
-            left = _deadZoneOffsetX - halfWidth;
-            right = _deadZoneOffsetX + halfWidth;
+            float scale = HorizontalScale;
+            float halfWidth = _deadZoneWidth * 0.5f * scale;
+            left = _deadZoneOffsetX * scale - halfWidth;
+            right = _deadZoneOffsetX * scale + halfWidth;
 
             if (_scrollPriority == ScrollPriority.Right)
             {
-                left -= _backwardDeadZoneExtra;
+                left -= _backwardDeadZoneExtra * scale;
             }
             else if (_scrollPriority == ScrollPriority.Left)
             {
-                right += _backwardDeadZoneExtra;
+                right += _backwardDeadZoneExtra * scale;
             }
         }
 
         /// <summary>Plage du décalage d'anticipation (unités monde). Réduite du côté arrière avec un sens prioritaire.</summary>
         private void GetLookAheadRange(out float min, out float max)
         {
-            min = -_lookAheadDistance;
-            max = _lookAheadDistance;
+            min = -LookAheadDistance;
+            max = LookAheadDistance;
 
             if (_scrollPriority == ScrollPriority.Right)
             {
@@ -410,12 +432,12 @@ namespace RackAndRun.CameraSystem
             switch (_scrollPriority)
             {
                 case ScrollPriority.Right:
-                    return _lookAheadDistance;
+                    return LookAheadDistance;
                 case ScrollPriority.Left:
-                    return -_lookAheadDistance;
+                    return -LookAheadDistance;
                 default:
                     int facing = _playerController != null ? _playerController.FacingDirection : 1;
-                    return facing < 0 ? -_lookAheadDistance : _lookAheadDistance;
+                    return facing < 0 ? -LookAheadDistance : LookAheadDistance;
             }
         }
 
