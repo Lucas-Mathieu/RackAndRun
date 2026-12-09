@@ -54,6 +54,13 @@ namespace RackAndRun.Enemies
         [SerializeField, Min(0.01f)] private float _wallLookAhead = 0.25f;
         [Tooltip("Plus haute marche que l'ennemi enjambe d'un petit bond (m). Ce n'est pas un saut : il ne franchit jamais un trou. 0 = bloqué par toute marche.")]
         [SerializeField, Min(0f)] private float _maxStepUp = 1.1f;
+        [Tooltip("Rayon des coins arrondis du collider (m), à taille extérieure égale. Des coins vifs accrochent l'arête "
+                 + "entre deux sols posés bout à bout (pont de pierre, planches sur le terrain) et l'ennemi y reste bloqué.")]
+        [SerializeField, Min(0f)] private float _colliderCornerRadius = 0.06f;
+        [Tooltip("Temps à pousser sans avancer, sans mur ni bord en vue, avant un petit bond pour se décoincer (s).")]
+        [SerializeField, Min(0.02f)] private float _unstickDelay = 0.2f;
+        [Tooltip("Hauteur de ce petit bond (m).")]
+        [SerializeField, Min(0f)] private float _unstickHop = 0.3f;
 
         [Header("Patrouille (au repos)")]
         [Tooltip("Rayon de patrouille autour du point de départ (m). 0 = immobile.")]
@@ -155,6 +162,7 @@ namespace RackAndRun.Enemies
 
         private Rigidbody2D _body;
         private Collider2D _collider;
+        private float _stuckTime;
         private ContactFilter2D _groundFilter;
 
         private AttackPhase _phase;
@@ -221,6 +229,7 @@ namespace RackAndRun.Enemies
             base.Awake();
             _body = GetComponent<Rigidbody2D>();
             _collider = GetComponent<Collider2D>();
+            RoundColliderCorners();
             if (_groundLayer.value == 0)
             {
                 _groundLayer = LayerMask.GetMask("Ground");
@@ -675,9 +684,19 @@ namespace RackAndRun.Enemies
                     canMove = TryStepUp(direction, Mathf.Abs(velocityX));
                     if (canMove)
                     {
+                        _stuckTime = 0f;
                         return true;
                     }
                 }
+
+                if (canMove && TryUnstick(direction, Mathf.Abs(velocityX)))
+                {
+                    return true;
+                }
+            }
+            else
+            {
+                _stuckTime = 0f;
             }
 
             float target = canMove ? velocityX : 0f;
@@ -711,6 +730,49 @@ namespace RackAndRun.Enemies
             float gravity = Mathf.Abs(Physics2D.gravity.y) * _body.gravityScale;
             _body.linearVelocity = new Vector2(direction * Mathf.Max(speed, 1.5f), Mathf.Sqrt(2f * gravity * height));
             return true;
+        }
+
+        /// <summary>
+        /// Rien devant (ni mur ni bord) mais l'ennemi n'avance plus : il est accroché à l'arête entre deux colliders
+        /// (pont posé sur le terrain…). Après un court instant, petit bond vers l'avant pour passer.
+        /// </summary>
+        private bool TryUnstick(float direction, float speed)
+        {
+            bool pushing = speed > 0.5f;
+            bool stalled = Mathf.Abs(_body.linearVelocity.x) < speed * 0.15f;
+            if (!pushing || !stalled || _unstickHop <= 0f)
+            {
+                _stuckTime = 0f;
+                return false;
+            }
+
+            _stuckTime += Time.fixedDeltaTime;
+            if (_stuckTime < _unstickDelay)
+            {
+                return false;
+            }
+
+            _stuckTime = 0f;
+            float gravity = Mathf.Abs(Physics2D.gravity.y) * _body.gravityScale;
+            _body.linearVelocity = new Vector2(direction * Mathf.Max(speed, 1.5f), Mathf.Sqrt(2f * gravity * _unstickHop));
+            return true;
+        }
+
+        /// <summary>
+        /// Coins du BoxCollider2D arrondis sans changer sa taille extérieure : il glisse sur les jointures du sol au lieu
+        /// de s'y accrocher. Les sondes de sol et de mur, qui lisent les bounds, ne changent pas.
+        /// </summary>
+        private void RoundColliderCorners()
+        {
+            if (!(_collider is BoxCollider2D box) || _colliderCornerRadius <= box.edgeRadius)
+            {
+                return;
+            }
+
+            Vector2 outer = box.size + Vector2.one * (2f * box.edgeRadius);
+            float radius = Mathf.Min(_colliderCornerRadius, Mathf.Min(outer.x, outer.y) * 0.25f);
+            box.size = outer - Vector2.one * (2f * radius);
+            box.edgeRadius = radius;
         }
 
         /// <summary>Au sol si le centre ou l'un des deux bords du collider repose sur quelque chose.</summary>

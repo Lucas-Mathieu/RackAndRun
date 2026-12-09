@@ -30,6 +30,12 @@ public class ParallaxLayer : MonoBehaviour
     [Tooltip("De combien (en unités) le haut de la couche dépasse au-dessus du bord de l'écran.")]
     public float topOverlap = 0.45f;
 
+    [Tooltip("Cale la couche sur la grille des pixels d'art : sans ça, une couche qui défile à une fraction de la vitesse " +
+             "de la caméra tombe entre deux pixels et ses raccords (bords des tuiles) apparaissent en mouvement.")]
+    public bool snapToPixels = true;
+    [Tooltip("Pixels d'art par unité (celui des sprites et du PixelPerfectCamera).")]
+    public float pixelsPerUnit = 16f;
+
     Camera viewCam;
     Transform cam;
     Vector3 startPos;
@@ -85,6 +91,12 @@ public class ParallaxLayer : MonoBehaviour
             // distance entre la caméra et la couche, ramenée dans un motif
             float offset = cam.position.x - x;
             x += Mathf.Floor(offset / loopWidth + 0.5f) * loopWidth;
+        }
+
+        if (snapToPixels && pixelsPerUnit > 0f)
+        {
+            x = Mathf.Round(x * pixelsPerUnit) / pixelsPerUnit;
+            y = Mathf.Round(y * pixelsPerUnit) / pixelsPerUnit;
         }
 
         transform.position = new Vector3(x, y, transform.position.z);

@@ -128,6 +128,9 @@ namespace RackAndRun.Player
         /// <summary>Vrai pendant une descente à travers une plateforme.</summary>
         public bool IsDroppingThrough => _ignoredPlatforms.Count > 0;
 
+        /// <summary>Milieu imposé par le niveau (eau…), null à l'air libre.</summary>
+        public MovementMedium Medium => _medium;
+
         // ------------------------------------------------------------------
         // État interne
         // ------------------------------------------------------------------
@@ -181,6 +184,9 @@ namespace RackAndRun.Player
         // Ralentissements imposés par le niveau ou les ennemis (zones de glu…), par source.
         private readonly Dictionary<object, float> _speedModifiers = new Dictionary<object, float>();
         private float _externalSpeedMultiplier = 1f;
+
+        // Milieu imposé par le niveau (eau…) : null = réglages de l'Inspector tels quels.
+        private MovementMedium _medium;
 
         // ------------------------------------------------------------------
         // Cycle de vie Unity
@@ -404,6 +410,33 @@ namespace RackAndRun.Player
             }
         }
 
+        /// <summary>
+        /// Place le joueur dans un milieu (eau…) ou l'en sort (null). Réservé au niveau, comme
+        /// <see cref="SetSpeedModifier"/>. Changer de milieu en plein saut garde la hauteur qu'il restait à monter.
+        /// Rappeler avec le même milieu applique ses réglages modifiés (Inspector en Play mode).
+        /// </summary>
+        public void SetMedium(MovementMedium medium)
+        {
+            float previousGravity = Mathf.Abs(Physics2D.gravity.y) * _baseGravityScale;
+            _medium = medium;
+            RecomputeJumpPhysics();
+            if (_rigidbody == null)
+            {
+                return;
+            }
+
+            // Hauteur restante h = v² / 2g : on la garde en adaptant la vitesse de montée à la nouvelle gravité.
+            float gravity = Mathf.Abs(Physics2D.gravity.y) * _baseGravityScale;
+            Vector2 velocity = _rigidbody.linearVelocity;
+            if (velocity.y > 0f && previousGravity > 0.0001f)
+            {
+                velocity.y *= Mathf.Sqrt(gravity / previousGravity);
+                _rigidbody.linearVelocity = velocity;
+            }
+
+            _rigidbody.gravityScale = _baseGravityScale;
+        }
+
         private void RecomputeSpeedMultiplier()
         {
             _externalSpeedMultiplier = 1f;
@@ -416,11 +449,13 @@ namespace RackAndRun.Player
         /// <summary>
         /// Déduit la gravité et la vitesse de saut de la hauteur et du temps jusqu'au sommet :
         /// g = 2h / t², v = 2h / t. Bien plus simple à régler qu'une « force » et une « gravité ».
+        /// Un milieu (eau) allonge t sans toucher h : le saut est plus lent, pas plus bas.
         /// </summary>
         private void RecomputeJumpPhysics()
         {
-            float gravity = 2f * _jumpHeight / (_timeToApex * _timeToApex);
-            _jumpVelocity = 2f * _jumpHeight / _timeToApex;
+            float timeToApex = _timeToApex * (_medium != null ? _medium.TimeToApexMultiplier : 1f);
+            float gravity = 2f * _jumpHeight / (timeToApex * timeToApex);
+            _jumpVelocity = 2f * _jumpHeight / timeToApex;
 
             float worldGravity = Mathf.Abs(Physics2D.gravity.y);
             _baseGravityScale = worldGravity > 0.0001f ? gravity / worldGravity : 1f;
@@ -689,6 +724,10 @@ namespace RackAndRun.Player
         {
             float maxSpeed = _isCrouching ? _moveSpeed * _crouchSpeedMultiplier : _moveSpeed;
             maxSpeed *= _externalSpeedMultiplier;
+            if (_medium != null)
+            {
+                maxSpeed *= _medium.SpeedMultiplier;
+            }
             float targetSpeed = _horizontalInput * maxSpeed;
             Vector2 velocity = _rigidbody.linearVelocity;
 
@@ -699,6 +738,10 @@ namespace RackAndRun.Player
             float rate = _isGrounded
                 ? (speedingUp ? _groundAcceleration : _groundDeceleration)
                 : (speedingUp ? _airAcceleration : _airDeceleration);
+            if (_medium != null)
+            {
+                rate *= speedingUp ? _medium.AccelerationMultiplier : _medium.DecelerationMultiplier;
+            }
 
             velocity.x = Mathf.MoveTowards(velocity.x, targetSpeed, rate * Time.fixedDeltaTime);
             _rigidbody.linearVelocity = velocity;
@@ -720,14 +763,16 @@ namespace RackAndRun.Player
             else if (velocity.y <= 0f && !_isGrounded)
             {
                 _isJumping = false;
-                multiplier = _shortHop ? _shortJumpFallGravityMultiplier : _fallGravityMultiplier;
+                multiplier = _medium != null ? _medium.FallGravityMultiplier
+                    : _shortHop ? _shortJumpFallGravityMultiplier : _fallGravityMultiplier;
             }
 
             _rigidbody.gravityScale = _baseGravityScale * multiplier;
 
-            if (velocity.y < -_maxFallSpeed)
+            float maxFallSpeed = _medium != null ? _medium.MaxFallSpeed : _maxFallSpeed;
+            if (velocity.y < -maxFallSpeed)
             {
-                velocity.y = -_maxFallSpeed;
+                velocity.y = -maxFallSpeed;
                 _rigidbody.linearVelocity = velocity;
             }
         }

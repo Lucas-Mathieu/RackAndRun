@@ -143,7 +143,24 @@ namespace RackAndRun.Weapon
 
         void Start()
         {
-            SelectWeapon(_startWeaponIndex);
+            SelectWeapon(StartIndex());
+        }
+
+        // Arme choisie au menu (difficulté) si elle est sur le plateau, sinon l'arme de départ de la scène.
+        int StartIndex()
+        {
+            string chosen = WeaponSelection.WeaponPrefab;
+            if (!string.IsNullOrEmpty(chosen))
+            {
+                for (int i = 0; i < _weapons.Length; i++)
+                {
+                    if (_weapons[i].Weapon && _weapons[i].Weapon.gameObject.name == chosen) return i;
+                }
+
+                Debug.LogWarning($"[WeaponZone] Arme choisie introuvable sur le plateau : {chosen}.");
+            }
+
+            return _startWeaponIndex;
         }
 
         void OnDisable()

@@ -87,6 +87,7 @@ namespace RackAndRun.UI
 
         private void Awake()
         {
+            CanvasFit.Apply(this);
             if (_pauseAction.bindings.Count == 0)
             {
                 _pauseAction.AddBinding("<Keyboard>/escape");
@@ -150,6 +151,12 @@ namespace RackAndRun.UI
         // Échap ferme ce qui est au premier plan : la confirmation, puis le sous-menu, puis le menu.
         private void OnPausePressed()
         {
+            // Échap pendant la saisie d'une touche (options) annule la saisie, rien d'autre.
+            if (KeyBindingRow.IsRebinding)
+            {
+                return;
+            }
+
             if (!IsPaused)
             {
                 Pause();

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using RackAndRun.Combat;
 using RackAndRun.Enemies;
+using RackAndRun.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -24,8 +25,18 @@ namespace RackAndRun.Level
         [SerializeField] private Vector2 _livesPosition = new Vector2(24f, 72f);
         [Tooltip("Taille du texte du compteur de vies, pour une hauteur de 1080.")]
         [SerializeField, Min(8)] private int _fontSize = 30;
-        [Tooltip("Durée d'affichage des messages (checkpoint, vie perdue, partie terminée) (s).")]
-        [SerializeField, Min(0f)] private float _messageDuration = 2.5f;
+
+        [Header("Message de checkpoint")]
+        [Tooltip("Texte qui s'élève du checkpoint quand le joueur l'atteint.")]
+        [SerializeField] private string _checkpointText = "CHECKPOINT";
+        [Tooltip("Taille du texte, pour une hauteur d'écran de 1080.")]
+        [SerializeField, Min(8)] private int _checkpointFontSize = 20;
+        [Tooltip("Hauteur dont le texte monte depuis le pied du checkpoint (m).")]
+        [SerializeField, Min(0f)] private float _checkpointRise = 2.4f;
+        [Tooltip("Durée de la montée, fondu compris (s).")]
+        [SerializeField, Min(0.1f)] private float _checkpointDuration = 1.6f;
+        [Tooltip("Part de la durée passée à apparaître, puis à s'effacer (0 à 0,5).")]
+        [SerializeField, Range(0f, 0.5f)] private float _checkpointFade = 0.25f;
 
         // Progression gardée d'un rechargement à l'autre de la même scène.
         private static string _sceneKey;
@@ -34,10 +45,11 @@ namespace RackAndRun.Level
         private static Vector3 _checkpointPosition;
         private static readonly HashSet<string> _cleared = new HashSet<string>();
         private static readonly HashSet<string> _killedSinceCheckpoint = new HashSet<string>();
-        private static string _pendingMessage;
 
-        private string _message;
-        private float _messageUntil;
+        // Message de checkpoint en cours : il part du pied du checkpoint, dans le monde (il défile avec le niveau).
+        private bool _popupActive;
+        private Vector3 _popupOrigin;
+        private float _popupStart;
         private Health _playerHealth;
         private GUIStyle _style;
 
@@ -52,7 +64,6 @@ namespace RackAndRun.Level
         private static void ResetStatics()
         {
             _sceneKey = null;
-            _pendingMessage = null;
             Current = null;
         }
 
@@ -69,12 +80,6 @@ namespace RackAndRun.Level
             // Ce qui a été tué depuis le dernier checkpoint revient à chaque vie.
             _killedSinceCheckpoint.Clear();
             EnemyBase.AnyDied += OnEnemyDied;
-
-            if (!string.IsNullOrEmpty(_pendingMessage))
-            {
-                ShowMessage(_pendingMessage);
-                _pendingMessage = null;
-            }
         }
 
         private void Start()
@@ -149,7 +154,6 @@ namespace RackAndRun.Level
         public static void ResetProgress()
         {
             _sceneKey = null;
-            _pendingMessage = null;
         }
 
         /// <summary>Le joueur touche un checkpoint. Faux s'il en avait déjà atteint un plus loin.</summary>
@@ -165,7 +169,7 @@ namespace RackAndRun.Level
             // Les ennemis tués jusqu'ici restent morts pour la suite.
             _cleared.UnionWith(_killedSinceCheckpoint);
             _killedSinceCheckpoint.Clear();
-            ShowMessage("CHECKPOINT");
+            ShowCheckpointMessage(checkpoint.transform.position);
             return true;
         }
 
@@ -187,26 +191,30 @@ namespace RackAndRun.Level
 
         private void OnPlayerDied()
         {
+            // Pas de message au retour : le compteur de vies suffit.
             _lives--;
-            if (_lives > 0)
+            if (_lives <= 0)
             {
-                _pendingMessage = _lives == 1 ? "DERNIÈRE VIE" : $"VIE PERDUE : {_lives} RESTANTES";
-                return;
+                // Partie terminée : le rechargement qui suit la mort repart du début, avec toutes les vies.
+                ResetRun();
             }
-
-            // Partie terminée : le rechargement qui suit la mort repart du début, avec toutes les vies.
-            ResetRun();
-            _pendingMessage = "PARTIE TERMINÉE";
         }
 
-        private void ShowMessage(string message)
+        private void ShowCheckpointMessage(Vector3 origin)
         {
-            _message = message;
-            _messageUntil = Time.time + _messageDuration;
+            _popupActive = true;
+            _popupOrigin = origin;
+            _popupStart = Time.time;
         }
 
         private void OnGUI()
         {
+            // Rien par-dessus le menu de pause.
+            if (PauseMenu.IsPaused)
+            {
+                return;
+            }
+
             float scale = Screen.height / 1080f;
             if (_style == null)
             {
@@ -218,22 +226,61 @@ namespace RackAndRun.Level
             DrawShadowed(new Rect(_livesPosition.x * scale, _livesPosition.y * scale, 400f * scale, 60f * scale),
                 $"VIES x{Mathf.Max(0, _lives)}");
 
-            if (!string.IsNullOrEmpty(_message) && Time.time < _messageUntil)
-            {
-                _style.fontSize = Mathf.RoundToInt(_fontSize * 1.6f * scale);
-                _style.alignment = TextAnchor.MiddleCenter;
-                // Centré sur la zone de jeu (80 % gauche de l'écran).
-                float gameWidth = Screen.width * 0.8f;
-                DrawShadowed(new Rect(0f, Screen.height * 0.28f, gameWidth, 80f * scale), _message);
-            }
+            DrawCheckpointMessage(scale);
         }
 
-        private void DrawShadowed(Rect rect, string text)
+        /// <summary>
+        /// Texte qui s'élève du pied du checkpoint en ralentissant, apparaît puis s'efface. Placé dans le monde :
+        /// projeté à chaque image par la caméra du jeu et découpé à sa vue (jamais sur la zone de l'arme).
+        /// </summary>
+        private void DrawCheckpointMessage(float scale)
+        {
+            if (!_popupActive || string.IsNullOrEmpty(_checkpointText))
+            {
+                return;
+            }
+
+            float t = (Time.time - _popupStart) / _checkpointDuration;
+            Camera cam = Camera.main;
+            if (t >= 1f || cam == null)
+            {
+                _popupActive = t < 1f;
+                return;
+            }
+
+            float eased = 1f - (1f - t) * (1f - t);
+            Vector3 world = _popupOrigin + Vector3.up * (_checkpointRise * eased);
+            Vector3 screen = cam.WorldToScreenPoint(world);
+            if (screen.z <= 0f)
+            {
+                return;
+            }
+
+            float alpha = 1f;
+            if (_checkpointFade > 0f)
+            {
+                alpha = Mathf.Min(Mathf.Clamp01(t / _checkpointFade), Mathf.Clamp01((1f - t) / _checkpointFade));
+            }
+
+            // Coordonnées GUI (origine en haut), relatives à la vue de la caméra du jeu.
+            Rect view = cam.pixelRect;
+            GUI.BeginGroup(new Rect(view.x, Screen.height - view.yMax, view.width, view.height));
+            _style.fontSize = Mathf.RoundToInt(_checkpointFontSize * scale);
+            _style.alignment = TextAnchor.LowerCenter;
+            float width = 400f * scale;
+            float height = _style.fontSize * 1.6f;
+            float x = screen.x - view.x - width * 0.5f;
+            float y = view.yMax - screen.y - height;
+            DrawShadowed(new Rect(x, y, width, height), _checkpointText, alpha);
+            GUI.EndGroup();
+        }
+
+        private void DrawShadowed(Rect rect, string text, float alpha = 1f)
         {
             Color previous = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.75f);
+            GUI.color = new Color(0f, 0f, 0f, 0.75f * alpha);
             GUI.Label(new Rect(rect.x + 2f, rect.y + 2f, rect.width, rect.height), text, _style);
-            GUI.color = new Color(1f, 0.95f, 0.8f, 1f);
+            GUI.color = new Color(1f, 0.95f, 0.8f, alpha);
             GUI.Label(rect, text, _style);
             GUI.color = previous;
         }
