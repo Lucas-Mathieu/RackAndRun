@@ -36,7 +36,7 @@ namespace RackAndRun.EditorTools
     {
         // À incrémenter quand le contenu généré change : les démos d'une version antérieure sont régénérées
         // automatiquement au chargement de l'éditeur. La version est portée par un objet marqueur dans la scène.
-        private const int BuilderVersion = 14;
+        private const int BuilderVersion = 19;
         private static readonly string VersionMarkerName = $"DemoBuildInfo (v{BuilderVersion})";
         private static readonly string AutoBuildSessionKey = $"RackAndRun.DemoSceneBuilder.AutoBuildTried.v{BuilderVersion}";
 
@@ -475,6 +475,9 @@ namespace RackAndRun.EditorTools
             var crosshair = new SerializedObject(new GameObject("Crosshair").AddComponent<CrosshairCursor>());
             crosshair.FindProperty("_layout").objectReferenceValue = layout;
             crosshair.ApplyModifiedPropertiesWithoutUndo();
+
+            // Menu de pause (Échap).
+            PauseMenuBuilder.Build();
 
             // Marqueur de version, lu par IsUpToDate pour savoir si la démo doit être régénérée.
             new GameObject(VersionMarkerName);
