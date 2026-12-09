@@ -266,13 +266,16 @@ namespace RackAndRun.Enemies
                 return;
             }
 
+            bool visible = _emerged > 0f;
             float eased = 1f - (1f - _emerged) * (1f - _emerged);
             Vector3 scale = _modelBaseScale;
-            scale.y *= Mathf.Max(0.001f, eased);
+            // Caché (modèle désactivé) : échelle de base, pour que PixelArtStyle, qui mesure les pièces à son
+            // activation, ne calcule pas ses contours sur un modèle écrasé.
+            scale.y *= visible ? Mathf.Max(0.001f, eased) : 1f;
             _model.localScale = scale;
 
-            bool visible = _emerged > 0f;
             if (_model.gameObject.activeSelf != visible)
+
             {
                 _model.gameObject.SetActive(visible);
             }
