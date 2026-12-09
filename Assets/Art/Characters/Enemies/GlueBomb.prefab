@@ -202,6 +202,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.LobbedProjectile
   _explosionRadius: 0
+  _deathType: 2
   _impactEffectPrefab: {fileID: 0}
   _groundSpawnPrefab: {fileID: 1933072953989629816, guid: 16669b436b0bfcb47b915609a4b90592, type: 3}
   _landingMarkerPrefab: {fileID: 4543554773110587572, guid: f18ab3667a5f9b544ba1fca1a67e6367, type: 3}
