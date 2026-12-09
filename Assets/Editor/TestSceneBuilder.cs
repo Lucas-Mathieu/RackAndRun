@@ -414,7 +414,7 @@ namespace RackAndRun.EditorTools
         }
 
         /// <summary>Matériau sans friction : évite que le joueur reste collé contre un mur ou un bord.</summary>
-        private static PhysicsMaterial2D GetOrCreateNoFrictionMaterial()
+        internal static PhysicsMaterial2D GetOrCreateNoFrictionMaterial()
         {
             var material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(NoFrictionMaterialPath);
             if (material != null)
@@ -430,7 +430,7 @@ namespace RackAndRun.EditorTools
         }
 
         /// <summary>Retrouve la référence d'action générée par l'importeur du fichier .inputactions.</summary>
-        private static InputActionReference FindActionReference(string mapName, string actionName)
+        internal static InputActionReference FindActionReference(string mapName, string actionName)
         {
             foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(InputActionsPath))
             {

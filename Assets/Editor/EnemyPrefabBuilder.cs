@@ -8,13 +8,20 @@ using UnityEngine.Rendering;
 namespace RackAndRun.EditorTools
 {
     /// <summary>
-    /// Génère les prefabs des ennemis (infanterie, cafard) et de leur projectile, en cubes comme le soldat.
+    /// Génère les prefabs des ennemis (infanterie, cafard, unité lourde, unité de soutien volante), de leurs projectiles
+    /// et des zones qu'ils laissent au sol, en cubes comme le soldat.
     /// Les réglages de gameplay posés ici ne sont que des valeurs de départ : ils s'ajustent ensuite dans l'Inspector.
     /// </summary>
     public static class EnemyPrefabBuilder
     {
         private const string OutputFolder = "Assets/Art/Characters/Enemies";
         private const string MaterialFolder = OutputFolder + "/Materials";
+
+        // Même ordre d'affichage que les personnages des scènes démo : devant le terrain, derrière le premier plan.
+        private const int SortingOrder = 7;
+
+        // Vrai : les prefabs déjà présents sont gardés tels quels (réglages de l'Inspector compris).
+        private static bool _onlyMissing;
 
         [MenuItem("RackAndRun/Generate Enemy Prefabs")]
         public static void Generate()
@@ -29,19 +36,48 @@ namespace RackAndRun.EditorTools
                 return;
             }
 
+            GenerateAll(false);
+            Debug.Log($"Ennemis générés dans {OutputFolder}");
+        }
+
+        /// <summary>Crée uniquement les prefabs absents, sans toucher aux autres ni poser de question.</summary>
+        public static void GenerateMissing()
+        {
+            GenerateAll(true);
+        }
+
+        private static void GenerateAll(bool onlyMissing)
+        {
+            _onlyMissing = onlyMissing;
             Directory.CreateDirectory(MaterialFolder);
             AssetDatabase.Refresh();
 
             Projectile bullet = BuildBullet();
+            GameObject explosion = BuildExplosion();
+            GameObject marker = BuildLandingMarker();
+            LobbedProjectile grenade = BuildGrenade(explosion, marker);
+            LobbedProjectile fireBomb = BuildZoneBomb("FireBomb", "FireBombShell", "8A2A16", BuildFireZone(), marker);
+            LobbedProjectile glueBomb = BuildZoneBomb("GlueBomb", "GlueBombShell", "9A8A2A", BuildGlueZone(), marker);
+
             BuildInfantry(bullet);
             BuildCafard();
+            BuildHeavy(bullet, grenade);
+            BuildSupport(fireBomb, glueBomb);
 
             AssetDatabase.SaveAssets();
-            Debug.Log($"Ennemis générés dans {OutputFolder}");
         }
+
+        // ------------------------------------------------------------------
+        // Projectiles, effets et zones
+        // ------------------------------------------------------------------
 
         private static Projectile BuildBullet()
         {
+            if (TryLoadExisting("EnemyBullet", out Projectile existing))
+            {
+                return existing;
+            }
+
             var root = new GameObject("EnemyBullet");
             root.AddComponent<Rigidbody2D>().gravityScale = 0f;
             CircleCollider2D trigger = root.AddComponent<CircleCollider2D>();
@@ -53,8 +89,157 @@ namespace RackAndRun.EditorTools
             return Save(root).GetComponent<Projectile>();
         }
 
+        private static GameObject BuildExplosion()
+        {
+            if (TryLoadExisting("Explosion", out GameObject existing))
+            {
+                return existing;
+            }
+
+            // Carré de la taille du rayon d'explosion de la grenade (2 m).
+            var root = new GameObject("Explosion");
+            root.AddComponent<TimedEffect>();
+            AddBox(root.transform, "Blast", "Explosion", "F2994A", Vector3.zero, new Vector3(4f, 4f, 0.1f));
+            AddBox(root.transform, "Core", "ExplosionCore", "FFF2B0", new Vector3(0f, 0f, -0.1f), new Vector3(2f, 2f, 0.1f));
+            return Save(root);
+        }
+
+        private static GameObject BuildLandingMarker()
+        {
+            if (TryLoadExisting("LandingMarker", out GameObject existing))
+            {
+                return existing;
+            }
+
+            var root = new GameObject("LandingMarker");
+            AddBox(root.transform, "Line", "LandingMarker", "E63946", new Vector3(0f, 0.05f, 0f), new Vector3(1.6f, 0.1f, 0.1f));
+            AddBox(root.transform, "Post", "LandingMarker", "E63946", new Vector3(0f, 0.35f, 0f), new Vector3(0.1f, 0.5f, 0.1f));
+            return Save(root);
+        }
+
+        private static LobbedProjectile BuildGrenade(GameObject explosion, GameObject marker)
+        {
+            if (TryLoadExisting("Grenade", out LobbedProjectile existing))
+            {
+                return existing;
+            }
+
+            GameObject root = NewLobbed("Grenade", 0.15f);
+            // Grenade à manche.
+            AddBox(root.transform, "Head", "GrenadeHead", "3A4A2A", new Vector3(0f, 0.08f, 0f), new Vector3(0.2f, 0.22f, 0.2f));
+            AddBox(root.transform, "Handle", "GrenadeHandle", "8C6A3A", new Vector3(0f, -0.14f, 0f), new Vector3(0.08f, 0.26f, 0.08f));
+
+            var lobbed = new SerializedObject(root.GetComponent<LobbedProjectile>());
+            lobbed.FindProperty("_explosionRadius").floatValue = 2f;
+            lobbed.FindProperty("_impactEffectPrefab").objectReferenceValue = explosion;
+            lobbed.FindProperty("_landingMarkerPrefab").objectReferenceValue = marker;
+            lobbed.ApplyModifiedPropertiesWithoutUndo();
+
+            return Save(root).GetComponent<LobbedProjectile>();
+        }
+
+        // Charge larguée par l'unité de soutien : pas d'explosion, elle laisse une zone au sol.
+        private static LobbedProjectile BuildZoneBomb(string name, string materialName, string hex, GameObject zone, GameObject marker)
+        {
+            if (TryLoadExisting(name, out LobbedProjectile existing))
+            {
+                return existing;
+            }
+
+            GameObject root = NewLobbed(name, 0.2f);
+            AddBox(root.transform, "Pot", materialName, hex, Vector3.zero, new Vector3(0.35f, 0.4f, 0.35f));
+            AddBox(root.transform, "Lid", "BombLid", "2B2B2B", new Vector3(0f, 0.24f, 0f), new Vector3(0.22f, 0.08f, 0.22f));
+
+            var lobbed = new SerializedObject(root.GetComponent<LobbedProjectile>());
+            lobbed.FindProperty("_explosionRadius").floatValue = 0f;
+            lobbed.FindProperty("_groundSpawnPrefab").objectReferenceValue = zone;
+            lobbed.FindProperty("_landingMarkerPrefab").objectReferenceValue = marker;
+            lobbed.ApplyModifiedPropertiesWithoutUndo();
+
+            return Save(root).GetComponent<LobbedProjectile>();
+        }
+
+        private static GameObject NewLobbed(string name, float radius)
+        {
+            var root = new GameObject(name);
+            root.AddComponent<Rigidbody2D>().gravityScale = 2f;
+            CircleCollider2D trigger = root.AddComponent<CircleCollider2D>();
+            trigger.radius = radius;
+            trigger.isTrigger = true;
+            root.AddComponent<LobbedProjectile>();
+            return root;
+        }
+
+        // Nappe de feu : interdit le passage par les dégâts.
+        private static GameObject BuildFireZone()
+        {
+            if (TryLoadExisting("FireZone", out GameObject existing))
+            {
+                return existing;
+            }
+
+            GameObject root = NewZone("FireZone", new Vector2(3f, 1f));
+            AddBox(root.transform, "Embers", "FireEmbers", "B23A1E", new Vector3(0f, 0.08f, 0f), new Vector3(3f, 0.16f, 0.3f));
+            AddBox(root.transform, "FlameLeft", "FireFlame", "F2994A", new Vector3(-0.9f, 0.45f, 0f), new Vector3(0.4f, 0.6f, 0.2f));
+            AddBox(root.transform, "FlameMid", "FireFlame", "F2994A", new Vector3(0.1f, 0.6f, 0f), new Vector3(0.5f, 0.9f, 0.2f));
+            AddBox(root.transform, "FlameRight", "FireFlame", "F2994A", new Vector3(1f, 0.4f, 0f), new Vector3(0.4f, 0.5f, 0.2f));
+
+            var zone = new SerializedObject(root.GetComponent<HazardZone>());
+            zone.FindProperty("_lifetime").floatValue = 5f;
+            zone.FindProperty("_damage").floatValue = 1f;
+            zone.FindProperty("_interval").floatValue = 0.6f;
+            zone.FindProperty("_speedMultiplier").floatValue = 1f;
+            zone.ApplyModifiedPropertiesWithoutUndo();
+
+            return Save(root);
+        }
+
+        // Flaque de glu (sève, boue) : ne blesse pas, mais ralentit fortement le joueur.
+        private static GameObject BuildGlueZone()
+        {
+            if (TryLoadExisting("GlueZone", out GameObject existing))
+            {
+                return existing;
+            }
+
+            GameObject root = NewZone("GlueZone", new Vector2(4f, 0.8f));
+            AddBox(root.transform, "Puddle", "GluePuddle", "C9B037", new Vector3(0f, 0.06f, 0f), new Vector3(4f, 0.12f, 0.3f));
+            AddBox(root.transform, "BlobLeft", "GlueBlob", "A8922A", new Vector3(-1.2f, 0.18f, 0f), new Vector3(0.5f, 0.2f, 0.2f));
+            AddBox(root.transform, "BlobRight", "GlueBlob", "A8922A", new Vector3(0.9f, 0.2f, 0f), new Vector3(0.6f, 0.24f, 0.2f));
+
+            var zone = new SerializedObject(root.GetComponent<HazardZone>());
+            zone.FindProperty("_lifetime").floatValue = 7f;
+            zone.FindProperty("_damage").floatValue = 0f;
+            zone.FindProperty("_speedMultiplier").floatValue = 0.4f;
+            zone.ApplyModifiedPropertiesWithoutUndo();
+
+            return Save(root);
+        }
+
+        // Zone au sol : pivot au niveau du sol, trigger au-dessus.
+        private static GameObject NewZone(string name, Vector2 size)
+        {
+            var root = new GameObject(name);
+            BoxCollider2D box = root.AddComponent<BoxCollider2D>();
+            box.size = size;
+            box.offset = new Vector2(0f, size.y * 0.5f);
+            box.isTrigger = true;
+            root.AddComponent<HazardZone>();
+            return root;
+        }
+
+        // ------------------------------------------------------------------
+        // Ennemis
+        // ------------------------------------------------------------------
+
+        // Infanterie : tient sa distance, tire en courte rafale, recule si le joueur colle, avance quand il manipule son arme.
         private static void BuildInfantry(Projectile bullet)
         {
+            if (TryLoadExisting("Infantry", out GameObject _))
+            {
+                return;
+            }
+
             GameObject root = NewEnemy("Infantry", new Vector2(0.4f, 1.8f), out Transform model);
             AddBox(model, "Legs", "InfantryTrousers", "4A4636", new Vector3(0f, 0.4f, 0f), new Vector3(0.3f, 0.8f, 0.4f));
             AddBox(model, "Torso", "InfantryUniform", "B8A46A", new Vector3(0f, 1.1f, 0f), new Vector3(0.36f, 0.6f, 0.5f));
@@ -63,11 +248,23 @@ namespace RackAndRun.EditorTools
             AddBox(model, "Rifle", "InfantryRifle", "2B2B2B", new Vector3(0.45f, 1.1f, -0.28f), new Vector3(0.8f, 0.08f, 0.06f));
 
             var enemy = new SerializedObject(root.GetComponent<Enemy>());
+            enemy.FindProperty("_eyeHeight").floatValue = 1.5f;
             enemy.FindProperty("_attackRange").floatValue = 7f;
+            enemy.FindProperty("_preferredMinRange").floatValue = 3f;
             enemy.FindProperty("_moveSpeed").floatValue = 2f;
-            enemy.FindProperty("_attackCooldown").floatValue = 1.5f;
+            enemy.FindProperty("_jumpHeight").floatValue = 1.1f;
+            enemy.FindProperty("_attackCooldown").floatValue = 1.6f;
+            enemy.FindProperty("_windupTime").floatValue = 0.4f;
+            enemy.FindProperty("_burstCount").intValue = 2;
+            enemy.FindProperty("_burstInterval").floatValue = 0.18f;
+            enemy.FindProperty("_aimSpread").floatValue = 3f;
             enemy.FindProperty("_projectilePrefab").objectReferenceValue = bullet;
             enemy.FindProperty("_muzzleOffset").vector2Value = new Vector2(0.9f, 1.1f);
+            // Joueur occupé par son arme : l'infanterie relâche la pression (avance moins, tire moins souvent et moins juste).
+            enemy.FindProperty("_busyReaction").enumValueIndex = (int)BusyReaction.Ease;
+            enemy.FindProperty("_easeSpeedMultiplier").floatValue = 0.5f;
+            enemy.FindProperty("_easeCooldownMultiplier").floatValue = 1.8f;
+            enemy.FindProperty("_easeSpreadMultiplier").floatValue = 2.5f;
             enemy.FindProperty("_model").objectReferenceValue = model;
             enemy.ApplyModifiedPropertiesWithoutUndo();
             SetMaxHealth(root, 3f);
@@ -75,21 +272,141 @@ namespace RackAndRun.EditorTools
             Save(root);
         }
 
+        // Cafard : assaillant. Se jette sur le joueur d'un bond annoncé, et fonce quand il manipule son arme.
         private static void BuildCafard()
         {
+            if (TryLoadExisting("Cafard", out GameObject _))
+            {
+                return;
+            }
+
             GameObject root = NewEnemy("Cafard", new Vector2(0.7f, 0.75f), out Transform model);
             AddBox(model, "Legs", "CafardLegs", "2A1A10", new Vector3(0f, 0.12f, 0f), new Vector3(0.5f, 0.24f, 0.6f));
             AddBox(model, "Body", "CafardShell", "5A3A22", new Vector3(0f, 0.45f, 0f), new Vector3(0.6f, 0.4f, 0.5f));
             AddBox(model, "Head", "CafardHead", "3B2416", new Vector3(0.35f, 0.6f, 0f), new Vector3(0.25f, 0.25f, 0.3f));
 
             var enemy = new SerializedObject(root.GetComponent<Enemy>());
-            enemy.FindProperty("_attackRange").floatValue = 0.9f;
+            enemy.FindProperty("_eyeHeight").floatValue = 0.5f;
+            enemy.FindProperty("_attackRange").floatValue = 1.6f;
             enemy.FindProperty("_moveSpeed").floatValue = 3.5f;
-            enemy.FindProperty("_attackCooldown").floatValue = 0.8f;
-            enemy.FindProperty("_rushWhenPlayerBusy").boolValue = true;
+            enemy.FindProperty("_jumpHeight").floatValue = 1.6f;
+            enemy.FindProperty("_patrolRadius").floatValue = 3f;
+            enemy.FindProperty("_attackCooldown").floatValue = 0.9f;
+            enemy.FindProperty("_windupTime").floatValue = 0.3f;
+            enemy.FindProperty("_lungeSpeed").floatValue = 9f;
+            enemy.FindProperty("_lungeDuration").floatValue = 0.25f;
+            enemy.FindProperty("_flinchTime").floatValue = 0.15f;
+            enemy.FindProperty("_busyReaction").enumValueIndex = (int)BusyReaction.Press;
             enemy.FindProperty("_model").objectReferenceValue = model;
             enemy.ApplyModifiedPropertiesWithoutUndo();
             SetMaxHealth(root, 2f);
+
+            Save(root);
+        }
+
+        // Unité lourde : mitrailleur. Lent, très résistant, imperturbable sous les tirs ; longue rafale annoncée
+        // et grenade en cloche pour déloger le joueur à couvert.
+        private static void BuildHeavy(Projectile bullet, LobbedProjectile grenade)
+        {
+            if (TryLoadExisting("Heavy", out GameObject _))
+            {
+                return;
+            }
+
+            GameObject root = NewEnemy("Heavy", new Vector2(0.9f, 2.2f), out Transform model);
+            AddBox(model, "Legs", "HeavyTrousers", "3A3A2A", new Vector3(0f, 0.45f, 0f), new Vector3(0.6f, 0.9f, 0.6f));
+            AddBox(model, "Torso", "HeavyUniform", "4F5A32", new Vector3(0f, 1.35f, 0f), new Vector3(0.8f, 0.9f, 0.7f));
+            AddBox(model, "Vest", "HeavyVest", "2E3320", new Vector3(0.05f, 1.4f, 0f), new Vector3(0.84f, 0.5f, 0.74f));
+            AddBox(model, "Head", "InfantrySkin", "D9A679", new Vector3(0.03f, 1.95f, 0f), new Vector3(0.36f, 0.34f, 0.38f));
+            AddBox(model, "Helmet", "HeavyHelmet", "5C6B3A", new Vector3(0.03f, 2.16f, 0f), new Vector3(0.5f, 0.16f, 0.5f));
+            AddBox(model, "MachineGun", "InfantryRifle", "2B2B2B", new Vector3(0.7f, 1.2f, -0.4f), new Vector3(1.3f, 0.16f, 0.12f));
+            AddBox(model, "AmmoDrum", "HeavyAmmo", "1E1E1E", new Vector3(0.55f, 1.02f, -0.4f), new Vector3(0.3f, 0.3f, 0.2f));
+            AddBox(model, "Backpack", "HeavyPack", "6B5A36", new Vector3(-0.5f, 1.4f, 0f), new Vector3(0.3f, 0.7f, 0.6f));
+
+            var enemy = new SerializedObject(root.GetComponent<Enemy>());
+            enemy.FindProperty("_eyeHeight").floatValue = 1.9f;
+            enemy.FindProperty("_detectionRange").floatValue = 14f;
+            enemy.FindProperty("_attackRange").floatValue = 9f;
+            enemy.FindProperty("_moveSpeed").floatValue = 1.2f;
+            // Saut lourd : long élan, arc lent. Il franchit les trous et remonte des creux au lieu d'y rester coincé.
+            enemy.FindProperty("_jumpHeight").floatValue = 1.6f;
+            enemy.FindProperty("_maxJumpDistance").floatValue = 3.5f;
+            enemy.FindProperty("_jumpWindupTime").floatValue = 0.6f;
+            enemy.FindProperty("_jumpGravityMultiplier").floatValue = 0.55f;
+            enemy.FindProperty("_jumpCooldown").floatValue = 1.5f;
+            enemy.FindProperty("_maxStepDown").floatValue = 0.6f;
+            enemy.FindProperty("_patrolRadius").floatValue = 1f;
+            enemy.FindProperty("_attackCooldown").floatValue = 2.8f;
+            enemy.FindProperty("_windupTime").floatValue = 0.8f;
+            enemy.FindProperty("_burstCount").intValue = 7;
+            enemy.FindProperty("_burstInterval").floatValue = 0.1f;
+            enemy.FindProperty("_aimSpread").floatValue = 5f;
+            enemy.FindProperty("_leadFactor").floatValue = 0.3f;
+            enemy.FindProperty("_projectilePrefab").objectReferenceValue = bullet;
+            enemy.FindProperty("_muzzleOffset").vector2Value = new Vector2(1.4f, 1.2f);
+            enemy.FindProperty("_lobPrefab").objectReferenceValue = grenade;
+            enemy.FindProperty("_lobDamage").floatValue = 3f;
+            enemy.FindProperty("_lobCooldown").floatValue = 6f;
+            enemy.FindProperty("_flinchTime").floatValue = 0f;
+            // Joueur occupé par son arme : le lourd gagne du terrain, sans tirer plus souvent ni lancer de grenade.
+            // La menace est de le retrouver plus près une fois l'arme prête, pas de subir plus de dégâts pendant le geste.
+            enemy.FindProperty("_busyReaction").enumValueIndex = (int)BusyReaction.Press;
+            enemy.FindProperty("_rushSpeedMultiplier").floatValue = 1.6f;
+            enemy.FindProperty("_pressRangeFactor").floatValue = 0.6f;
+            enemy.FindProperty("_pressCooldownMultiplier").floatValue = 1f;
+            enemy.FindProperty("_lobWhilePlayerBusy").boolValue = false;
+            enemy.FindProperty("_telegraphScale").floatValue = 0.12f;
+            enemy.FindProperty("_model").objectReferenceValue = model;
+            enemy.ApplyModifiedPropertiesWithoutUndo();
+            SetMaxHealth(root, 18f);
+
+            Save(root);
+        }
+
+        // Unité de soutien volante : frelon géant porteur de charges. Peu de vie, reste hors de portée,
+        // largue alternativement du feu et de la glu devant le joueur.
+        private static void BuildSupport(LobbedProjectile fireBomb, LobbedProjectile glueBomb)
+        {
+            if (TryLoadExisting("Support", out GameObject _))
+            {
+                return;
+            }
+
+            var root = new GameObject("Support");
+            Rigidbody2D body = root.AddComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Kinematic;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            BoxCollider2D box = root.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1.1f, 0.7f);
+            box.isTrigger = true;
+            root.AddComponent<Health>();
+            root.AddComponent<FlyingSupport>();
+
+            Transform model = new GameObject("Model").transform;
+            model.SetParent(root.transform, false);
+            AddBox(model, "Abdomen", "SupportAbdomen", "E0A526", new Vector3(-0.3f, 0f, 0f), new Vector3(0.6f, 0.4f, 0.4f));
+            AddBox(model, "Stripe", "SupportStripe", "1E1A12", new Vector3(-0.3f, 0f, 0f), new Vector3(0.16f, 0.42f, 0.42f));
+            AddBox(model, "Thorax", "SupportThorax", "3A2A14", new Vector3(0.15f, 0.05f, 0f), new Vector3(0.4f, 0.36f, 0.36f));
+            AddBox(model, "Head", "SupportHead", "C98A1E", new Vector3(0.45f, 0.05f, 0f), new Vector3(0.24f, 0.26f, 0.3f));
+            AddBox(model, "Wings", "SupportWings", "D8E4E8", new Vector3(0f, 0.34f, 0f), new Vector3(0.9f, 0.06f, 0.7f));
+            AddBox(model, "Payload", "FireBombShell", "8A2A16", new Vector3(0f, -0.35f, 0f), new Vector3(0.3f, 0.3f, 0.3f));
+
+            var support = new SerializedObject(root.GetComponent<FlyingSupport>());
+            support.FindProperty("_eyeHeight").floatValue = 0f;
+            // Elle vole près du bord haut de l'écran : on tolère qu'elle agisse en le dépassant un peu.
+            support.FindProperty("_screenMargin").floatValue = 2f;
+            support.FindProperty("_hoverHeight").floatValue = 4f;
+            support.FindProperty("_detectionRange").floatValue = 14f;
+            support.FindProperty("_model").objectReferenceValue = model;
+            SerializedProperty payloads = support.FindProperty("_payloads");
+            payloads.arraySize = 2;
+            payloads.GetArrayElementAtIndex(0).objectReferenceValue = glueBomb;
+            payloads.GetArrayElementAtIndex(1).objectReferenceValue = fireBomb;
+            // Joueur occupé par son arme : passages un peu plus fréquents, mais seulement de la glu (gêne sans blesser).
+            support.FindProperty("_busyCooldownMultiplier").floatValue = 0.75f;
+            support.FindProperty("_busyPayloadIndex").intValue = 0;
+            support.ApplyModifiedPropertiesWithoutUndo();
+            SetMaxHealth(root, 3f);
 
             Save(root);
         }
@@ -117,6 +434,13 @@ namespace RackAndRun.EditorTools
             health.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        /// <summary>En mode « manquants seulement », renvoie le prefab déjà présent pour qu'il ne soit pas réécrit.</summary>
+        private static bool TryLoadExisting<T>(string name, out T existing) where T : Object
+        {
+            existing = _onlyMissing ? AssetDatabase.LoadAssetAtPath<T>($"{OutputFolder}/{name}.prefab") : null;
+            return existing != null;
+        }
+
         private static GameObject Save(GameObject root)
         {
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{OutputFolder}/{root.name}.prefab");
@@ -133,6 +457,7 @@ namespace RackAndRun.EditorTools
             renderer.sharedMaterial = GetMaterial(materialName, hex);
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            renderer.sortingOrder = SortingOrder;
 
             box.transform.SetParent(parent, false);
             box.transform.localPosition = center;

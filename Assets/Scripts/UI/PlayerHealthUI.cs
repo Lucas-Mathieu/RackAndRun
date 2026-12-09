@@ -1,6 +1,10 @@
 using System.Collections;
 using RackAndRun.Combat;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+#if UNITY_EDITOR
+using UnityEditor.SceneManagement;
+#endif
 
 namespace RackAndRun.UI
 {
@@ -20,6 +24,11 @@ namespace RackAndRun.UI
         [SerializeField] private Color _deathBackdropTint = new Color(0.142f, 0.138f, 0.138f);
         [Tooltip("Chaque passe divise la résolution du fond par deux : plus il y en a, plus c'est flou.")]
         [SerializeField, Range(1, 6)] private int _deathBlurPasses = 4;
+        [SerializeField] private string _retryText = "Réessayer";
+        [SerializeField] private Vector2 _retryButtonSize = new Vector2(320f, 72f);
+        [SerializeField] private int _retryFontSize = 36;
+        [Tooltip("Écart entre le texte de mort (centre de l'écran) et le haut du bouton.")]
+        [SerializeField] private float _retryButtonSpacing = 70f;
 
         private Health _health;
         private RenderTexture _deathBackdrop;
@@ -101,6 +110,39 @@ namespace RackAndRun.UI
                 fontStyle = FontStyle.Bold
             };
             GUI.Label(screen, _deathText, style);
+
+            var buttonStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = _retryFontSize,
+                fontStyle = FontStyle.Bold
+            };
+            var button = new Rect(
+                (Screen.width - _retryButtonSize.x) * 0.5f,
+                Screen.height * 0.5f + _retryButtonSpacing,
+                _retryButtonSize.x,
+                _retryButtonSize.y);
+            if (GUI.Button(button, _retryText, buttonStyle))
+            {
+                ReloadScene();
+            }
+        }
+
+        /// <summary>Recharge la scène en cours depuis son état d'origine.</summary>
+        private static void ReloadScene()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            if (scene.buildIndex >= 0)
+            {
+                SceneManager.LoadScene(scene.buildIndex);
+                return;
+            }
+
+#if UNITY_EDITOR
+            // Scène absente des Build Settings (démos, scènes de test) : en Play mode dans l'éditeur, on la charge par son chemin.
+            EditorSceneManager.LoadSceneInPlayMode(scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            SceneManager.LoadScene(scene.name);
+#endif
         }
     }
 }

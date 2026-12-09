@@ -27,6 +27,7 @@ namespace RackAndRun.EditorTools
     {
         const string ScenePath = "Assets/Scenes/TestSplitScreen.unity";
         const string WeaponPrefabDir = "Assets/Weapons/Prefabs";
+        const string BallisticsDir = "Assets/Settings/Ballistics";
         const string BackgroundSpritePath = "Assets/Art/Placeholders/GameZone_Sketch.png";
         const string PlayerSpritePath = "Assets/Art/Placeholders/Player_Sketch.png";
         const string UrpAssetPath = "Assets/Settings/UniversalRP.asset";
@@ -55,6 +56,10 @@ namespace RackAndRun.EditorTools
         {
             public string Prefab, ShortName;
             public Vector2 FocusCenter, FocusSize;
+
+            // Profil balistique créé pour l'arme s'il n'existe pas encore (valeurs de départ, réglables ensuite sur l'asset)
+            public int Projectiles;
+            public float SpreadAngle, Damage, SpeedVariation;
         }
 
         // Partie cadrée de chaque arme (voir WeaponZoneSlot), en mètres dans le repère du prefab : X le long du canon, Y en hauteur.
@@ -63,14 +68,19 @@ namespace RackAndRun.EditorTools
         {
             // Carcasse du M16 : de la course du levier d'armement (arrière) à la chambre et au début du garde-main,
             // poignée de transport entière (dégagée sous le bandeau d'incident), et la place du chargeur sous le puits
-            new WeaponDef { Prefab = "M16A3", ShortName = "M16A3", FocusCenter = new Vector2(-0.080f, -0.060f), FocusSize = new Vector2(0.35f, 0.47f) },
-            new WeaponDef { Prefab = "M16A2", ShortName = "M16A2", FocusCenter = new Vector2(-0.080f, -0.060f), FocusSize = new Vector2(0.35f, 0.47f) },
+            new WeaponDef { Prefab = "M16A3", ShortName = "M16A3", FocusCenter = new Vector2(-0.080f, -0.060f), FocusSize = new Vector2(0.35f, 0.47f),
+                Projectiles = 1, SpreadAngle = 1.5f, Damage = 1f },
+            new WeaponDef { Prefab = "M16A2", ShortName = "M16A2", FocusCenter = new Vector2(-0.080f, -0.060f), FocusSize = new Vector2(0.35f, 0.47f),
+                Projectiles = 1, SpreadAngle = 1.5f, Damage = 1f },
             // Glock entier, centré plus bas vers le milieu de la fenêtre (il va de -124 mm à +15 mm en Y, -92 à +109 mm en Z),
             // tout en gardant la place sous la crosse pour le chargeur sorti et le chargeur de rechange.
-            new WeaponDef { Prefab = "Glock17", ShortName = "Glock 17", FocusCenter = new Vector2(0.005f, -0.070f), FocusSize = new Vector2(0.30f, 0.40f) },
+            new WeaponDef { Prefab = "Glock17", ShortName = "Glock 17", FocusCenter = new Vector2(0.005f, -0.070f), FocusSize = new Vector2(0.30f, 0.40f),
+                Projectiles = 1, SpreadAngle = 3f, Damage = 1f },
             // M590 : boîtier (détente, sûreté, verrou, portière) et les deux tiers de la pompe, entière une fois tirée en arrière.
             // Les cartouches libres attendent sous l'arrière du boîtier
-            new WeaponDef { Prefab = "M590", ShortName = "M590A1", FocusCenter = new Vector2(0.0275f, -0.03f), FocusSize = new Vector2(0.445f, 0.34f) },
+            new WeaponDef { Prefab = "M590", ShortName = "M590A1", FocusCenter = new Vector2(0.0275f, -0.03f), FocusSize = new Vector2(0.445f, 0.34f),
+                // Chevrotine : gerbe de plombs qui s'ouvre avec la distance
+                Projectiles = 8, SpreadAngle = 14f, Damage = 0.75f, SpeedVariation = 0.12f },
         };
 
         static SplitScreenSceneBuilder()
@@ -253,51 +263,86 @@ namespace RackAndRun.EditorTools
 
         static void Populate()
         {
-            int renderer3D = Find3DRendererIndex();
             var spriteMaterial = AssetDatabase.LoadAssetAtPath<Material>(UnlitSpriteMaterialPath);
             if (!spriteMaterial)
                 Debug.LogWarning($"[RackAndRun] Matériau introuvable : {UnlitSpriteMaterialPath}. Les sprites placeholder gardent le matériau par défaut.");
 
-            // --- Racine : découpage de l'écran, zone d'arme, HUD
-            var root = new GameObject("SplitScreen");
-            var layout = root.AddComponent<SplitScreenLayout>();
-            var hud = root.AddComponent<WeaponZoneHud>();
-            var zone = root.AddComponent<WeaponZoneController>();
-
-            // --- Caméras
+            // --- Écran divisé : découpage, zone d'arme, HUD, caméra et plateau de l'arme
             Camera gameCam = CreateGameCamera();
+            AddWeaponZone(gameCam, WeaponStagePosition, null, out SplitScreenLayout layout, out WeaponZoneController zone);
+            Edit(layout, so => Prop(so, "_sceneBuilderVersion").intValue = BuilderVersion);
+
+            // --- Zone de jeu : croquis placeholder
+            SplitScreenShooter shooter = CreateGameZonePlaceholder(spriteMaterial);
+            Edit(shooter, so =>
+            {
+                Prop(so, "_layout").objectReferenceValue = layout;
+                Prop(so, "_weaponZone").objectReferenceValue = zone;
+            });
+        }
+
+        /// <summary>
+        /// Ajoute à la scène active l'écran divisé autour d'une caméra de jeu existante : découpage de l'écran,
+        /// zone de l'arme à droite avec son HUD, sa caméra 3D et son plateau (éclairage studio + armes).
+        /// <paramref name="stagePosition"/> : où poser le plateau, loin du niveau pour que la caméra de jeu ne le voie jamais.
+        /// <paramref name="startWeaponPrefab"/> : nom du prefab de l'arme présentée au départ (null = la première).
+        /// </summary>
+        internal static void AddWeaponZone(Camera gameCam, Vector3 stagePosition, string startWeaponPrefab,
+            out SplitScreenLayout layout, out WeaponZoneController zone)
+        {
+            int renderer3D = Find3DRendererIndex();
+
+            var root = new GameObject("SplitScreen");
+            var newLayout = root.AddComponent<SplitScreenLayout>();
+            var hud = root.AddComponent<WeaponZoneHud>();
+            var newZone = root.AddComponent<WeaponZoneController>();
+
             Camera weaponCam = CreateWeaponCamera(renderer3D);
 
-            // --- Plateau d'arme : éclairage studio + armes
+            // Plateau d'arme : éclairage studio + armes
             var stage = new GameObject("WeaponStage").transform;
-            stage.position = WeaponStagePosition;
+            stage.position = stagePosition;
             CreateStudioLighting(stage);
             var slots = CreateWeapons(stage);
             if (slots.Count == 0)
                 throw new InvalidOperationException($"Aucun prefab d'arme trouvé dans {WeaponPrefabDir}. Lance d'abord Tools > Rack & Run > Rebuild Weapons & Scene.");
 
-            // Aperçu en mode édition : la caméra regarde le flanc droit de la première arme (recadrée précisément en Play mode)
-            Vector2 previewCenter = slots[0].def.FocusCenter;
+            int startIndex = Mathf.Max(0, slots.FindIndex(slot => slot.def.Prefab == startWeaponPrefab));
+            if (startWeaponPrefab != null && slots[startIndex].def.Prefab != startWeaponPrefab)
+                Debug.LogWarning($"[RackAndRun] Arme de départ introuvable : {startWeaponPrefab}. {slots[startIndex].def.Prefab} utilisée à la place.");
+
+            // Une seule arme visible : celle de départ reste active pour l'aperçu, le contrôleur gère la suite en jeu
+            for (int i = 0; i < slots.Count; i++)
+                slots[i].weapon.gameObject.SetActive(i == startIndex);
+
+            // Aperçu en mode édition : la caméra regarde le flanc droit de l'arme de départ (recadrée précisément en Play mode)
+            Vector2 previewCenter = slots[startIndex].def.FocusCenter;
             weaponCam.transform.SetPositionAndRotation(
-                WeaponStagePosition + new Vector3(previewCenter.x, previewCenter.y, -1.15f), Quaternion.identity);
+                stagePosition + new Vector3(previewCenter.x, previewCenter.y, -1.15f), Quaternion.identity);
 
-            // --- Zone de jeu : croquis placeholder
-            SplitScreenShooter shooter = CreateGameZonePlaceholder(spriteMaterial);
-
-            // --- Câblage des champs sérialisés
-            Edit(layout, so =>
+            // Un PixelPerfectCamera impose un rendu plein écran : la zone de jeu passe alors par une texture à sa taille,
+            // et sa résolution de référence est rétrécie d'autant en largeur pour garder le même zoom qu'en plein écran.
+            bool pixelPerfect = gameCam.TryGetComponent(out PixelPerfectCamera pixelPerfectCamera);
+            if (pixelPerfect)
             {
+                int width = Mathf.FloorToInt(pixelPerfectCamera.refResolutionX * (1f - WeaponZoneFraction) / 2f) * 2 - 2;
+                pixelPerfectCamera.refResolutionX = Mathf.Max(2, width);
+                EditorUtility.SetDirty(pixelPerfectCamera);
+            }
+
+            Edit(newLayout, so =>
+            {
+                Prop(so, "_gameViewThroughTexture").boolValue = pixelPerfect;
                 Prop(so, "_weaponZoneFraction").floatValue = WeaponZoneFraction;
-                Prop(so, "_sceneBuilderVersion").intValue = BuilderVersion;
                 Prop(so, "_gameCamera").objectReferenceValue = gameCam;
                 Prop(so, "_weaponCamera").objectReferenceValue = weaponCam;
             });
-            Edit(hud, so => Prop(so, "_layout").objectReferenceValue = layout);
-            Edit(zone, so =>
+            Edit(hud, so => Prop(so, "_layout").objectReferenceValue = newLayout);
+            Edit(newZone, so =>
             {
-                Prop(so, "_layout").objectReferenceValue = layout;
+                Prop(so, "_layout").objectReferenceValue = newLayout;
                 Prop(so, "_hud").objectReferenceValue = hud;
-                Prop(so, "_startWeaponIndex").intValue = 0;
+                Prop(so, "_startWeaponIndex").intValue = startIndex;
                 var list = Prop(so, "_weapons");
                 list.arraySize = slots.Count;
                 for (int i = 0; i < slots.Count; i++)
@@ -307,12 +352,8 @@ namespace RackAndRun.EditorTools
                     Rel(element, "_shortName").stringValue = slots[i].def.ShortName;
                     Rel(element, "_focusCenter").vector2Value = slots[i].def.FocusCenter;
                     Rel(element, "_focusSize").vector2Value = slots[i].def.FocusSize;
+                    Rel(element, "_ballistics").objectReferenceValue = GetOrCreateBallistics(slots[i].def);
                 }
-            });
-            Edit(shooter, so =>
-            {
-                Prop(so, "_layout").objectReferenceValue = layout;
-                Prop(so, "_weaponZone").objectReferenceValue = zone;
             });
 
             // Même ambiance lumineuse que la vitrine : l'acier sombre et le polymère restent lisibles
@@ -320,6 +361,34 @@ namespace RackAndRun.EditorTools
             RenderSettings.ambientSkyColor = new Color(0.72f, 0.76f, 0.82f);
             RenderSettings.ambientEquatorColor = new Color(0.50f, 0.54f, 0.59f);
             RenderSettings.ambientGroundColor = new Color(0.32f, 0.35f, 0.39f);
+
+            layout = newLayout;
+            zone = newZone;
+        }
+
+        /// <summary>Profil balistique de l'arme. Un profil déjà présent est gardé tel quel : ses réglages ne sont pas écrasés.</summary>
+        static WeaponBallisticsProfile GetOrCreateBallistics(WeaponDef def)
+        {
+            string path = $"{BallisticsDir}/{def.Prefab}.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<WeaponBallisticsProfile>(path);
+            if (profile) return profile;
+
+            if (!AssetDatabase.IsValidFolder(BallisticsDir))
+            {
+                Directory.CreateDirectory(BallisticsDir);
+                AssetDatabase.Refresh();
+            }
+
+            profile = ScriptableObject.CreateInstance<WeaponBallisticsProfile>();
+            Edit(profile, so =>
+            {
+                Prop(so, "_projectilesPerShot").intValue = Mathf.Max(1, def.Projectiles);
+                Prop(so, "_spreadAngle").floatValue = def.SpreadAngle;
+                Prop(so, "_damagePerProjectile").floatValue = def.Damage;
+                Prop(so, "_speedVariation").floatValue = def.SpeedVariation;
+            });
+            AssetDatabase.CreateAsset(profile, path);
+            return profile;
         }
 
         static Camera CreateGameCamera()

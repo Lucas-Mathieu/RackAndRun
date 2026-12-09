@@ -87,7 +87,7 @@ namespace RackRun.Weapons
         // Hands-in-chamber jammed round drag
         bool _draggingJammed;
         Vector3 _jamDragOffset;
-        float _jamTensionHintTimer;
+        float _nextJamTensionSound;
 
         WeaponControlZone _slideZone;
         WeaponControlZone _slideStopZone;
@@ -121,10 +121,20 @@ namespace RackRun.Weapons
         static Vector3 UDir(double x, double y, double z) => new Vector3((float)-y, (float)z, (float)x).normalized;
         static Vector3 MakeAxis(double[] w) { G.UnityAxis(w, out double x, out double y, out double z); return new Vector3((float)x, (float)y, (float)z).normalized; }
 
-        protected override WeaponAudio.SoundId ShotSound => WeaponAudio.SoundId.Shot9mm;
         protected override float RecoilBackImpulse => 0.012f;
         protected override float RecoilPitchImpulse => 1.45f;
         protected override float RecoilBoltKickScale => 0.0014f;
+
+        // Sons propres au Glock 17 (Lockwork, G17Weapon.Sounds) : son coup de 9 mm et sa glissière de pistolet
+        static readonly Dictionary<WeaponSfxId, string> SoundStems = new Dictionary<WeaponSfxId, string>
+        {
+            { WeaponSfxId.Shot, "g17_shot" },
+            { WeaponSfxId.CarrierRear, "g17_slide_rear" },
+            { WeaponSfxId.CarrierHome, "g17_slide_home" },
+        };
+        protected override IReadOnlyDictionary<WeaponSfxId, string> WeaponSoundStems => SoundStems;
+        protected override float DefaultRearLoudSpeed => 6f;
+        protected override float DefaultHomeLoudSpeed => 6f;
         public override bool IsHeldOpen => _a != null && _a.SlideStop != null && _a.SlideStop.Holding;
         public override string ModeLabel => "SEMI-AUTO";
         public override Vector3 MagInsertAxisLocal => MagAxis;
@@ -397,7 +407,7 @@ namespace RackRun.Weapons
             if (_magUnseated && !MagOut)
             {
                 _magUnseatedTargetDrop = UnseatedRecoilDrop;
-                PlayClipOrFallback(MalfunctionAudio.MagUnseatedThud, WeaponAudio.SoundId.MagClick, 0.55f);
+                PlaySfx(WeaponSfxId.MagOut, 0.6f);
                 ReportMalfunction(
                     MalfunctionType.UnseatedMag,
                     "CHARGEUR MAL ENGAGÉ (Délogé par le recul !)",
@@ -454,7 +464,6 @@ namespace RackRun.Weapons
                     _magDropNow = UnseatedClosedBoltDrop;
                     _heldMagRounds = Math.Max(1, _a.MagRounds > 0 ? _a.MagRounds : 16);
                     _a.TakeMagazine();
-                    PlayClipOrFallback(MalfunctionAudio.MagUnseatedThud, WeaponAudio.SoundId.MagClick, 0.55f);
                     ReportMalfunction(
                         MalfunctionType.UnseatedMag,
                         "CHARGEUR MAL ENGAGÉ",
@@ -582,7 +591,6 @@ namespace RackRun.Weapons
             if (!_outOfBattery || _a == null || _a.Breech == null) return;
             _outOfBattery = false;
             _a.Breech.ExternalMin = 0;
-            WeaponAudio.Play(WeaponAudio.SoundId.BoltHome, 0.65f);
             ClearReportedMalfunction("Culasse verrouillée !");
         }
 
@@ -606,8 +614,8 @@ namespace RackRun.Weapons
             base.BeginMagDrag();
             _pullingSeatedMag = false;
             _startedPullFromSeated = false;
-            _hitClosedBoltWall = false;
             _closedBoltPush.Reset();
+            _hitClosedBoltWall = false;
             if (MagOut && !_looseMag.TryGrab()) return; // en chute : rien à saisir
             _draggingMag = true;
             _pullingSeatedMag = !MagOut && !_magUnseated;
@@ -634,7 +642,6 @@ namespace RackRun.Weapons
                 _a.Breech.ExternalMin = _a.Breech.JamX;
             }
             _looseMag.HoldAtWell();
-            WeaponAudio.Play(WeaponAudio.SoundId.MagClick, 0.75f);
         }
 
         public override void UpdateMagDrag(float metersUp, Vector3 localDeltaMeters)
@@ -685,7 +692,12 @@ namespace RackRun.Weapons
             sideways.x = 0f;
             // Seuils plus larges que ceux de la capture, pour ne pas osciller entre « libre » et « guidé »
             float leaveMargin = Mathf.Max(0.005f, LooseItems.CaptureRadius) + 0.03f;
-            bool pulledAway = _magDragStartDrop - up > MagDropMeters + leaveMargin || sideways.magnitude > leaveMargin;
+            // Près de la butée, ou en appui contre la culasse fermée, le chargeur est tenu par le puits : un écart
+            // latéral du pointeur ne le fait plus ressortir. Sinon une poussée qui ne suit pas exactement l'axe du puits
+            // (incliné sur le Glock) le relâchait en pleine poussée et remettait l'effort à zéro.
+            bool heldByWell = _magDragStartDrop - up <= UnseatedClosedBoltDrop + 0.035f;
+            bool pulledAway = _magDragStartDrop - up > MagDropMeters + leaveMargin
+                              || (!heldByWell && sideways.magnitude > leaveMargin);
             if (MagOut && _looseMag.Current == LooseMagazine.Phase.OnRail && pulledAway)
             {
                 // Le joueur redescend franchement sous le puits ou s'en écarte : le chargeur redevient libre
@@ -706,28 +718,29 @@ namespace RackRun.Weapons
             float targetDrop = _magDragStartDrop - metersUp;
             if (slideClosed && targetDrop < UnseatedClosedBoltDrop)
             {
+                // Le chargeur bute sous la culasse fermée
                 if (!_hitClosedBoltWall)
                 {
                     _hitClosedBoltWall = true;
-                    PlayClipOrFallback(MalfunctionAudio.MagUnseatedThud, WeaponAudio.SoundId.MagClick, 0.35f);
+                    PlaySfx(WeaponSfxId.MagIn, 0.35f);
                 }
                 float over = UnseatedClosedBoltDrop - targetDrop;
                 float effort = _closedBoltPush.EvaluateEffort(over, ClosedBoltInsert);
                 if (effort >= 1f)
                 {
-                    SeatMagazineHome(withTapSound: true);
+                    SeatMagazineHome();
                     _draggingMag = false;
                     return;
                 }
                 _magDropNow = Mathf.Lerp(UnseatedClosedBoltDrop, 0.0025f, Mathf.Clamp01(effort));
                 return;
             }
-            if (targetDrop > UnseatedClosedBoltDrop + 0.015f) _hitClosedBoltWall = false;
             _magDropNow = Mathf.Clamp(targetDrop, 0f, MagDropMeters);
+            if (targetDrop > UnseatedClosedBoltDrop + 0.004f) _hitClosedBoltWall = false;
 
             if (_magDropNow <= 0.0012f)
             {
-                SeatMagazineHome(withTapSound: false);
+                SeatMagazineHome();
                 _draggingMag = false;
             }
         }
@@ -756,7 +769,7 @@ namespace RackRun.Weapons
             {
                 if (_magDropNow <= 0.008f && !_looseMag.IsFree)
                 {
-                    SeatMagazineHome(withTapSound: slideClosed);
+                    SeatMagazineHome();
                 }
                 else
                 {
@@ -774,7 +787,7 @@ namespace RackRun.Weapons
             {
                 if (!MagOut && _magUnseated)
                 {
-                    SeatMagazineHome(withTapSound: true);
+                    SeatMagazineHome();
                     return;
                 }
                 if (MagOut)
@@ -789,7 +802,7 @@ namespace RackRun.Weapons
                     _heldMagRounds = _droppedMagRounds;
                     if (!slideClosed)
                     {
-                        SeatMagazineHome(withTapSound: false);
+                        SeatMagazineHome();
                     }
                     else
                     {
@@ -797,7 +810,7 @@ namespace RackRun.Weapons
                         _magUnseated = true;
                         _magUnseatedTargetDrop = UnseatedClosedBoltDrop;
                         _magDropNow = UnseatedClosedBoltDrop;
-                        PlayClipOrFallback(MalfunctionAudio.MagUnseatedThud, WeaponAudio.SoundId.MagClick, 0.50f);
+                        PlaySfx(WeaponSfxId.MagIn, 0.5f);
                         ReportMalfunction(
                             MalfunctionType.UnseatedMag,
                             "CHARGEUR MAL ENGAGÉ (Culasse fermée !)",
@@ -819,7 +832,7 @@ namespace RackRun.Weapons
 
             if (_magDropNow <= 0.002f || (!slideClosed && _magDropNow <= 0.020f))
             {
-                SeatMagazineHome(withTapSound: slideClosed);
+                SeatMagazineHome();
             }
             else if (_magDropNow <= 0.055f)
             {
@@ -827,7 +840,7 @@ namespace RackRun.Weapons
                 MagOut = false;
                 _magUnseated = true;
                 _magUnseatedTargetDrop = UnseatedClosedBoltDrop;
-                PlayClipOrFallback(MalfunctionAudio.MagUnseatedThud, WeaponAudio.SoundId.MagClick, 0.50f);
+                PlaySfx(WeaponSfxId.MagIn, 0.5f);
                 ReportMalfunction(
                     MalfunctionType.UnseatedMag,
                     "CHARGEUR MAL ENGAGÉ (Non verrouillé !)",
@@ -850,7 +863,6 @@ namespace RackRun.Weapons
             base.BeginLooseRoundDrag(zone);
             if (zone != _spareMagZone || _spareMag == null) return;
             _spareHandoff = false;
-            _hitClosedBoltWall = false;
             _closedBoltPush.Reset();
             _spareMag.TryGrab();
         }
@@ -909,7 +921,7 @@ namespace RackRun.Weapons
             _looseMag.TakeOver(residual, lift);
         }
 
-        void SeatMagazineHome(bool withTapSound)
+        void SeatMagazineHome()
         {
             // Le chargeur remis garde ses cartouches ; seul un chargeur neuf (arrivé par le coin) est plein
             int rounds = MagOut ? Mathf.Clamp(_droppedMagRounds, 0, 17) : Math.Max(0, _heldMagRounds);
@@ -920,7 +932,6 @@ namespace RackRun.Weapons
             _a.SetMagazine(rounds, null, MagKind.Good);
             _prevMagCount = rounds;
             _stackHold = 0f;
-            PlayClipOrFallback(withTapSound ? MalfunctionAudio.MagTapSeated : null, WeaponAudio.SoundId.MagClick, 0.90f);
 
             if (ActiveMalfunction == MalfunctionType.UnseatedMag)
             {
@@ -952,6 +963,7 @@ namespace RackRun.Weapons
                     _draggingJammed = false;
                     _jamDragOffset = Vector3.zero;
                     _a.Breech.Stovepipe = false;
+                    PlaySfx(WeaponSfxId.Case, 0.45f);
                     SpawnEjectedVisual(false);
                     ClearReportedMalfunction("Cheminée dégagée à la main !");
                 }
@@ -965,10 +977,11 @@ namespace RackRun.Weapons
                 if (!slideRelieved || !magDropped)
                 {
                     _jamDragOffset = Vector3.ClampMagnitude(localDeltaMeters * 0.12f, 0.0024f);
-                    if (_jamTensionHintTimer <= 0f)
+                    // La cartouche coincée sous la tension du ressort ne fait que tressaillir
+                    if (Time.unscaledTime >= _nextJamTensionSound)
                     {
-                        _jamTensionHintTimer = 0.45f;
-                        WeaponAudio.Play(WeaponAudio.SoundId.SelectorDetent, 0.45f);
+                        _nextJamTensionSound = Time.unscaledTime + 0.45f;
+                        PlaySfx(WeaponSfxId.Detent, 0.4f);
                     }
                     return;
                 }
@@ -1005,6 +1018,7 @@ namespace RackRun.Weapons
 
             if (_round.Length > 0)
             {
+                PlaySfx(WeaponSfxId.RoundClick, 0.5f);
                 var go = CloneRoundVisual(true, "Cleared_9mm_DoubleFeed");
                 Vector3 vel = pullDirLocal.normalized * 1.2f + new Vector3(0.8f, 0.5f, 0f);
                 SpawnFlyingCase(go, HeadRest + Back * 0.020f + pullDirLocal, Quaternion.identity, vel, new Vector3(5f, 7f, 3f), new Vector3(0f, 0f, 0.012f));
@@ -1018,12 +1032,12 @@ namespace RackRun.Weapons
             if (_a.SlideStop.Holding)
             {
                 _stopDownTimer = 0.14f;
-                WeaponAudio.Play(WeaponAudio.SoundId.SelectorDetent, 0.70f);
+                PlaySfx(WeaponSfxId.Dry, 0.2f);
             }
             else if (_a.Slide.X >= G17Action.StopAt - 0.003)
             {
                 _a.StopUp = true;
-                WeaponAudio.Play(WeaponAudio.SoundId.SelectorDetent, 0.65f);
+                PlaySfx(WeaponSfxId.Dry, 0.15f);
             }
         }
 
@@ -1063,7 +1077,6 @@ namespace RackRun.Weapons
                     _a.Breech.FeedT = 0.40;
                     _a.Breech.ExternalMin = _a.Breech.JamX;
                 }
-                WeaponAudio.Play(WeaponAudio.SoundId.MagClick, 0.75f);
             }
             else
             {
@@ -1083,7 +1096,6 @@ namespace RackRun.Weapons
         protected override void BeforeSim(float dt)
         {
             if (_a == null) return;
-            if (_jamTensionHintTimer > 0f) _jamTensionHintTimer -= Time.deltaTime;
 
             if (_a.Breech != null)
             {

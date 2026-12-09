@@ -71,6 +71,44 @@ namespace Lockwork.M590
             if (u > len - CamBlend) return ElevatorDown - 0.5 * v / CamBlend * (len - u) * (len - u);
             return v * (u - 0.5 * CamBlend);
         }
+        /// <summary>The fore-end's travel at which the cam has the elevator at an angle (CamAngle the other way), m.</summary>
+        public static double CamTravel(double angle)
+        {
+            if (angle <= 0) return CamFrom;
+            if (angle >= ElevatorDown) return CamTo;
+            double len = CamTo - CamFrom, v = ElevatorDown / (len - CamBlend), a0 = 0.5 * v * CamBlend;
+            if (angle < a0) return CamFrom + Math.Sqrt(2 * angle * CamBlend / v);
+            if (angle > ElevatorDown - a0) return CamTo - Math.Sqrt(2 * (ElevatorDown - angle) * CamBlend / v);
+            return CamFrom + angle / v + 0.5 * CamBlend;
+        }
+
+        // ---- two shells in the action (2026-12-08, Rack & Run: "améliore le réalisme de la cartouche en train d'être mise en chambre lentement et en reculant la
+        // pompe et rend plus fidèle les double feeding"). The gun is push feed: the bolt's face only pushes the shell, the extractors take its rim at the very end. A
+        // shell left part of the way in when the fore-end is drawn back stays where it is; what becomes of it when the elevator swings down, and of the next shell the
+        // cartridge stop then lets back under it, is below (BeforeStep).
+        /// <summary>The lifted shell's crimp lies this far behind the chamber's mouth (its head at -83.4 mm, 64.3 mm long, the mouth at -16): the bolt's first 3.1 mm
+        /// of push put none of it in the chamber.</summary>
+        public const double NoseToChamber = 0.0031;
+        /// <summary>A shell with at least this much of it in the chamber binds there (a 20.3 mm hull cocked in a 20.6 mm chamber) and stays, hanging, when the elevator
+        /// swings down from under it; with less it tips out and goes down with the elevator, back onto it. m; estimated.</summary>
+        public double ChamberHolds = 0.010;
+        /// <summary>The elevator's angle at which a shell on it meets the underside of one hanging in the chamber (the lifted shell's head 21.4 mm under the hanging
+        /// one's: the lift table's -23.3 mm, at 9.3 deg) and at which its own underside comes down onto a shell that has slipped under it (1.5 deg). Estimated from the
+        /// traced poses.</summary>
+        public static readonly double LiftStopsAt = deg(9.3), DropStopsAt = deg(1.5);
+        /// <summary>A second shell the cartridge stop didn't hold: it waits 3.3 mm out of the tube against the nose of the one on the elevator, and as the elevator lifts
+        /// that one (from 9 deg up) the magazine spring pushes it out under the elevator, to 26 mm out, where its rim catches the elevator's underside. m, m/s (the
+        /// spring's 25 N or so on the column: estimated).</summary>
+        public const double UnderOutMin = 0.0033, UnderOutMax = 0.026, UnderSpeed = 1.2;
+        public static readonly double UnderFrom = deg(9);
+        /// <summary>The ejector has forced the hull out by 72.75 mm of the bolt's travel (EjectAt's note): a stroke stopped short of it throws nothing.</summary>
+        public const double EjectDoneAt = 0.07275;
+        /// <summary>A shell out of the tube under the elevator, how far out (m), and its kind.</summary>
+        public bool ShellUnder { get; private set; }
+        public double UnderOut { get; private set; }
+        public RoundKind UnderKind { get; private set; }
+        /// <summary>How many shells came back down with the elevator (drawn back before they were far enough in).</summary>
+        public int FellBack;
 
         // ---- the hammer: rad, the model's angle (0 built, + toward the firing pin)
         public static readonly double HammerBack = deg(20), Cocked = deg(26.25), StrikeAt = deg(90.5), HammerFwd = deg(91);
@@ -169,25 +207,121 @@ namespace Lockwork.M590
             // with the trigger housing on the bench and sets the fore-end straight to the receiver's cuts, and the housing goes back in with the hammer down. The contact acts
             // only on bodies that meet, so it left the hammer there, and the first pump after the rebuild didn't cock it. Put where the bolt holds it, as it would be.
             if (Has("hammer") && Has("bolt") && _onHammer.Gap < -deg(2)) { Hammer.X = _onHammer.Map.At(Forend.X); Hammer.V = 0; }
+            TwoShells(h);
         }
-        protected override double RestAt(Body b) => b == Hammer ? Cocked : base.RestAt(b);
-        protected override object SaveExtra() => _needReset;
-        protected override void LoadExtra(object extra) { _needReset = extra is bool b && b; }
+
+        /// <summary>
+        /// (2026-12-08) What two shells in the action do to it, each step:
+        /// <list type="bullet">
+        /// <item>A shell the bolt has let go of with too little of it in the chamber comes down with the elevator and lies on it again; the cartridge stop then lets
+        /// nothing more back.</item>
+        /// <item>One far enough in hangs in the chamber. Drawn right back, the fore-end lets the next shell onto the elevator under it (the cartridge stop's gate): a
+        /// double feed. Going forward the elevator lifts that shell against the hanging one and stops there, and the fore-end with it.</item>
+        /// <item>A shell that slipped out of the tube under the elevator (LetUnder) keeps the elevator from coming down: the fore-end stops short of its stroke, too
+        /// short to throw the hull or take another shell.</item>
+        /// </list>
+        /// </summary>
+        void TwoShells(double h)
+        {
+            var br = Breech;
+            if (br.Feeding && !br.OnLifter && Elevator.X > deg(0.5) && InChamber < ChamberHolds)
+            {
+                var k = br.FeedKind; br.Feeding = false; br.FeedT = 0; br.LoadLifter(k); FellBack++;
+            }
+            double min = 0, max = Stroke; bool noEject = false;
+            if (br.Feeding && br.OnLifter)
+            {
+                double stop = CamTravel(LiftStopsAt);
+                if (Forend.X >= stop - 1e-6) min = stop;
+            }
+            if (ShellUnder)
+            {
+                // the elevator down and nothing on it: the shell comes out onto it, as it should have
+                if (!br.OnLifter && Elevator.X > ElevatorDown - deg(1) && UnderOut <= UnderOutMin + 1e-6) { ShellUnder = false; UnderOut = 0; br.LoadLifter(UnderKind); }
+                else
+                {
+                    double want = UnderOutMin + (UnderOutMax - UnderOutMin) * Clamp01((UnderFrom - Elevator.X) / (UnderFrom - DropStopsAt));
+                    if (want > UnderOut) UnderOut = Math.Min(want, UnderOut + UnderSpeed * h);
+                    double g = (UnderOut - UnderOutMin) / (UnderOutMax - UnderOutMin);
+                    if (g > 0.02)
+                    {
+                        double stop = CamTravel(UnderFrom - (UnderFrom - DropStopsAt) * g);
+                        if (Forend.X <= stop + 2e-4) { max = stop; noEject = stop - UnlockTravel < EjectDoneAt; }
+                    }
+                }
+            }
+            Forend.Min = min; Forend.Max = max;
+            br.EjectAt = noEject ? 1 : EjectAt;
+        }
+        static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
+
+        /// <summary>How much of the shell the bolt is feeding is in the chamber, m (negative: its crimp isn't at the mouth yet; 0 when none is on its way).</summary>
+        public double InChamber => Breech.Feeding ? Breech.FeedT * (StripAt - ChamberAt) - NoseToChamber : 0;
+        /// <summary>A shell hangs in the chamber, let go of by the bolt, and another lies on the elevator under it.</summary>
+        public bool IsDoubleFed => Breech.Feeding && Breech.OnLifter;
+        /// <summary>The fore-end is stopped by two shells: going forward on a double feed, or coming back on a shell under the elevator.</summary>
+        public bool LiftStopped => IsDoubleFed && Forend.Min > 0;
+        public bool DropStopped => ShellUnder && Forend.Max < Stroke;
+        /// <summary>The cartridge stop lets a second shell go behind the one on the elevator (a worn or sticking stop; Rack &amp; Run's tube double feed). False if one is
+        /// out already.</summary>
+        public bool LetUnder(RoundKind k = RoundKind.Good)
+        {
+            if (ShellUnder) return false;
+            ShellUnder = true; UnderKind = k; UnderOut = UnderOutMin; return true;
+        }
+        /// <summary>The shell under the elevator thumbed back into the tube past the cartridge stop, or (out: true) drawn down out of the loading port.</summary>
+        public bool ClearUnder(bool outOfThePort)
+        {
+            if (!ShellUnder) return false;
+            ShellUnder = false; UnderOut = 0;
+            if (!outOfThePort) Tube.Rounds.Add(UnderKind);
+            return true;
+        }
+        /// <summary>The shell hanging in the chamber picked out through the ejection port. Returns its kind, or null when none hangs there.</summary>
+        public RoundKind? TakeHanging()
+        {
+            if (!Breech.Feeding) return null;
+            var k = Breech.FeedKind; Breech.Feeding = false; Breech.FeedT = 0; return k;
+        }
+        /// <summary>The shell on the elevator pushed forward into the tube again: only with the elevator down, where it lies in line with the tube.</summary>
+        public bool LiftedBackToTube => Breech.OnLifter && !Tube.Full && Has("cartridge stop") && Elevator.X > ElevatorDown - deg(1.5);
+        public bool PushLiftedBack()
+        {
+            if (!LiftedBackToTube) return false;
+            Breech.OnLifter = false; Tube.Load(Breech.LifterKind); return true;
+        }
+        /// <summary>(a clearing drill's start) A shell left hanging with this much of it in the chamber, as a stroke stopped part of the way forward leaves it.</summary>
+        public void SetHanging(double inChamber, RoundKind k = RoundKind.Good)
+        {
+            ClearChamberOnly();
+            Breech.CaseOnBolt = false; Breech.Feeding = true; Breech.FeedKind = k;
+            Breech.FeedT = Clamp01((inChamber + NoseToChamber) / (StripAt - ChamberAt));
+        }
+        void ClearChamberOnly() { bool on = Breech.OnLifter; var k = Breech.LifterKind; ClearChamber(); if (on) Breech.LoadLifter(k); }
+        protected override double RestAt(Body b) => b == Hammer ? Cocked : b == Forend ? 0 : base.RestAt(b);
+        sealed class Extra { public bool NeedReset, Under; public double UnderOut; public RoundKind UnderKind; }
+        protected override object SaveExtra() => new Extra { NeedReset = _needReset, Under = ShellUnder, UnderOut = UnderOut, UnderKind = UnderKind };
+        protected override void LoadExtra(object extra)
+        {
+            var e = extra as Extra;
+            _needReset = e != null && e.NeedReset; ShellUnder = e != null && e.Under; UnderOut = e != null ? e.UnderOut : 0; UnderKind = e != null ? e.UnderKind : RoundKind.Good;
+        }
 
         // ---- loading by hand
         /// <summary>A shell thumbed into the tube through the loading port: the action shut or open, the elevator out of the way under the bolt (up) or not in front of the tube.</summary>
         public bool LoadTube(RoundKind k = RoundKind.Good) => Has("cartridge stop") && Tube.Load(k);
         /// <summary>The tube can take one through the port now (room in it, and the port not covered by a shell let back onto the elevator).</summary>
-        public bool TubeTakes => !Tube.Full && Has("cartridge stop") && !(Breech.OnLifter && Elevator.X > deg(1));
+        public bool TubeTakes => !Tube.Full && Has("cartridge stop") && !ShellUnder && !(Breech.OnLifter && Elevator.X > deg(1));
         /// <summary>
         /// A shell put into the open action through the ejection port onto the elevator ("the shotshell can be inserted directly into the chamber or placed on top of the
         /// elevator", the 500's manual p 9): the action open past where the bolt's face clears the elevator, nothing on it, the chamber empty.
         /// </summary>
         public bool PlaceOnElevator(RoundKind k = RoundKind.Good)
         {
-            return Forend.X >= StripAt + UnlockTravel + 0.002 && !Breech.OnLifter && Breech.LoadLifter(k);
+            return Forend.X >= StripAt + UnlockTravel + 0.002 && !Breech.OnLifter && !Breech.Feeding && Breech.LoadLifter(k);
         }
-        public bool ElevatorTakes => Forend.X >= StripAt + UnlockTravel + 0.002 && !Breech.OnLifter && !Breech.CaseOnBolt && Has("elevator");
+        /// <summary>(2026-12-08) Not under a shell hanging in the chamber: it fills the port.</summary>
+        public bool ElevatorTakes => Forend.X >= StripAt + UnlockTravel + 0.002 && !Breech.OnLifter && !Breech.CaseOnBolt && !Breech.Feeding && Has("elevator");
 
         // ---- what MEASURE reads (M590Instruments), as the M1911's
         public event Action OnSample;
@@ -207,7 +341,7 @@ namespace Lockwork.M590
             if (Tube.Count != tube) Tube.Set(tube, null, Tube.Fault);
         }
         /// <summary>At rest: shut, the hammer cocked, on SAFE.</summary>
-        public override void AtRest() { base.AtRest(); Hammer.X = Cocked; _needReset = false; base.Mode = 0; }
+        public override void AtRest() { Forend.Min = 0; Forend.Max = Stroke; ShellUnder = false; UnderOut = 0; base.AtRest(); Hammer.X = Cocked; _needReset = false; base.Mode = 0; }
 
         // ---- what the rig and the controls read
         public double HammerDeg => ToDeg(Hammer.X);

@@ -95,6 +95,13 @@ namespace RackAndRun.Player
         [Header("Visuel")]
         [Tooltip("Transform retourné selon la direction et écrasé à l'accroupissement (enfant qui porte le sprite).")]
         [SerializeField] private Transform _visual;
+        [Tooltip("Le personnage regarde toujours vers le viseur (souris), quel que soit le sens de la marche. " +
+                 "Sinon, il regarde dans le sens du déplacement.")]
+        [SerializeField] private bool _faceCrosshair = true;
+        [Tooltip("Caméra qui affiche le personnage, pour placer la souris dans le monde. Vide = Camera.main.")]
+        [SerializeField] private Camera _aimCamera;
+        [Tooltip("Écart horizontal minimal entre le viseur et le personnage pour qu'il se retourne (unités).")]
+        [SerializeField, Min(0f)] private float _facingDeadZone = 0.15f;
 
         // ------------------------------------------------------------------
         // API publique (lecture seule) pour les autres systèmes
@@ -163,6 +170,10 @@ namespace RackAndRun.Player
         // Buffers réutilisés pour éviter les allocations à chaque frame physique.
         private readonly List<Collider2D> _overlapHits = new List<Collider2D>(8);
         private ContactFilter2D _groundFilter;
+
+        // Ralentissements imposés par le niveau ou les ennemis (zones de glu…), par source.
+        private readonly Dictionary<object, float> _speedModifiers = new Dictionary<object, float>();
+        private float _externalSpeedMultiplier = 1f;
 
         // ------------------------------------------------------------------
         // Cycle de vie Unity
@@ -310,7 +321,15 @@ namespace RackAndRun.Player
         /// <summary>Retourne le visuel selon la direction et l'écrase quand on est accroupi.</summary>
         private void UpdateVisual()
         {
-            if (Mathf.Abs(_horizontalInput) > 0.01f)
+            if (_faceCrosshair)
+            {
+                // Souris hors de la vue du jeu (zone de l'arme) : on garde la dernière orientation.
+                if (TryGetCrosshairWorldX(out float aimX) && Mathf.Abs(aimX - transform.position.x) > _facingDeadZone)
+                {
+                    _facingDirection = aimX > transform.position.x ? 1 : -1;
+                }
+            }
+            else if (Mathf.Abs(_horizontalInput) > 0.01f)
             {
                 _facingDirection = _horizontalInput > 0f ? 1 : -1;
             }
@@ -336,6 +355,55 @@ namespace RackAndRun.Player
         // ------------------------------------------------------------------
         // Physique (FixedUpdate)
         // ------------------------------------------------------------------
+
+        /// <summary>
+        /// Propulsion verticale par le décor (champignon) : le joueur monte d'environ <paramref name="height"/> mètres,
+        /// avec la gravité normale du saut. Le contrôle aérien reste entier.
+        /// </summary>
+        public void Bounce(float height)
+        {
+            float gravity = Mathf.Abs(Physics2D.gravity.y) * _baseGravityScale;
+            Vector2 velocity = _rigidbody.linearVelocity;
+            velocity.y = Mathf.Sqrt(2f * gravity * Mathf.Max(0f, height));
+            _rigidbody.linearVelocity = velocity;
+
+            // Ni saut en cours (sa gravité de saut court ne doit pas freiner le rebond), ni saut mémorisé à rejouer.
+            _isGrounded = false;
+            _groundCollider = null;
+            _coyoteCounter = 0f;
+            _jumpBufferCounter = 0f;
+            _isJumping = false;
+            _rigidbody.gravityScale = _baseGravityScale;
+        }
+
+        /// <summary>
+        /// Modifie la vitesse horizontale maximale tant que la source ne retire pas son effet (zone de glu, boue…).
+        /// Réservé au niveau et aux ennemis : l'arme ne ralentit jamais le joueur (pilier de design n°1).
+        /// Plusieurs sources se multiplient.
+        /// </summary>
+        public void SetSpeedModifier(object source, float multiplier)
+        {
+            _speedModifiers[source] = Mathf.Max(0f, multiplier);
+            RecomputeSpeedMultiplier();
+        }
+
+        /// <summary>Retire l'effet posé par <see cref="SetSpeedModifier"/>.</summary>
+        public void ClearSpeedModifier(object source)
+        {
+            if (_speedModifiers.Remove(source))
+            {
+                RecomputeSpeedMultiplier();
+            }
+        }
+
+        private void RecomputeSpeedMultiplier()
+        {
+            _externalSpeedMultiplier = 1f;
+            foreach (float multiplier in _speedModifiers.Values)
+            {
+                _externalSpeedMultiplier *= multiplier;
+            }
+        }
 
         /// <summary>
         /// Déduit la gravité et la vitesse de saut de la hauteur et du temps jusqu'au sommet :
@@ -601,6 +669,7 @@ namespace RackAndRun.Player
         private void HandleHorizontalMovement()
         {
             float maxSpeed = _isCrouching ? _moveSpeed * _crouchSpeedMultiplier : _moveSpeed;
+            maxSpeed *= _externalSpeedMultiplier;
             float targetSpeed = _horizontalInput * maxSpeed;
             Vector2 velocity = _rigidbody.linearVelocity;
 
@@ -647,6 +716,27 @@ namespace RackAndRun.Player
         // ------------------------------------------------------------------
         // Utilitaires
         // ------------------------------------------------------------------
+
+        /// <summary>Position horizontale du viseur dans le monde ; faux si la souris est hors de la vue de la caméra.</summary>
+        private bool TryGetCrosshairWorldX(out float worldX)
+        {
+            worldX = 0f;
+            Camera cam = _aimCamera != null ? _aimCamera : Camera.main;
+            if (cam == null || Mouse.current == null)
+            {
+                return false;
+            }
+
+            Vector2 screen = Mouse.current.position.ReadValue();
+            if (!cam.pixelRect.Contains(screen))
+            {
+                return false;
+            }
+
+            Vector3 point = new Vector3(screen.x, screen.y, Mathf.Abs(cam.transform.position.z - transform.position.z));
+            worldX = cam.ScreenToWorldPoint(point).x;
+            return true;
+        }
 
         /// <summary>OverlapBox sur les layers de sol, résultats dans _overlapHits.</summary>
         private int OverlapGround(Vector2 center, Vector2 size)
