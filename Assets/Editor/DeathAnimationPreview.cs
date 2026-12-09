@@ -44,6 +44,19 @@ namespace RackAndRun.EditorTools
         private static readonly Vector3 GrenadeTo = new Vector3(0.7f, 0.15f, 0f);
         private const float GrenadeArcHeight = 1.2f;
 
+        private const string CafardPrefabPath = "Assets/Art/Characters/Enemies/Cafard.prefab";
+
+        // Cafard de la preview : bondit depuis la droite, puis reste agrippé à la poitrine du soldat.
+        private static readonly Vector3 CafardFrom = new Vector3(3.2f, 0f, -0.2f);
+        private const float CafardLeapHeight = 0.6f;
+        // Position sur le buste, dans le repère du corps (x : devant la poitrine, y : le long du buste).
+        private static readonly Vector2 CafardOnChest = new Vector2(0.27f, 0.05f);
+        // Agitation du cafard pendant la lutte (amplitude en mètres, fréquence en Hz).
+        private const float CafardShake = 0.04f;
+        // Part de l'inclinaison du buste reprise par le cafard (0 : toujours à plat).
+        private const float CafardTilt = 0.12f;
+        private const float CafardShakeRate = 9f;
+
         private const string EnemyBulletPrefabPath = "Assets/Art/Characters/Enemies/EnemyBullet.prefab";
 
         // Balles de la preview : tirées depuis la droite, elles touchent le buste aux temps d'impact du clip.
@@ -69,6 +82,8 @@ namespace RackAndRun.EditorTools
         private static SpriteRenderer[] _sparks;
         private static Sprite[] _sparkFrames;
         private static GameObject _grenade;
+        private static GameObject _cafard;
+        private static Transform _torso;
         private static GameObject _explosion;
         private static Vector3 _explosionScale;
         private static float _explosionDuration;
@@ -91,6 +106,9 @@ namespace RackAndRun.EditorTools
 
         [MenuItem("Tools/Preview mort/Drowning (noyade)")]
         private static void PreviewDrowning() => Open(DeathType.Drowning);
+
+        [MenuItem("Tools/Preview mort/Cafard (bond d'un cafard)")]
+        private static void PreviewCafard() => Open(DeathType.Cafard);
 
         [MenuItem("Tools/Preview mort/Arrêter la preview")]
         private static void StopFromMenu() => Stop();
@@ -159,6 +177,11 @@ namespace RackAndRun.EditorTools
                 BuildSplashes();
             }
 
+            if (type == DeathType.Cafard)
+            {
+                BuildCafard();
+            }
+
             _type = type;
             _startTime = EditorApplication.timeSinceStartup;
             EditorApplication.update += Tick;
@@ -204,6 +227,11 @@ namespace RackAndRun.EditorTools
             {
                 SampleDrowning(loopTime - intro.Duration);
             }
+
+            if (_cafard != null)
+            {
+                SampleCafard(loopTime, intro.Duration, clipTime);
+            }
         }
 
         /// <summary>Durée d'un tour de boucle (chute, clip, pause).</summary>
@@ -217,6 +245,8 @@ namespace RackAndRun.EditorTools
             _player = null;
             _clip = null;
             _grenade = null;
+            _cafard = null;
+            _torso = null;
             _explosion = null;
             _bullets = null;
             _sparks = null;
@@ -240,6 +270,9 @@ namespace RackAndRun.EditorTools
                 case DeathType.Bullet:
                     // Le soldat attend pendant que la première balle vole jusqu'à lui.
                     return new Intro { Duration = BulletFlightTime, FromY = 0f, ToY = 0f };
+                case DeathType.Cafard:
+                    // Le soldat attend au sol pendant le bond du cafard.
+                    return new Intro { Duration = 0.4f, FromY = 0f, ToY = 0f };
                 case DeathType.Grenade:
                     // Le soldat attend au sol pendant que la grenade arrive.
                     return new Intro { Duration = 0.55f, FromY = 0f, ToY = 0f };
@@ -324,6 +357,62 @@ namespace RackAndRun.EditorTools
                         _explosionScale * Mathf.Lerp(_explosionStartScale, 1f, age / _explosionDuration);
                 }
             }
+        }
+
+        // Le prefab de l'ennemi tel quel (aucun script ne tourne en mode édition), tourné vers le soldat.
+        private static void BuildCafard()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CafardPrefabPath);
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[RackAndRun] {CafardPrefabPath} introuvable : preview sans cafard.");
+                return;
+            }
+
+            _cafard = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            _torso = _player.transform.Find("Visual/Hips/Torso");
+        }
+
+        // Bond en cloche jusqu'à la poitrine, puis le cafard suit le buste (chute comprise) et s'agite pendant la lutte.
+        private static void SampleCafard(float loopTime, float impactTime, float clipTime)
+        {
+            Vector3 chest = ChestPoint(out float angle);
+            Vector3 position;
+            if (loopTime < impactTime)
+            {
+                float k = loopTime / impactTime;
+                position = Vector3.Lerp(CafardFrom, chest, k);
+                position.y += CafardLeapHeight * 4f * k * (1f - k);
+                angle = 0f;
+            }
+            else
+            {
+                position = chest;
+                // S'agite tant que le soldat se débat, puis se calme.
+                float struggle = Mathf.Clamp01(1f - (clipTime - 1.2f) / 0.4f);
+                position += new Vector3(Mathf.Sin(clipTime * CafardShakeRate * 2f * Mathf.PI),
+                    Mathf.Abs(Mathf.Cos(clipTime * CafardShakeRate * Mathf.PI)), 0f) * (CafardShake * struggle);
+            }
+
+            _cafard.transform.position = position;
+            // Tourné vers la gauche (vers le soldat) et à plat : il reste sur ses pattes, juste penché vers la tête.
+            _cafard.transform.rotation = Quaternion.Euler(0f, 0f, angle * CafardTilt) * Quaternion.Euler(0f, 180f, 0f);
+        }
+
+        // Point d'accroche sur la poitrine et inclinaison du buste (0 debout, 90 sur le dos).
+        private static Vector3 ChestPoint(out float angle)
+        {
+            angle = 0f;
+            if (_torso == null)
+            {
+                return new Vector3(CafardOnChest.x, 1.1f, -0.2f);
+            }
+
+            angle = Vector2.SignedAngle(Vector2.up, _torso.up);
+            Vector3 offset = Quaternion.Euler(0f, 0f, angle) * new Vector3(CafardOnChest.x, CafardOnChest.y, 0f);
+            Vector3 point = _torso.position + offset;
+            point.z = -0.2f;
+            return point;
         }
 
         /// <summary>

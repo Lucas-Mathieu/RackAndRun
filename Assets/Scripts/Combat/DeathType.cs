@@ -19,6 +19,8 @@ namespace RackAndRun.Combat
         /// <summary>Balles, et cause par défaut des dégâts sans type précis.</summary>
         Bullet,
         /// <summary>Noyade.</summary>
-        Drowning
+        Drowning,
+        /// <summary>Bond d'un cafard : renversé sur le dos, le soldat se débat sous la bête puis lâche prise.</summary>
+        Cafard
     }
 }

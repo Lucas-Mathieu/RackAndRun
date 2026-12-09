@@ -76,6 +76,8 @@ namespace RackAndRun.Enemies
         [Tooltip("Délai entre le moment où l'ennemi repère le joueur et sa première attaque (s).")]
         [SerializeField, Min(0f)] private float _firstAttackDelay = 0.2f;
         [SerializeField] private float _damage = 1f;
+        [Tooltip("Animation de mort du joueur si un coup au corps à corps (bond ou frappe) le tue.")]
+        [SerializeField] private DeathType _meleeDeathType = DeathType.Cafard;
         [Tooltip("Temps de préparation visible avant l'attaque (s) : laisse au joueur le temps de réagir.")]
         [SerializeField, Min(0f)] private float _windupTime = 0.35f;
         [Tooltip("Vide = attaque au corps à corps.")]
@@ -494,7 +496,7 @@ namespace RackAndRun.Enemies
                         // Frappe sur place : le joueur qui s'est écarté pendant la préparation l'évite.
                         if (HasTarget && CombatDistance() <= _attackRange + _meleeReach)
                         {
-                            TargetHealth?.TakeDamage(_damage);
+                            TargetHealth?.TakeDamage(_damage, _meleeDeathType, true, transform.position);
                         }
 
                         FinishAttack();
@@ -527,7 +529,7 @@ namespace RackAndRun.Enemies
                     if (!_lungeHit && HasTarget && CombatDistance() <= _meleeReach)
                     {
                         _lungeHit = true;
-                        TargetHealth?.TakeDamage(_damage);
+                        TargetHealth?.TakeDamage(_damage, _meleeDeathType, true, transform.position);
                     }
 
                     if (Time.time >= _phaseEnd)
