@@ -37,7 +37,7 @@ namespace RackAndRun.EditorTools
     {
         // À incrémenter quand le contenu généré change : les démos d'une version antérieure sont régénérées
         // automatiquement au chargement de l'éditeur. La version est portée par un objet marqueur dans la scène.
-        private const int BuilderVersion = 22;
+        private const int BuilderVersion = 23;
         private static readonly string VersionMarkerName = $"DemoBuildInfo (v{BuilderVersion})";
         private static readonly string AutoBuildSessionKey = $"RackAndRun.DemoSceneBuilder.AutoBuildTried.v{BuilderVersion}";
 
@@ -214,6 +214,7 @@ namespace RackAndRun.EditorTools
             new DemoDefinition
             {
                 // Niveau eau « Remontée du puits » : ascension verticale, ennemis sur les corniches de chaque étage.
+                // Les ennemis y portent masque et tuba et respirent des bulles (DivingGear, posé dans la map).
                 SourcePath = "Assets/Scenes/WaterMap.unity",
                 OutputPath = "Assets/Scenes/Demo_WaterMap.unity",
                 PlayerSpawn = new Vector2(4f, 1f),
