@@ -36,7 +36,7 @@ namespace RackAndRun.EditorTools
     {
         // À incrémenter quand le contenu généré change : les démos d'une version antérieure sont régénérées
         // automatiquement au chargement de l'éditeur. La version est portée par un objet marqueur dans la scène.
-        private const int BuilderVersion = 12;
+        private const int BuilderVersion = 13;
         private static readonly string VersionMarkerName = $"DemoBuildInfo (v{BuilderVersion})";
         private static readonly string AutoBuildSessionKey = $"RackAndRun.DemoSceneBuilder.AutoBuildTried.v{BuilderVersion}";
 
@@ -167,6 +167,33 @@ namespace RackAndRun.EditorTools
                     new Spawn(Infantry, 80f, -4f),
                     new Spawn(Heavy, 83f, -4f),
                     new Spawn(Infantry, 86f, -4f),
+                },
+            },
+            // Niveau eau « Remontée du puits » : on monte de y = 0 au sanctuaire (y = 108). Ennemis sur les paliers,
+            // à l'écart des checkpoints, des geysers et des méduses-champignons. Les ennemis y portent masque et tuba
+            // (DivingGear, posé dans la map).
+            new DemoDefinition
+            {
+                SourcePath = "Assets/Scenes/WaterMap.unity",
+                OutputPath = "Assets/Scenes/Demo_WaterMap.unity",
+                PlayerSpawn = new Vector2(3f, 2f),
+                WeaponPrefab = "Glock17",
+                Enemies = new[]
+                {
+                    new Spawn(Cafard, 15.5f, 2f),
+                    new Spawn(Infantry, 25.5f, 6f),
+                    new Spawn(Infantry, 6.5f, 13f),
+                    new Spawn(Cafard, 12f, 25f),
+                    // Sur une planche one-way (hors du terrain solide) : posé directement sur son dessus.
+                    new Spawn(Infantry, 20f, 26.02f),
+                    new Spawn(Support, 12f, 35f),
+                    new Spawn(Heavy, 27f, 54f),
+                    new Spawn(Infantry, 3f, 59f),
+                    new Spawn(Cafard, 12f, 62.02f),
+                    new Spawn(Infantry, 25.5f, 78.02f),
+                    new Spawn(Support, 13f, 88f),
+                    new Spawn(Heavy, 15f, 102f),
+                    new Spawn(Infantry, 19.5f, 104.02f),
                 },
             },
         };
