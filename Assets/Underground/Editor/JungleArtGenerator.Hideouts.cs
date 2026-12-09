@@ -1,3 +1,4 @@
+using System;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -178,9 +179,76 @@ public static partial class JungleArtGenerator
     }
 
     /// <summary>Sprites des cachettes et tuiles d'accessoires (appelé par GenerateUndergroundArt).</summary>
+    /// <summary>
+    /// Arche de fin du niveau (comme le portique de la jungle et le temple de l'eau) : voûte en pierres de taille,
+    /// clé de voûte gravée, et la lumière du jour qui entre par l'ouverture. 48 x 48, pied au milieu du bas.
+    /// </summary>
+    static Sprite ExitArch()
+    {
+        var c = new Cv(48, 48, 940);
+        const float cx = 23.5f, cy = 28f, rIn = 11f, rOut = 19f;
+        Func<int, int, int, Color32> block = (x, y, s) =>
+        {
+            int row = y / 4, off = (row % 2) * 4, bx = (x + off) / 8;
+            if (y % 4 == 0 || (x + off) % 8 == 0) return UcD;
+            float l = Hash(bx, row, s);
+            Color32 col = l < 0.3f ? UcM : l < 0.7f ? UcM2 : UcL;
+            return y % 4 == 3 ? (col.Equals(UcL) ? UcH : UcL) : col;
+        };
+        // ouverture : la lumière du jour, blanche en bas, plus chaude en haut, avec deux rayons
+        for (int y = 3; y < 40; y++)
+            for (int x = 13; x <= 34; x++)
+            {
+                float dx = x - cx, dy = y - cy;
+                if (y >= cy && dx * dx + dy * dy > rIn * rIn) continue;
+                float t = (y - 3f) / 36f;
+                Color32 col = t < 0.25f ? C("FFF4D2") : t < 0.55f ? C("FFE2A0") : t < 0.8f ? C("F8C878") : C("E8A858");
+                if (((x - y / 2) & 7) == 0 && t > 0.2f) col = C("FFF8E4");                         // rayons obliques
+                c.Set(x, y, col, KUgGlow);
+            }
+        // marche de seuil
+        for (int y = 0; y <= 2; y++) for (int x = 1; x <= 46; x++) c.Set(x, y, y == 2 ? UcTop : block(x, y, 1), KUg);
+        // piliers
+        foreach (var px in new[] { (5, 12, 2), (35, 42, 3) })
+            for (int y = 3; y < (int)cy; y++)
+                for (int x = px.Item1; x <= px.Item2; x++)
+                    c.Set(x, y, x == px.Item1 ? UcH : x == px.Item2 ? UcD : block(x, y, px.Item3), KUg);
+        // impostes (petite corniche où la voûte repose)
+        for (int y = (int)cy - 2; y < (int)cy; y++)
+            foreach (var px in new[] { (4, 13), (34, 43) })
+                for (int x = px.Item1; x <= px.Item2; x++) c.Set(x, y, y == (int)cy - 1 ? UcTop : UcM, KUg);
+        // voûte : claveaux en rayons, clé de voûte au sommet
+        for (int y = (int)cy; y < 48; y++)
+            for (int x = 3; x <= 44; x++)
+            {
+                float dx = x - cx, dy = y - cy, d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (d < rIn || d > rOut) continue;
+                float ang = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;                                 // 0 à droite, 90 en haut
+                bool key = Mathf.Abs(ang - 90f) < 9f;
+                float seg = (ang + 9f) / 18f;
+                bool joint = !key && Mathf.Abs(seg - Mathf.Round(seg)) * 18f < 1.1f;
+                Color32 col = joint ? UcD : key ? UcTop : Hash(Mathf.FloorToInt(seg), 0, 941) < 0.5f ? UcL : UcM2;
+                if (!joint && d > rOut - 1.2f) col = key ? UcTop : UcH;                             // arête éclairée
+                if (!joint && d < rIn + 1.2f) col = UcM;                                             // intrados dans l'ombre
+                c.Set(x, y, col, KUg);
+            }
+        // gravure sur la clé de voûte : une petite pioche
+        foreach (var g in new[] { (22, 43), (23, 43), (24, 43), (25, 43), (21, 42), (26, 42), (23, 42), (23, 41), (23, 40) })
+            c.Set(g.Item1, g.Item2, UcD, KUg);
+        // racines qui pendent de l'intrados
+        foreach (int rx in new[] { 16, 29 })
+        {
+            int top = (int)(cy + Mathf.Sqrt(Mathf.Max(0f, rIn * rIn - (rx - cx) * (rx - cx)))) - 1;
+            int len = 3 + (int)(Hash(rx, 9, 942) * 4);
+            for (int k = 0; k < len; k++) c.Set(rx + (k > 2 ? 1 : 0), top - k, k == len - 1 ? LfL : LfM, KUgWood);
+        }
+        Outline(c, k => k == KUgWood ? BbO : UcO);
+        return USave(c, "Props/Exit_Arch", new Vector2(0.5f, 0f));
+    }
+
     static void HideoutArt()
     {
-        SpiderHoleClosed(); SpiderHoleOpen(); TunnelEntrance();
+        SpiderHoleClosed(); SpiderHoleOpen(); TunnelEntrance(); ExitArch();
         DecorTileU("Sandbags", Sandbags());
         DecorTileU("AmmoCrate", AmmoCrate());
         SimpleTile("Punji_Up", PunjiStakes(), Tile.ColliderType.None, UgTileDir);
