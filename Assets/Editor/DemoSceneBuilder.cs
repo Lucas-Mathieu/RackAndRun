@@ -36,7 +36,7 @@ namespace RackAndRun.EditorTools
     {
         // À incrémenter quand le contenu généré change : les démos d'une version antérieure sont régénérées
         // automatiquement au chargement de l'éditeur. La version est portée par un objet marqueur dans la scène.
-        private const int BuilderVersion = 12;
+        private const int BuilderVersion = 14;
         private static readonly string VersionMarkerName = $"DemoBuildInfo (v{BuilderVersion})";
         private static readonly string AutoBuildSessionKey = $"RackAndRun.DemoSceneBuilder.AutoBuildTried.v{BuilderVersion}";
 
@@ -637,7 +637,8 @@ namespace RackAndRun.EditorTools
                     continue;
                 }
 
-                ConfigureDamageZone(collider.gameObject, true);
+                // Les KillZone de la map sont l'eau : mort par noyade.
+                ConfigureDamageZone(collider.gameObject, true, DeathType.Drowning);
                 count++;
             }
 
@@ -690,10 +691,21 @@ namespace RackAndRun.EditorTools
                 Mathf.Max(0.1f, max.x - min.x - ThornZoneInset),
                 Mathf.Max(0.1f, max.y - min.y - ThornZoneInset));
 
-            ConfigureDamageZone(go, false);
+            ConfigureDamageZone(go, false, ThornDeathType(tilemap.GetTile(new Vector3Int(xStart, y, 0))));
         }
 
-        private static void ConfigureDamageZone(GameObject go, bool instantKill)
+        /// <summary>
+        /// Tête ou pieds : on se fie au sens des épines de la case, pas au contact physique. Des épines tournées vers
+        /// le bas (plafond) ne peuvent toucher que la tête ; toutes les autres (sol, parois) se prennent en tombant ou
+        /// en marchant dedans. Le point de contact ou la vitesse se trompent quand on longe une rangée en sautant.
+        /// </summary>
+        private static DeathType ThornDeathType(TileBase tile)
+        {
+            return tile != null && tile.name.Contains("Down") ? DeathType.SpikesHead : DeathType.Spikes;
+        }
+
+        private static void ConfigureDamageZone(GameObject go, bool instantKill, DeathType deathType,
+            bool playDeathAnimation = true)
         {
             if (!go.TryGetComponent(out DamageZone zone))
             {
@@ -705,6 +717,8 @@ namespace RackAndRun.EditorTools
             so.FindProperty("_damage").floatValue = ThornDamage;
             so.FindProperty("_maxHealthFraction").floatValue = instantKill ? 0f : ThornMaxHealthFraction;
             so.FindProperty("_interval").floatValue = ThornInterval;
+            so.FindProperty("_deathType").enumValueIndex = (int)deathType;
+            so.FindProperty("_playDeathAnimation").boolValue = playDeathAnimation;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -793,7 +807,8 @@ namespace RackAndRun.EditorTools
             var box = go.AddComponent<BoxCollider2D>();
             box.isTrigger = true;
             box.size = new Vector2(right - left, FallZoneHeight);
-            ConfigureDamageZone(go, true);
+            // Chute dans le vide : le joueur est déjà hors de l'écran, pas d'animation, le niveau recommence aussitôt.
+            ConfigureDamageZone(go, true, DeathType.Bullet, false);
         }
 
         /// <summary>
@@ -882,6 +897,9 @@ namespace RackAndRun.EditorTools
             var statusSo = new SerializedObject(status);
             statusSo.FindProperty("_weaponZone").objectReferenceValue = weaponZone;
             statusSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Mort : Animator des animations de mort (éteint tant qu'il vit) et PlayerHealth, qui recharge le niveau.
+            PlayerDeathAnimationBuilder.SetupPlayer(player);
 
             return player;
         }

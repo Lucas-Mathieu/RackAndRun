@@ -8,6 +8,8 @@ namespace RackAndRun.Combat
     {
         [SerializeField] private float _speed = 12f;
         [SerializeField] private float _lifetime = 3f;
+        [Tooltip("Animation de mort du joueur si ce projectile le tue (projeté dans le sens du tir).")]
+        [SerializeField] private DeathType _deathType = DeathType.Bullet;
 
         private float _damage;
         private string _ownerTag;
@@ -40,7 +42,9 @@ namespace RackAndRun.Combat
                     return;
                 }
 
-                health.TakeDamage(_damage);
+                // Origine du coup : un peu en arrière sur la trajectoire, côté tireur.
+                Vector2 source = (Vector2)transform.position - (Vector2)transform.right;
+                health.TakeDamage(_damage, _deathType, true, source);
             }
 
             Destroy(gameObject);
