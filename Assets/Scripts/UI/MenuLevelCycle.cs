@@ -5,7 +5,7 @@ namespace RackAndRun.UI
 {
     /// <summary>
     /// Fond du menu principal : montre tour à tour les décors des niveaux (jungle, eau, souterrain…), chacun dans son
-    /// propre <see cref="MenuParallax"/>, avec un fondu enchaîné. Ajoute par-dessus un voile sombre en vignette généré en
+    /// propre MenuParallax, avec un fondu enchaîné. Ajoute par-dessus un voile sombre en vignette généré en
     /// code, pour que les boutons restent lisibles.
     /// </summary>
     public class MenuLevelCycle : MonoBehaviour

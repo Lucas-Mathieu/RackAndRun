@@ -6,15 +6,12 @@ namespace RackAndRun.UI
     /// <summary>
     /// Habillage pixel art commun des menus (boutons, cases, curseurs, cycleurs, textes, panneaux). Tous les sprites sont
     /// générés en code (FilterMode.Point, 9-slice) et mis en cache : aucune dépendance aux scènes.
-    /// </summary>
-    /// <remarks>
-    /// 1 pixel d'art = <see cref="ArtScale"/> unités du canvas (référence 1920×1080). Survol et sélection passent par la
+    /// 1 pixel d'art = ArtScale unités du canvas (référence 1920×1080). Survol et sélection passent par la
     /// sélection de l'EventSystem (SpriteSwap) : fond ambre, flèche ► à gauche et contenu décalé d'1 pixel d'art quand
-    /// on appuie (voir <see cref="PixelSelectableFx"/>).
-    /// </remarks>
+    /// on appuie (voir PixelSelectableFx).
+    /// </summary>
     public static class PixelUiSkin
     {
-        /// <summary>Taille d'un pixel d'art en unités de canvas.</summary>
         public const int ArtScale = 4;
 
         // Palette tirée du niveau jungle et des cœurs de PixelHud.
@@ -49,7 +46,7 @@ namespace RackAndRun.UI
         public static Sprite FillSprite => _fill != null ? _fill : _fill = BuildFrame(6, 2, Ink, HighlightLight, HighlightDark, Highlight, 255);
         public static Sprite ArrowSprite => _arrow != null ? _arrow : _arrow = BuildArrow();
 
-        /// <summary>Stylise tous les éléments d'UI sous <paramref name="root"/>, inactifs compris. Idempotent.</summary>
+        /// <summary>Stylise tous les éléments d'UI sous root, inactifs compris. Peut être rappelé sans risque.</summary>
         public static void ApplyTo(Transform root)
         {
             if (root == null)
@@ -295,7 +292,7 @@ namespace RackAndRun.UI
         /// <summary>
         /// Remplace le rendu d'un texte de titre par des lettres pixel art (police bitmap 5×7 maison, majuscules, contour
         /// noir et ombre). Le Text est gardé (désactivé) : changer son texte puis rappeler la méthode met le titre à jour.
-        /// Idempotent. Lettres A–Z (accents ramenés à la lettre de base), « & », « ! », « . », « - », « ' » et espace.
+        /// Lettres A–Z (accents ramenés à la lettre de base), « & », « ! », « . », « - », « ' » et espace.
         /// </summary>
         public static void StyleTitle(Text text)
         {
@@ -444,11 +441,11 @@ namespace RackAndRun.UI
             return sb.ToString();
         }
 
-        // --- Génération des sprites ---
+        // Génération des sprites
 
         /// <summary>
-        /// Cadre carré : contour <paramref name="outline"/> (coins coupés), biseau clair en haut / à gauche, sombre en bas /
-        /// à droite, intérieur <paramref name="fill"/>.
+        /// Cadre carré : contour outline (coins coupés), biseau clair en haut / à gauche, sombre en bas /
+        /// à droite, intérieur fill.
         /// </summary>
         private static Sprite BuildFrame(int size, int border, Color outline, Color light, Color dark, Color fill, byte fillAlpha)
         {

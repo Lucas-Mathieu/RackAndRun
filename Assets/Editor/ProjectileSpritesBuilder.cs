@@ -10,8 +10,8 @@ namespace RackAndRun.EditorTools
     /// <summary>
     /// Menu « Tools/Rack &amp; Run/Appliquer les sprites des projectiles » : remplace les cubes provisoires de la grenade,
     /// de son explosion et des jets du frelon (feu, glu, et leurs zones au sol) par les sprites pixel art de
-    /// <see cref="SpriteFolder"/>. Règle aussi l'import des images (16 px par unité, filtre Point, sans compression).
-    /// Le pot en cubes que le frelon porte sous lui devient la charge qu'il va lancer (<see cref="CarriedPayloadVisual"/>).
+    /// SpriteFolder. Règle aussi l'import des images (16 px par unité, filtre Point, sans compression).
+    /// Le pot en cubes que le frelon porte sous lui devient la charge qu'il va lancer (CarriedPayloadVisual).
     /// Les collisions, dégâts et durées de jeu des prefabs ne changent pas.
     /// </summary>
     public static class ProjectileSpritesBuilder
@@ -27,7 +27,7 @@ namespace RackAndRun.EditorTools
         // Centre de la charge sous le nœud Payload : son haut touche le bas de la corde (y = -0,06).
         private const float CarriedOffsetY = -0.38f;
 
-        /// <summary>Réglages d'un prefab : images, point d'ancrage, cadence et boucle.</summary>
+        // Réglages d'un prefab : images, point d'ancrage, cadence et boucle
         private struct Entry
         {
             public string Prefab;
@@ -162,8 +162,8 @@ namespace RackAndRun.EditorTools
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
             {
-                // Les anciens cubes disparaissent. Un sprite déjà posé par un passage précédent est réutilisé
-                // (le recréer changerait ses identifiants internes à chaque passage, pour rien).
+                // Les anciens cubes disparaissent. Un sprite déjà posé lors d'un passage précédent est réutilisé,
+                // sinon ses identifiants changeraient à chaque fois.
                 foreach (Transform child in root.transform.Cast<Transform>().ToArray())
                 {
                     if (child.GetComponent<MeshRenderer>() != null)

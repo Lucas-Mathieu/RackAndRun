@@ -4,8 +4,8 @@ namespace RackAndRun.Visuals
 {
     /// <summary>
     /// Joue une suite d'images sur le SpriteRenderer de l'objet (explosion, flammes, flaque de glu…).
-    /// Contrairement au SpriteFrameAnimator du décor (boucle seule), peut aussi jouer une seule fois.
-    /// En boucle ou une seule fois : sans boucle, la dernière image reste affichée jusqu'à la destruction de l'objet.
+    /// Contrairement au SpriteFrameAnimator du décor, qui ne fait que boucler, il peut aussi jouer une seule fois :
+    /// la dernière image reste alors affichée jusqu'à la destruction de l'objet.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class SpriteSequencePlayer : MonoBehaviour
@@ -20,13 +20,11 @@ namespace RackAndRun.Visuals
         private SpriteRenderer _renderer;
         private float _time;
 
-        /// <summary>Images jouées, dans l'ordre.</summary>
         public Sprite[] Frames => _frames;
 
-        /// <summary>Durée d'affichage d'une image (s).</summary>
         public float FrameDuration => _frameDuration;
 
-        /// <summary>Durée d'un passage complet (s).</summary>
+        // Durée d'un passage complet (s)
         public float Duration => _frames.Length * _frameDuration;
 
         private void Awake()

@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace RackAndRun.UI
 {
     /// <summary>
-    /// Effets pixel art d'un contrôle stylisé par <see cref="PixelUiSkin"/> : flèche ► quand il est sélectionné (survol =
-    /// sélection, voir <see cref="SelectOnHover"/>), contenu décalé d'1 pixel d'art vers le bas pendant l'appui.
+    /// Effets pixel art d'un contrôle stylisé par PixelUiSkin : flèche ► quand il est sélectionné (survol =
+    /// sélection, voir SelectOnHover), contenu décalé d'1 pixel d'art vers le bas pendant l'appui.
     /// Ajouté par code, pas besoin de le poser dans les scènes.
     /// </summary>
     public class PixelSelectableFx : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
