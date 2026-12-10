@@ -24,48 +24,52 @@ namespace RackAndRun.Audio
         public const float OffscreenFade = 8f;
 
         /// <summary>
-        /// Volume de base de chaque son : le mixage du jeu. Les fichiers sont tous normalisés (crête à -1 dB pour les sons
-        /// ponctuels, même niveau moyen pour les boucles), c'est donc ici qu'on règle qui passe devant qui.
-        /// Un son absent de la table est à 1.
+        /// Volume de base de chaque son : le mixage du jeu. Chaque valeur amène le son à un volume perçu cible (LUFS,
+        /// mesuré sur le fichier) choisi sous le coup de feu de l'arme du joueur (≈ -13 LUFS), qui reste le son le plus fort :
+        /// explosion ≈ -16, morts du joueur ≈ -19, tirs ennemis ≈ -22, voix ennemies ≈ -25, impacts ≈ -28, pas ≈ -32,
+        /// interface ≈ -27 à -33, fonds d'ambiance ≈ -31 à -37. Un son absent de la table est à 1.
         /// </summary>
         static readonly Dictionary<string, float> Mix = new Dictionary<string, float>(StringComparer.Ordinal)
         {
             // interface
-            { "ui_move", 0.35f }, { "ui_confirm", 0.55f }, { "ui_back", 0.5f }, { "ui_denied", 0.5f },
-            { "ui_option_cycle", 0.45f }, { "ui_slider_tick", 0.35f }, { "ui_toggle", 0.5f }, { "ui_rebind_wait", 0.5f },
-            { "ui_rebind_done", 0.5f }, { "ui_dialog_open", 0.3f }, { "ui_pause_open", 0.55f }, { "ui_start_game", 0.7f },
-            { "ui_transition", 0.45f },
+            { "ui_move", 0.77f }, { "ui_confirm", 0.47f }, { "ui_back", 0.76f }, { "ui_denied", 0.28f },
+            { "ui_option_cycle", 0.55f }, { "ui_slider_tick", 0.59f }, { "ui_toggle", 0.81f },
+            { "ui_rebind_wait", 0.28f }, { "ui_rebind_done", 0.12f }, { "ui_dialog_open", 0.41f },
+            { "ui_pause_open", 0.28f }, { "ui_start_game", 1f }, { "ui_transition", 0.42f },
             // joueur
-            { "player_step", 0.3f }, { "player_step_wood", 0.3f }, { "player_jump", 0.35f }, { "player_land", 0.45f },
-            { "player_crouch", 0.3f }, { "player_drop_through", 0.4f }, { "player_water_enter", 0.6f },
-            { "player_water_exit", 0.45f }, { "player_swim_loop", 0.35f }, { "player_slowed", 0.5f },
-            { "player_hurt", 0.7f }, { "player_heart_lost", 0.4f }, { "player_invincible_end", 0.25f },
-            { "player_life_lost", 0.6f }, { "game_over", 0.7f },
-            // balles et explosions
-            { "bullet_hit_wall", 0.35f }, { "bullet_hit_wood", 0.35f }, { "bullet_hit_metal", 0.35f },
-            { "bullet_hit_flesh", 0.45f }, { "bullet_hit_bug", 0.45f }, { "bullet_whiz", 0.45f },
-            { "grenade_throw", 0.5f }, { "grenade_warning", 0.45f }, { "explosion_grenade", 0.9f },
-            { "pot_shatter", 0.6f }, { "fire_ignite", 0.6f }, { "fire_zone_loop", 0.45f }, { "glue_splat", 0.6f },
-            { "glue_zone_loop", 0.4f }, { "hazard_fade", 0.35f },
+            { "player_step", 0.37f }, { "player_step_wood", 0.31f }, { "player_jump", 0.38f }, { "player_land", 0.43f },
+            { "player_crouch", 0.26f }, { "player_drop_through", 0.31f }, { "player_water_enter", 0.45f },
+            { "player_water_exit", 0.25f }, { "player_swim_loop", 0.47f }, { "player_slowed", 0.29f },
+            { "player_hurt", 1f }, { "player_heart_lost", 0.6f }, { "player_invincible_end", 0.12f },
+            { "player_life_lost", 0.38f }, { "game_over", 0.78f }, { "player_death_spikes", 1f },
+            { "player_death_spikes_head", 1f }, { "player_death_explosion", 0.64f }, { "player_death_bullet", 1f },
+            { "player_death_drown", 0.37f }, { "player_death_cafard", 1f }, { "player_death_lava", 0.7f },
+            // balles, grenades et zones
+            { "bullet_hit_wall", 0.79f }, { "bullet_hit_wood", 0.44f }, { "bullet_hit_metal", 0.37f },
+            { "bullet_hit_flesh", 0.79f }, { "bullet_hit_bug", 0.43f }, { "bullet_whiz", 0.65f },
+            { "grenade_throw", 0.45f }, { "grenade_warning", 0.58f }, { "explosion_grenade", 1f },
+            { "grenade_bounce", 0.47f }, { "pot_shatter", 0.58f }, { "fire_ignite", 0.32f },
+            { "fire_zone_loop", 0.65f }, { "glue_splat", 0.36f }, { "glue_zone_loop", 0.6f }, { "hazard_fade", 0.14f },
             // ennemis
-            { "enemy_alert", 0.5f }, { "enemy_hurt", 0.45f }, { "enemy_death", 0.55f }, { "enemy_body_fall", 0.4f },
-            { "enemy_step", 0.25f }, { "enemy_rifle_shot", 0.55f }, { "heavy_windup", 0.55f }, { "heavy_mg_shot", 0.6f },
-            { "heavy_grenade_windup", 0.5f }, { "heavy_step", 0.35f }, { "heavy_death", 0.6f },
-            { "cafard_scuttle_loop", 0.35f }, { "cafard_windup", 0.5f }, { "cafard_lunge", 0.55f },
-            { "cafard_hurt", 0.45f }, { "cafard_death", 0.55f }, { "hornet_buzz_loop", 0.3f }, { "hornet_windup", 0.5f },
-            { "hornet_drop", 0.45f }, { "hornet_death", 0.55f }, { "ambusher_rise", 0.5f }, { "ambusher_shot", 0.55f },
-            { "ambusher_duck", 0.45f }, { "trapdoor_rattle", 0.5f }, { "trapdoor_open", 0.5f }, { "trapdoor_close", 0.45f },
-            { "tunnel_emerge", 0.5f },
+            { "enemy_alert", 0.32f }, { "enemy_hurt", 0.23f }, { "enemy_death", 0.29f }, { "enemy_body_fall", 0.37f },
+            { "enemy_step", 0.24f }, { "enemy_rifle_shot", 1f }, { "heavy_windup", 0.52f }, { "heavy_mg_shot", 1f },
+            { "heavy_grenade_windup", 0.94f }, { "heavy_step", 0.44f }, { "heavy_death", 0.3f },
+            { "cafard_scuttle_loop", 0.53f }, { "cafard_windup", 0.22f }, { "cafard_lunge", 0.48f },
+            { "cafard_hurt", 0.39f }, { "cafard_death", 0.96f }, { "hornet_buzz_loop", 0.44f },
+            { "hornet_windup", 0.38f }, { "hornet_drop", 1f }, { "hornet_death", 0.51f }, { "ambusher_rise", 0.41f },
+            { "ambusher_shot", 1f }, { "ambusher_duck", 0.47f }, { "trapdoor_rattle", 0.44f },
+            { "trapdoor_open", 0.72f }, { "trapdoor_close", 0.67f }, { "tunnel_emerge", 0.77f },
             // niveaux
-            { "bounce_mushroom", 0.55f }, { "bounce_jellyfish", 0.55f }, { "geyser_start", 0.5f }, { "geyser_loop", 0.3f },
-            { "geyser_stop", 0.4f }, { "geyser_launch", 0.45f }, { "floating_platform_loop", 0.25f },
-            { "checkpoint_totem", 0.6f }, { "checkpoint_clam", 0.6f }, { "checkpoint_popup", 0.45f },
-            { "level_exit_prompt", 0.45f }, { "level_complete", 0.7f }, { "thorns_hit", 0.45f }, { "crumble_log", 0.6f },
+            { "bounce_mushroom", 0.43f }, { "bounce_jellyfish", 1f }, { "geyser_start", 0.49f },
+            { "geyser_loop", 0.54f }, { "geyser_stop", 0.2f }, { "geyser_launch", 0.23f },
+            { "floating_platform_loop", 0.27f }, { "checkpoint_totem", 0.43f }, { "checkpoint_clam", 0.49f },
+            { "checkpoint_popup", 0.4f }, { "level_exit_prompt", 0.19f }, { "level_complete", 0.61f },
+            { "thorns_hit", 0.31f }, { "crumble_log", 0.58f },
             // ambiances
-            { "amb_jungle", 0.55f }, { "amb_waterfall", 0.5f }, { "amb_river", 0.35f }, { "amb_underwater", 0.5f },
-            { "amb_surface", 0.4f }, { "amb_bubbles", 0.3f }, { "amb_cave", 0.5f }, { "amb_lava", 0.45f },
-            { "amb_embers", 0.2f }, { "amb_torch", 0.3f }, { "amb_lantern", 0.2f }, { "amb_crystals", 0.2f },
-            { "amb_mine_shaft", 0.3f }, { "drip", 0.3f }, { "wood_creak", 0.3f },
+            { "amb_jungle", 0.57f }, { "amb_surface", 0.89f }, { "amb_underwater", 0.6f }, { "amb_bubbles", 0.71f },
+            { "amb_cave", 0.73f }, { "amb_mine_shaft", 0.33f }, { "amb_waterfall", 0.78f }, { "amb_river", 0.48f },
+            { "amb_lava", 0.61f }, { "amb_torch", 0.3f }, { "amb_lantern", 0.47f }, { "amb_crystals", 0.14f },
+            { "amb_embers", 0.73f }, { "drip", 0.26f }, { "wood_creak", 0.15f },
         };
 
         static readonly Dictionary<string, AudioClip[]> Takes = new Dictionary<string, AudioClip[]>(StringComparer.Ordinal);
