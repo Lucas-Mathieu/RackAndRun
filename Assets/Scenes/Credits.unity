@@ -1051,7 +1051,8 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.15
-  m_Text: text
+  m_Text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
+    texte dans l'Inspector."
 --- !u!1 &921814258
 GameObject:
   m_ObjectHideFlags: 0
@@ -1613,9 +1614,8 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.15
-  m_Text: 'Autisme armes
-
-'
+  m_Text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
+    texte dans l'Inspector."
 --- !u!1 &1330749117
 GameObject:
   m_ObjectHideFlags: 0
@@ -1694,7 +1694,8 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.15
-  m_Text: text
+  m_Text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
+    texte dans l'Inspector."
 --- !u!1 &1362120905
 GameObject:
   m_ObjectHideFlags: 0
@@ -1945,26 +1946,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a04953edc85298f45968bb75e9a02f5d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.UI.CreditsScreen
-  _title: "CR\xC9DITS"
-  _logo: {fileID: 0}
-  _background: {fileID: 0}
-  _boxes:
-  - _title: "\xC9QUIPE"
-    _text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
-      texte dans l'Inspector."
-    _image: {fileID: 0}
-  - _title: PROGRAMMATION
-    _text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
-      texte dans l'Inspector."
-    _image: {fileID: 0}
-  - _title: GRAPHISMES ET SON
-    _text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
-      texte dans l'Inspector."
-    _image: {fileID: 0}
-  - _title: REMERCIEMENTS
-    _text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
-      texte dans l'Inspector."
-    _image: {fileID: 0}
   _menuScene: MainMenu
   _backAction:
     m_Name: Back
@@ -1976,9 +1957,7 @@ MonoBehaviour:
     m_SingletonActionBindings: []
     m_Flags: 0
     m_Priority: 0
-  _titleText: {fileID: 90618366}
   _logoImage: {fileID: 744457634}
-  _backgroundImage: {fileID: 959913216}
   _boxTitles:
   - {fileID: 1996061614}
   - {fileID: 921814262}
@@ -2157,7 +2136,8 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.15
-  m_Text: text
+  m_Text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
+    texte dans l'Inspector."
 --- !u!1 &1771308838
 GameObject:
   m_ObjectHideFlags: 0
