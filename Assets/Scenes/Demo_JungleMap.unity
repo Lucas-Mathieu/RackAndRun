@@ -14302,7 +14302,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ae2459e9f7d4a04f8c6c7ed7d0ac073, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Level.Checkpoint
-  _index: 1
+  _index: 2
   _respawnOffset: {x: 0, y: 0.05}
   _renderer: {fileID: 475901861}
   _litFrames:
@@ -80940,6 +80940,7 @@ GameObject:
   - component: {fileID: 1443688047}
   - component: {fileID: 1443688049}
   - component: {fileID: 1443688048}
+  - component: {fileID: 1443688056}
   m_Layer: 0
   m_Name: Checkpoint
   m_TagString: Untagged
@@ -80947,6 +80948,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1443688056
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1443688046}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae2459e9f7d4a04f8c6c7ed7d0ac073, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Level.Checkpoint
+  _index: 1
+  _respawnOffset: {x: 0, y: 0.05}
+  _renderer: {fileID: 1443688049}
+  _litFrames:
+  - {fileID: 21300000, guid: 238cefe95f65a4ea1818d6e6a3ff9b32, type: 3}
+  - {fileID: 21300000, guid: 7d161315572784f8785a0494ca76098d, type: 3}
+  _litFrameRate: 4
 --- !u!4 &1443688047
 Transform:
   m_ObjectHideFlags: 0
@@ -83772,6 +83792,7 @@ GameObject:
   - component: {fileID: 1553134776}
   - component: {fileID: 1553134778}
   - component: {fileID: 1553134777}
+  - component: {fileID: 1553134785}
   m_Layer: 0
   m_Name: Checkpoint
   m_TagString: Untagged
@@ -83779,6 +83800,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1553134785
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1553134775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae2459e9f7d4a04f8c6c7ed7d0ac073, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Level.Checkpoint
+  _index: 4
+  _respawnOffset: {x: 0, y: 0.05}
+  _renderer: {fileID: 1553134778}
+  _litFrames:
+  - {fileID: 21300000, guid: 238cefe95f65a4ea1818d6e6a3ff9b32, type: 3}
+  - {fileID: 21300000, guid: 7d161315572784f8785a0494ca76098d, type: 3}
+  _litFrameRate: 4
 --- !u!4 &1553134776
 Transform:
   m_ObjectHideFlags: 0
@@ -94730,6 +94770,7 @@ GameObject:
   - component: {fileID: 1929326081}
   - component: {fileID: 1929326083}
   - component: {fileID: 1929326082}
+  - component: {fileID: 1929326090}
   m_Layer: 0
   m_Name: Checkpoint
   m_TagString: Untagged
@@ -94737,6 +94778,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1929326090
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1929326080}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae2459e9f7d4a04f8c6c7ed7d0ac073, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Level.Checkpoint
+  _index: 3
+  _respawnOffset: {x: 0, y: 0.05}
+  _renderer: {fileID: 1929326083}
+  _litFrames:
+  - {fileID: 21300000, guid: 238cefe95f65a4ea1818d6e6a3ff9b32, type: 3}
+  - {fileID: 21300000, guid: 7d161315572784f8785a0494ca76098d, type: 3}
+  _litFrameRate: 4
 --- !u!4 &1929326081
 Transform:
   m_ObjectHideFlags: 0

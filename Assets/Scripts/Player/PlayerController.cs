@@ -471,12 +471,6 @@ namespace RackAndRun.Player
             _isGrounded = false;
             _groundCollider = null;
 
-            // En montée, on n'est jamais au sol (évite d'accrocher une plateforme traversée en sautant).
-            if (_rigidbody.linearVelocity.y > 0.01f)
-            {
-                return;
-            }
-
             Bounds bounds = _collider.bounds;
             float feetY = bounds.min.y;
             Vector2 boxCenter = new Vector2(bounds.center.x, feetY - _groundCheckDepth * 0.5f);
@@ -489,6 +483,15 @@ namespace RackAndRun.Player
 
                 // On ignore notre propre collider et les plateformes qu'on est en train de traverser.
                 if (hit == _collider || _ignoredPlatforms.Contains(hit))
+                {
+                    continue;
+                }
+
+                // En montée par rapport à ce sol, on n'y est pas posé (évite d'accrocher une plateforme traversée en
+                // sautant). Relatif : sur une plateforme qui monte, le joueur porté monte avec elle et reste au sol.
+                Rigidbody2D groundBody = hit.attachedRigidbody;
+                float groundSpeedY = groundBody != null ? groundBody.linearVelocity.y : 0f;
+                if (_rigidbody.linearVelocity.y - groundSpeedY > 0.1f)
                 {
                     continue;
                 }

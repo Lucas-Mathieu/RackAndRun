@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 8188919689482157149}
   - component: {fileID: 9022970257184272316}
   - component: {fileID: 8108999485495645577}
+  - component: {fileID: 5512894031277640213}
   m_Layer: 0
   m_Name: Checkpoint
   m_TagString: Untagged
@@ -138,3 +139,22 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 1, y: 2}
   m_EdgeRadius: 0
+--- !u!114 &5512894031277640213
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 16750866123292297}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1ae2459e9f7d4a04f8c6c7ed7d0ac073, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Level.Checkpoint
+  _index: 1
+  _respawnOffset: {x: 0, y: 0.05}
+  _renderer: {fileID: 9022970257184272316}
+  _litFrames:
+  - {fileID: 21300000, guid: e29421c4e24284fe98d17fa4777013ff, type: 3}
+  - {fileID: 21300000, guid: 64576e82645e34695b3dbef1a197a275, type: 3}
+  _litFrameRate: 4

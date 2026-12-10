@@ -4,7 +4,8 @@ namespace RackAndRun.Level
 {
     /// <summary>
     /// Plateforme portée par des bulles : monte et descend doucement autour de sa position de départ.
-    /// Corps cinématique déplacé par MovePosition : le joueur posé dessus est porté par la physique.
+    /// Corps cinématique déplacé par sa vitesse : le joueur posé dessus est porté par la physique, et la vitesse
+    /// de la plateforme reste lisible (le joueur s'en sert pour savoir s'il est posé dessus pendant la montée).
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public class FloatingPlatform : MonoBehaviour
@@ -39,8 +40,12 @@ namespace RackAndRun.Level
 
         private void FixedUpdate()
         {
-            float angle = (Time.time / _period + _phase) * Mathf.PI * 2f;
-            _rigidbody.MovePosition(_origin + Vector2.up * (Mathf.Sin(angle) * _amplitude));
+            // Position visée à la fin du pas de physique qui commence.
+            float time = Time.fixedTime + Time.fixedDeltaTime;
+            float angle = (time / _period + _phase) * Mathf.PI * 2f;
+            Vector2 target = _origin + Vector2.up * (Mathf.Sin(angle) * _amplitude);
+            // Vitesse qui l'amène pile à sa position au prochain pas : MovePosition laisserait linearVelocity à zéro.
+            _rigidbody.linearVelocity = (target - _rigidbody.position) / Time.fixedDeltaTime;
         }
     }
 }

@@ -32,6 +32,7 @@ namespace RackAndRun.Combat
 
         private static readonly List<Collider2D> OverlapHits = new List<Collider2D>(16);
         private static readonly HashSet<Health> DamagedThisBlast = new HashSet<Health>();
+        private const float BlastEyeBackOffset = 0.3f;
 
         private Rigidbody2D _body;
         private float _damage;
@@ -136,6 +137,12 @@ namespace RackAndRun.Combat
             _done = true;
             Vector2 position = transform.position;
 
+            // Centre du souffle vu d'un peu avant l'impact : le projectile peut s'être enfoncé dans le mur qu'il a touché.
+            Vector2 velocity = _body.linearVelocity;
+            Vector2 blastEye = velocity.sqrMagnitude > 0.0001f
+                ? position - velocity.normalized * BlastEyeBackOffset
+                : position + Vector2.up * BlastEyeBackOffset;
+
             if (_explosionRadius > 0f)
             {
                 var filter = new ContactFilter2D { useTriggers = false };
@@ -144,8 +151,10 @@ namespace RackAndRun.Combat
                 for (int i = 0; i < count; i++)
                 {
                     Health health = OverlapHits[i].GetComponentInParent<Health>();
-                    if (health != null && !health.CompareTag(_ownerTag) && DamagedThisBlast.Add(health))
+                    if (health != null && !health.CompareTag(_ownerTag) && !DamagedThisBlast.Contains(health)
+                        && IsExposedToBlast(blastEye, OverlapHits[i]))
                     {
+                        DamagedThisBlast.Add(health);
                         health.TakeDamage(_damage, _deathType, true, position);
                     }
                 }
@@ -177,6 +186,19 @@ namespace RackAndRun.Combat
             }
 
             Destroy(gameObject);
+        }
+
+        /// <summary>
+        /// Le souffle n'atteint que ce qu'il voit : un mur ou un sol entre l'explosion et la cible la protège
+        /// (une grenade éclatée sur le plancher du dessus ne tue pas le joueur en dessous).
+        /// Cible exposée si son centre ou le haut de son corps est à découvert.
+        /// </summary>
+        private bool IsExposedToBlast(Vector2 eye, Collider2D target)
+        {
+            Bounds bounds = target.bounds;
+            Vector2 center = bounds.center;
+            Vector2 upper = new Vector2(bounds.center.x, bounds.min.y + bounds.size.y * 0.8f);
+            return !Physics2D.Linecast(eye, center, _groundLayer) || !Physics2D.Linecast(eye, upper, _groundLayer);
         }
 
         private void OnDestroy()
