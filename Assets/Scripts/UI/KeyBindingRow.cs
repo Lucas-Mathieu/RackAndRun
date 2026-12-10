@@ -133,6 +133,13 @@ namespace RackAndRun.UI
 
         private int FindBinding(InputAction action)
         {
+            return FindKeyboardBinding(action, _compositePart, _defaultPath);
+        }
+
+        // Binding clavier visé : la partie de composite demandée et, s'il est donné, le binding d'origine `defaultPath`
+        // (sinon le premier). Partagé avec le panneau Informations, qui doit montrer la même touche que cette ligne.
+        public static int FindKeyboardBinding(InputAction action, string compositePart, string defaultPath)
+        {
             if (action == null)
             {
                 return -1;
@@ -147,13 +154,13 @@ namespace RackAndRun.UI
                     continue;
                 }
 
-                if (!string.IsNullOrEmpty(_compositePart)
-                    && !(binding.isPartOfComposite && string.Equals(binding.name, _compositePart, StringComparison.OrdinalIgnoreCase)))
+                if (!string.IsNullOrEmpty(compositePart)
+                    && !(binding.isPartOfComposite && string.Equals(binding.name, compositePart, StringComparison.OrdinalIgnoreCase)))
                 {
                     continue;
                 }
 
-                if (string.IsNullOrEmpty(_defaultPath) || binding.path == _defaultPath)
+                if (string.IsNullOrEmpty(defaultPath) || binding.path == defaultPath)
                 {
                     return i;
                 }

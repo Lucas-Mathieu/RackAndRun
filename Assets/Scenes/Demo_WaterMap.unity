@@ -43255,13 +43255,13 @@ MonoBehaviour:
   _versionText: {fileID: 470419105}
   _controls:
   - Action: "Se d\xE9placer"
-    Keys: "Q / D  ou  \u2190 / \u2192"
+    Keys: "{Player/Move:left} / {Player/Move:right}  ou  \u2190 / \u2192"
   - Action: Sauter
-    Keys: Espace
+    Keys: '{Player/Jump}'
   - Action: Descendre d'une plateforme
-    Keys: S
+    Keys: '{Player/Move:down}'
   - Action: S'accroupir
-    Keys: C  ou  Maj
+    Keys: 'C  ou  {Player/Crouch|<Keyboard>/shift}'
   - Action: Viser
     Keys: Souris
   - Action: Tirer
