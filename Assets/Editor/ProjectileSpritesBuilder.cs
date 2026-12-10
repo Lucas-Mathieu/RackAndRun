@@ -11,6 +11,7 @@ namespace RackAndRun.EditorTools
     /// Menu « Tools/Rack &amp; Run/Appliquer les sprites des projectiles » : remplace les cubes provisoires de la grenade,
     /// de son explosion et des jets du frelon (feu, glu, et leurs zones au sol) par les sprites pixel art de
     /// <see cref="SpriteFolder"/>. Règle aussi l'import des images (16 px par unité, filtre Point, sans compression).
+    /// Le pot en cubes que le frelon porte sous lui devient la charge qu'il va lancer (<see cref="CarriedPayloadVisual"/>).
     /// Les collisions, dégâts et durées de jeu des prefabs ne changent pas.
     /// </summary>
     public static class ProjectileSpritesBuilder
@@ -21,6 +22,10 @@ namespace RackAndRun.EditorTools
         private const float PixelsPerUnit = 16f;
         private const int SortingOrder = 7;
         private const string VisualName = "Sprite";
+        private const string SupportPrefab = "Support";
+        private const string CarriedName = "CarriedPayload";
+        // Centre de la charge sous le nœud Payload : son haut touche le bas de la corde (y = -0,06).
+        private const float CarriedOffsetY = -0.38f;
 
         /// <summary>Réglages d'un prefab : images, point d'ancrage, cadence et boucle.</summary>
         private struct Entry
@@ -62,6 +67,7 @@ namespace RackAndRun.EditorTools
                 ApplyToPrefab(entry, frames, material);
             }
 
+            ApplyCarriedPayload(material);
             AssetDatabase.SaveAssets();
             Debug.Log("[RackAndRun] Sprites des projectiles appliqués.");
         }
@@ -101,25 +107,76 @@ namespace RackAndRun.EditorTools
             return sprites.Where(s => s != null).ToArray();
         }
 
+        // Frelon : le pot en cubes (Pot, PotRim) laisse place à un sprite suspendu à la corde existante.
+        private static void ApplyCarriedPayload(Material material)
+        {
+            string path = $"{PrefabFolder}/{SupportPrefab}.prefab";
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                Transform payload = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Payload");
+                if (payload == null)
+                {
+                    Debug.LogError($"[RackAndRun] Nœud « Payload » introuvable dans {path}.");
+                    return;
+                }
+
+                foreach (Transform child in payload.Cast<Transform>().ToArray())
+                {
+                    if (child.name == "Pot" || child.name == "PotRim")
+                    {
+                        Object.DestroyImmediate(child.gameObject);
+                    }
+                }
+
+                Transform existing = payload.Find(CarriedName);
+                GameObject carried = existing != null ? existing.gameObject : new GameObject(CarriedName);
+                carried.transform.SetParent(payload, false);
+                carried.transform.localPosition = new Vector3(0f, CarriedOffsetY, 0f);
+
+                SpriteRenderer renderer = GetOrAdd<SpriteRenderer>(carried);
+                renderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{SpriteFolder}/FireBomb_0.png");
+                renderer.sortingOrder = SortingOrder;
+                if (material != null)
+                {
+                    renderer.sharedMaterial = material;
+                }
+
+                GetOrAdd<CarriedPayloadVisual>(carried);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static T GetOrAdd<T>(GameObject go) where T : Component
+        {
+            return go.TryGetComponent(out T component) ? component : go.AddComponent<T>();
+        }
+
         private static void ApplyToPrefab(Entry entry, Sprite[] frames, Material material)
         {
             string path = $"{PrefabFolder}/{entry.Prefab}.prefab";
             GameObject root = PrefabUtility.LoadPrefabContents(path);
             try
             {
-                // Les anciens cubes (et un ancien sprite si l'outil a déjà tourné) disparaissent.
+                // Les anciens cubes disparaissent. Un sprite déjà posé par un passage précédent est réutilisé
+                // (le recréer changerait ses identifiants internes à chaque passage, pour rien).
                 foreach (Transform child in root.transform.Cast<Transform>().ToArray())
                 {
-                    if (child.name == VisualName || child.GetComponent<MeshRenderer>() != null)
+                    if (child.GetComponent<MeshRenderer>() != null)
                     {
                         Object.DestroyImmediate(child.gameObject);
                     }
                 }
 
-                var visual = new GameObject(VisualName);
+                Transform existing = root.transform.Find(VisualName);
+                GameObject visual = existing != null ? existing.gameObject : new GameObject(VisualName);
                 visual.transform.SetParent(root.transform, false);
 
-                var renderer = visual.AddComponent<SpriteRenderer>();
+                SpriteRenderer renderer = GetOrAdd<SpriteRenderer>(visual);
                 renderer.sprite = frames[0];
                 renderer.sortingOrder = SortingOrder;
                 if (material != null)
@@ -127,7 +184,7 @@ namespace RackAndRun.EditorTools
                     renderer.sharedMaterial = material;
                 }
 
-                var animator = new SerializedObject(visual.AddComponent<SpriteSequencePlayer>());
+                var animator = new SerializedObject(GetOrAdd<SpriteSequencePlayer>(visual));
                 SerializedProperty list = animator.FindProperty("_frames");
                 list.arraySize = frames.Length;
                 for (int i = 0; i < frames.Length; i++)

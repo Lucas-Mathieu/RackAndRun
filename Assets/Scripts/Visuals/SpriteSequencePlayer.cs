@@ -20,6 +20,12 @@ namespace RackAndRun.Visuals
         private SpriteRenderer _renderer;
         private float _time;
 
+        /// <summary>Images jouées, dans l'ordre.</summary>
+        public Sprite[] Frames => _frames;
+
+        /// <summary>Durée d'affichage d'une image (s).</summary>
+        public float FrameDuration => _frameDuration;
+
         /// <summary>Durée d'un passage complet (s).</summary>
         public float Duration => _frames.Length * _frameDuration;
 
