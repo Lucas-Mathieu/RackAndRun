@@ -23,6 +23,8 @@ namespace RackAndRun.UI
         [Tooltip("Amplitude de la lente dérive horizontale de la couche la plus proche (pixels).")]
         [SerializeField, Min(0f)] private float _driftAmplitude = 18f;
         [SerializeField, Min(0.01f)] private float _driftPeriod = 14f;
+        [Tooltip("Défilement horizontal continu de la couche la plus proche (pixels/s, 0 = immobile). Les couches en mode Tiled bouclent sans couture.")]
+        [SerializeField] private float _scrollSpeed;
         [Tooltip("Lissage du suivi de la souris (s).")]
         [SerializeField, Min(0.01f)] private float _smoothTime = 0.35f;
 
@@ -38,6 +40,7 @@ namespace RackAndRun.UI
         }
 
         private Vector2[] _basePositions;
+        private float[] _tileWidths;
         private LayerKind[] _kinds;
         private Vector2 _offset;
         private Vector2 _velocity;
@@ -49,6 +52,7 @@ namespace RackAndRun.UI
         {
             _basePositions = new Vector2[_layers.Length];
             _kinds = new LayerKind[_layers.Length];
+            _tileWidths = new float[_layers.Length];
             for (int i = 0; i < _layers.Length; i++)
             {
                 RectTransform layer = _layers[i];
@@ -88,6 +92,12 @@ namespace RackAndRun.UI
                 // Profondeur de 0 (fond) à 1 (premier plan).
                 float depth = _layers.Length > 1 ? (float)i / (_layers.Length - 1) : 1f;
                 Vector2 shift = _offset * (_mouseAmplitude * depth) + new Vector2(drift * depth, 0f);
+                float tile = _tileWidths[i];
+                if (tile > 0f)
+                {
+                    // La couche dépasse d'une demi-tuile de chaque côté : décalage dans [-tuile/2, tuile/2], bouclé.
+                    shift.x += tile * 0.5f - Mathf.Repeat(Time.unscaledTime * _scrollSpeed * depth, tile);
+                }
 
                 // Un bandeau ne s'éloigne jamais de son bord d'écran.
                 if (_kinds[i] == LayerKind.Bottom)
@@ -138,7 +148,21 @@ namespace RackAndRun.UI
                 {
                     layer.sizeDelta = new Vector2(2f * margin, layer.sizeDelta.y);
                 }
+
+                _tileWidths[i] = _scrollSpeed != 0f ? TileWidth(layer) : 0f;
+                layer.sizeDelta += new Vector2(_tileWidths[i], 0f);
             }
+        }
+
+        /// <summary>Largeur d'une tuile d'une couche en mode Tiled (unités du canvas), 0 sinon.</summary>
+        private static float TileWidth(RectTransform layer)
+        {
+            if (!layer.TryGetComponent(out Image image) || image.sprite == null || image.type != Image.Type.Tiled)
+            {
+                return 0f;
+            }
+
+            return image.sprite.rect.width / (image.pixelsPerUnit * image.pixelsPerUnitMultiplier);
         }
 
         /// <summary>Étire la tuile de l'image (mode Tiled) pour qu'elle fasse exactement la hauteur donnée.</summary>

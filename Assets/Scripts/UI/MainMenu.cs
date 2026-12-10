@@ -31,6 +31,8 @@ namespace RackAndRun.UI
         [SerializeField] private string _creditsScene = "Credits";
 
         [Header("Panneau principal")]
+        [Tooltip("Titre du jeu, redessiné en lettres pixel art au démarrage.")]
+        [SerializeField] private Text _title;
         [SerializeField] private GameObject _mainPanel;
         [SerializeField] private Button _playButton;
         [SerializeField] private Button _optionsButton;
@@ -53,6 +55,8 @@ namespace RackAndRun.UI
         private void Awake()
         {
             CanvasFit.Apply(this);
+            PixelUiSkin.ApplyTo(transform);
+            PixelUiSkin.StyleTitle(_title);
             if (_backAction.bindings.Count == 0)
             {
                 _backAction.AddBinding("<Keyboard>/escape");
