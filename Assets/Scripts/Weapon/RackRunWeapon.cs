@@ -571,6 +571,15 @@ namespace RackAndRun.Weapon
             _recoilRollVel += UnityEngine.Random.Range(-1f, 1f) * pitchDeg * 4.0f;
         }
 
+        // Replace un objet posé dans le repère de l'arme là où il serait sans le recul. Sert aux chargeurs et aux
+        // cartouches sortis de l'arme : ils sont tenus à part et ne doivent pas sauter avec elle à chaque tir.
+        protected void IgnoreRecoil(Transform t)
+        {
+            if (!t || !_baseSaved) return;
+            Quaternion undo = _baseWorldRot * Quaternion.Inverse(transform.rotation);
+            t.SetPositionAndRotation(_baseWorldPos + undo * (t.position - transform.position), undo * t.rotation);
+        }
+
         protected void SpawnFlyingCase(GameObject visualClone, Vector3 localPos, Quaternion localRot, Vector3 localVel, Vector3 localAngVelRad, Vector3 comLocal = default)
         {
             if (!visualClone) return;

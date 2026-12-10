@@ -1838,6 +1838,7 @@ namespace RackAndRun.Weapon
             _looseMag.Tick(Time.deltaTime);
 
             SetPose(_mag, _mag.Pos + Vector3.down * _magDropNow + _looseMag.Offset, _mag.Rot);
+            if (_looseMag.IsFree) IgnoreRecoil(_mag.T);
             Cutaway?.SetLateralOffset(_mag.T, _looseMag.Offset.x);
 
             // Chargeur plein : proposé dès que celui de l'arme est sorti (tombé ou resté en main), rangé dès qu'il est remis
@@ -1854,6 +1855,7 @@ namespace RackAndRun.Weapon
                 }
                 _spareMag.Configure(view, hiddenBelow, atWell, LooseItems);
                 _spareMag.Tick(Time.deltaTime, transform, _mag.Pos + toWell, _mag.Rot);
+                IgnoreRecoil(_spareMag.Root);
                 Cutaway?.SetLateralOffset(_spareMag.Root, _spareMag.Offset.x);
             }
 

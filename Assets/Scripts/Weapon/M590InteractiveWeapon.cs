@@ -823,6 +823,8 @@ namespace RackAndRun.Weapon
                     view.xMin + margin);
                 Vector3 entry = new Vector3(rest.x, entryY, rest.z - LooseShellLength * 0.5f);
                 round.Tick(Time.deltaTime, rest, entry, LooseItems.ArriveDuration);
+                // Tenue par l'arme (insertion), la cartouche recule avec elle
+                if (round.Current != LooseRound.Phase.Held) IgnoreRecoil(round.Visual);
                 round.Zone.IsInteractable = round.CanGrab;
                 round.Zone.Label = label;
             }
