@@ -200,12 +200,19 @@ namespace RackAndRun.Enemies
 
             Vector2 origin = (Vector2)transform.position + _dropOffset;
             Instantiate(prefab, origin, Quaternion.identity).Launch(aim, _throwFlightTime, _payloadDamage, gameObject);
+            Thrown?.Invoke();
         }
 
         private bool UsesBusyPayload()
         {
             return PlayerBusy && _busyPayloadIndex >= 0 && _busyPayloadIndex < _payloads.Length;
         }
+
+        /// <summary>Charge que le frelon lancera au prochain lancer (null s'il n'en a pas). Lue par le visuel qu'il porte.</summary>
+        public LobbedProjectile NextPayload => HasPayload() ? CurrentPayload() : null;
+
+        /// <summary>Déclenché à chaque lancer de charge.</summary>
+        public event System.Action Thrown;
 
         private LobbedProjectile CurrentPayload()
         {
