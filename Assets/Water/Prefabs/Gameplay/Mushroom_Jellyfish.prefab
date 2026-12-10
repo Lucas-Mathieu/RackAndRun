@@ -157,4 +157,5 @@ MonoBehaviour:
   _renderer: {fileID: 7378135377956014693}
   _idleSprite: {fileID: 21300000, guid: 4cf73dc4f8c894022846485204389b16, type: 3}
   _squashedSprite: {fileID: 21300000, guid: bc4ba210dcf0a45158ed19d4f40504e5, type: 3}
+  _bounceSound: bounce_jellyfish
   _squashTime: 0.15

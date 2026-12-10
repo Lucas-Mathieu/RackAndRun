@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RackAndRun.Audio;
 using RackAndRun.Combat;
 using RackAndRun.Weapon;
 using UnityEngine;
@@ -47,6 +48,20 @@ namespace RackAndRun.Enemies
         [Tooltip("Grossissement maximal du modèle pendant la préparation d'une attaque (0,15 = +15 %).")]
         [SerializeField, Range(0f, 0.5f)] private float _telegraphScale = 0.15f;
 
+        [Header("Sons")]
+        [Tooltip("Cri quand il repère le joueur (seul celui qui l'a vu crie, pas les alliés prévenus).")]
+        [SerializeField] private string _alertSound = "enemy_alert";
+        [Tooltip("Touché sans mourir.")]
+        [SerializeField] private string _hurtSound = "enemy_hurt";
+        [Tooltip("Mort.")]
+        [SerializeField] private string _deathSound = "enemy_death";
+        [Tooltip("Corps qui touche le sol après la mort. Vide = aucun.")]
+        [SerializeField] private string _bodyFallSound = "enemy_body_fall";
+        [Tooltip("Délai entre la mort et la chute du corps (s).")]
+        [SerializeField, Min(0f)] private float _bodyFallDelay = 0.55f;
+        [Tooltip("Boucle qui suit l'ennemi (bourdonnement, cavalcade). Vide = aucune.")]
+        [SerializeField] private string _moveLoopSound = "";
+
         private static readonly List<EnemyBase> ActiveEnemies = new List<EnemyBase>();
 
         private Health _health;
@@ -54,6 +69,9 @@ namespace RackAndRun.Enemies
         private Vector3 _modelBaseScale = Vector3.one;
         private float _lastSeenTime = float.NegativeInfinity;
         private Camera _gameCamera;
+
+        /// <summary>Boucle de <see cref="_moveLoopSound"/>, null s'il n'y en a pas. Les classes filles l'allument.</summary>
+        protected GameSfxLoop MoveLoop { get; private set; }
 
         protected Transform Target { get; private set; }
         protected Collider2D TargetCollider { get; private set; }
@@ -114,6 +132,14 @@ namespace RackAndRun.Enemies
             {
                 _modelBaseScale = _model.localScale;
             }
+
+            MoveLoop = GameSfxLoop.Attach(gameObject, _moveLoopSound, 1f, false);
+        }
+
+        /// <summary>Joue un son à la position de l'ennemi.</summary>
+        protected void PlaySound(string sound, float volume = 1f)
+        {
+            GameSfx.Play(sound, transform.position, volume);
         }
 
         protected virtual void Start()
@@ -204,6 +230,11 @@ namespace RackAndRun.Enemies
                 return;
             }
 
+            if (!IsAlerted && warnAllies && IsOnScreen)
+            {
+                PlaySound(_alertSound);
+            }
+
             IsAlerted = true;
             _lastSeenTime = Time.time;
             LastKnownTargetPosition = targetPosition;
@@ -260,6 +291,11 @@ namespace RackAndRun.Enemies
         // Un tir encaissé révèle le joueur, même hors de portée de vue.
         protected virtual void OnDamaged(float amount)
         {
+            if (!IsDead)
+            {
+                PlaySound(_hurtSound);
+            }
+
             if (HasTarget)
             {
                 Alert(Target.position, true);
@@ -268,6 +304,8 @@ namespace RackAndRun.Enemies
 
         protected virtual void OnDied()
         {
+            PlaySound(_deathSound);
+            GameSfx.PlayDelayed(_bodyFallSound, transform.position, _bodyFallDelay);
             AnyDied?.Invoke(this);
             Destroy(gameObject);
         }

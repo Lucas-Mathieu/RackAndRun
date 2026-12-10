@@ -1,3 +1,4 @@
+using RackAndRun.Audio;
 using UnityEngine;
 
 namespace RackAndRun.Level
@@ -19,6 +20,10 @@ namespace RackAndRun.Level
         [Tooltip("Images du checkpoint allumé, jouées en boucle. Vide = le sprite ne change pas.")]
         [SerializeField] private Sprite[] _litFrames;
         [SerializeField, Min(0.1f)] private float _litFrameRate = 4f;
+
+        [Header("Sons")]
+        [Tooltip("Le checkpoint s'allume (totem, coquillage…).")]
+        [SerializeField] private string _litSound = "checkpoint_totem";
 
         private bool _lit;
 
@@ -45,6 +50,7 @@ namespace RackAndRun.Level
             LevelSession session = LevelSession.Current;
             if (session != null && session.ReachCheckpoint(this))
             {
+                GameSfx.Play(_litSound, transform.position);
                 SetLit(true);
             }
         }

@@ -1,4 +1,5 @@
 using System;
+using RackAndRun.Audio;
 using RackAndRun.Settings;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -90,6 +91,7 @@ namespace RackAndRun.UI
             action.Disable();
             _waiting = true;
             _keyText.text = _waitingText;
+            GameSfx.PlayUi("ui_rebind_wait");
 
             _operation = action.PerformInteractiveRebinding(index)
                 .WithControlsHavingToMatchPath("<Keyboard>")
@@ -120,7 +122,12 @@ namespace RackAndRun.UI
             if (changed)
             {
                 GameSettings.SaveBindings();
+                GameSfx.PlayUi("ui_rebind_done");
                 Rebound?.Invoke();
+            }
+            else
+            {
+                GameSfx.PlayUi("ui_back");
             }
 
             Refresh();

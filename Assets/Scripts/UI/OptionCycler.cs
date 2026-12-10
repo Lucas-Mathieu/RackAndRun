@@ -1,4 +1,5 @@
 using System;
+using RackAndRun.Audio;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -63,6 +64,7 @@ namespace RackAndRun.UI
             }
 
             SetIndexWithoutNotify((_index + direction + _options.Length) % _options.Length);
+            GameSfx.PlayUi("ui_option_cycle");
             ValueChanged?.Invoke(_index);
         }
 

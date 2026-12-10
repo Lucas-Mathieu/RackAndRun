@@ -111,6 +111,12 @@ namespace RackAndRun.Player
         /// <summary>Milieu imposé par le niveau (eau…), null à l'air libre.</summary>
         public MovementMedium Medium => _medium;
 
+        /// <summary>Sol sous les pieds (null en l'air).</summary>
+        public Collider2D GroundCollider => _groundCollider;
+
+        /// <summary>Le joueur vient de sauter (pas un rebond sur le décor).</summary>
+        public event System.Action Jumped;
+
         private Rigidbody2D _rigidbody;
         private BoxCollider2D _collider;
         private InputAction _move;
@@ -589,6 +595,7 @@ namespace RackAndRun.Player
                 _jumpHeightDecided = false;
                 _riseGravityMultiplier = 1f;
                 _shortHop = false;
+                Jumped?.Invoke();
             }
 
             DecideJumpHeight();

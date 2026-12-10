@@ -1,4 +1,5 @@
 using System;
+using RackAndRun.Audio;
 using RackAndRun.Level;
 using RackAndRun.Weapon;
 using UnityEngine;
@@ -135,6 +136,7 @@ namespace RackAndRun.UI
             }
             else if (_weaponPanel.activeSelf)
             {
+                GameSfx.PlayUi("ui_back");
                 ShowMainPanel(_playButton);
             }
         }
@@ -171,6 +173,11 @@ namespace RackAndRun.UI
             WeaponSelection.WeaponPrefab = weaponPrefab;
             // Nouvelle partie : vies, checkpoint et ennemis tués repartent de zéro.
             LevelSession.ResetProgress();
+            if (SceneLoader.CanLoad(_firstLevelScene))
+            {
+                GameSfx.PlayUi("ui_start_game");
+            }
+
             if (!SceneLoader.Load(_firstLevelScene))
             {
                 Debug.LogWarning($"[MainMenu] Premier niveau « {_firstLevelScene} » absent des Build Settings " +

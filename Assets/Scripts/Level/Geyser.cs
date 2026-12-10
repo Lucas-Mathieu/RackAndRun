@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RackAndRun.Audio;
 using RackAndRun.Combat;
 using RackAndRun.Player;
 using UnityEngine;
@@ -27,6 +28,21 @@ namespace RackAndRun.Level
         [Header("Visuel")]
         [Tooltip("Rendu de la colonne d'eau, masqué pendant la pause.")]
         [SerializeField] private SpriteRenderer _jet;
+
+        [Header("Sons")]
+        [Tooltip("Le jet se déclenche (geyser intermittent).")]
+        [SerializeField] private string _startSound = "geyser_start";
+        [Tooltip("Boucle tant que le jet est actif.")]
+        [SerializeField] private string _loopSound = "geyser_loop";
+        [Tooltip("Le jet s'arrête (geyser intermittent).")]
+        [SerializeField] private string _stopSound = "geyser_stop";
+        [Tooltip("Le joueur entre dans le jet et s'envole.")]
+        [SerializeField] private string _launchSound = "geyser_launch";
+
+        private GameSfxLoop _loop;
+        private bool _wasActive;
+        private bool _wasLifting;
+        private bool _lifting;
 
         private BoxCollider2D _zone;
         private ContactFilter2D _filter;
@@ -106,11 +122,28 @@ namespace RackAndRun.Level
             _filter.useTriggers = false;
         }
 
+        private void Start()
+        {
+            _wasActive = IsActive;
+            _loop = GameSfxLoop.Attach(gameObject, _loopSound, 1f, _wasActive);
+        }
+
         private void Update()
         {
+            bool active = IsActive;
             if (_jet != null)
             {
-                _jet.enabled = IsActive;
+                _jet.enabled = active;
+            }
+
+            if (active != _wasActive)
+            {
+                _wasActive = active;
+                GameSfx.Play(active ? _startSound : _stopSound, transform.position);
+                if (_loop != null)
+                {
+                    _loop.On = active;
+                }
             }
         }
 
@@ -124,10 +157,18 @@ namespace RackAndRun.Level
             // Comme le Bouncer : on cherche nous-mêmes ce qui est dans la colonne (pas de callbacks de trigger).
             Bounds bounds = _zone.bounds;
             int count = Physics2D.OverlapBox(bounds.center, bounds.size, 0f, _filter, _hits);
+            _lifting = false;
             for (int i = 0; i < count; i++)
             {
                 Lift(_hits[i], bounds.max.y);
             }
+
+            if (_lifting && !_wasLifting)
+            {
+                GameSfx.Play(_launchSound, transform.position);
+            }
+
+            _wasLifting = _lifting;
         }
 
         private void Lift(Collider2D other, float top)
@@ -154,6 +195,7 @@ namespace RackAndRun.Level
             float height = top + _overshoot - other.bounds.min.y;
             if (height > 0f)
             {
+                _lifting = true;
                 player.Bounce(height);
             }
         }

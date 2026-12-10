@@ -2354,11 +2354,20 @@ MonoBehaviour:
   _screenMargin: -0.3
   _model: {fileID: 9124205495284380685}
   _telegraphScale: 0.15
+  _alertSound: 
+  _hurtSound: cafard_hurt
+  _deathSound: cafard_death
+  _bodyFallSound: 
+  _bodyFallDelay: 0.55
+  _moveLoopSound: cafard_scuttle_loop
   _moveSpeed: 2.8
   _acceleration: 40
   _passThroughCharacters: 1
   _wallLookAhead: 0.25
   _maxStepUp: 1.1
+  _colliderCornerRadius: 0.06
+  _unstickDelay: 0.2
+  _unstickHop: 0.3
   _patrolRadius: 3
   _patrolSpeedMultiplier: 0.4
   _patrolPause: 1.5
@@ -2405,6 +2414,12 @@ MonoBehaviour:
   _safeStepDown: 1.1
   _maxStepDown: 1.2
   _dropTargetTolerance: 0.3
+  _windupSound: cafard_windup
+  _shotSound: 
+  _lungeSound: cafard_lunge
+  _lobWindupSound: 
+  _stepSound: 
+  _stepStride: 1.1
 --- !u!114 &4289380315868163064
 MonoBehaviour:
   m_ObjectHideFlags: 0

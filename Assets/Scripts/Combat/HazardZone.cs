@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RackAndRun.Audio;
 using RackAndRun.Player;
 using UnityEngine;
 
@@ -24,6 +25,17 @@ namespace RackAndRun.Combat
         [SerializeField, Min(0f)] private float _fadeTime = 0.6f;
         [Tooltip("Tag du camp épargné par la zone. Renseigné par le projectile qui la pose.")]
         [SerializeField] private string _ignoredTag = "Untagged";
+
+        [Header("Sons")]
+        [Tooltip("Boucle tant que la zone est active (feu, glu).")]
+        [SerializeField] private string _loopSound = "fire_zone_loop";
+        [Tooltip("Joué quand la zone commence à disparaître.")]
+        [SerializeField] private string _fadeSound = "hazard_fade";
+        [Tooltip("Joué quand le joueur entre dans la zone et se retrouve ralenti.")]
+        [SerializeField] private string _slowSound = "player_slowed";
+
+        private GameSfxLoop _loop;
+        private bool _fading;
 
         private readonly Dictionary<Health, float> _nextHitTime = new Dictionary<Health, float>();
         private readonly HashSet<PlayerController> _slowed = new HashSet<PlayerController>();
@@ -52,6 +64,7 @@ namespace RackAndRun.Combat
             _filter = ContactFilter2D.noFilter;
             _filter.useTriggers = false;
             _baseScale = transform.localScale;
+            _loop = GameSfxLoop.Attach(gameObject, _loopSound);
         }
 
         private void FixedUpdate()
@@ -66,6 +79,16 @@ namespace RackAndRun.Combat
             float remaining = _lifetime - _age;
             if (_fadeTime > 0f && remaining < _fadeTime)
             {
+                if (!_fading)
+                {
+                    _fading = true;
+                    GameSfx.Play(_fadeSound, transform.position);
+                    if (_loop != null)
+                    {
+                        _loop.On = false;
+                    }
+                }
+
                 transform.localScale = _baseScale * Mathf.Max(0.05f, remaining / _fadeTime);
             }
 
@@ -118,6 +141,7 @@ namespace RackAndRun.Combat
                     _inside.Add(player);
                     if (_slowed.Add(player))
                     {
+                        GameSfx.Play(_slowSound, player.transform.position);
                         player.SetSpeedModifier(this, _speedMultiplier);
                     }
                 }

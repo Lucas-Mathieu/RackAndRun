@@ -1,4 +1,5 @@
 using System;
+using RackAndRun.Audio;
 using RackAndRun.Combat;
 using UnityEngine;
 
@@ -44,6 +45,16 @@ namespace RackAndRun.Enemies
         [SerializeField, Range(0f, 1f)] private float _hittableFrom = 0.5f;
         [Tooltip("Temps passé dehors après la dernière balle, avant de replonger (s).")]
         [SerializeField, Min(0f)] private float _lingerTime = 1.2f;
+
+        [Header("Sons de l'unité")]
+        [Tooltip("Annonce, pendant qu'il remonte le tunnel.")]
+        [SerializeField] private string _warningSound = "tunnel_emerge";
+        [Tooltip("Il sort du trou.")]
+        [SerializeField] private string _riseSound = "ambusher_rise";
+        [Tooltip("Chaque tir.")]
+        [SerializeField] private string _shotSound = "ambusher_shot";
+        [Tooltip("Il replonge dans le trou.")]
+        [SerializeField] private string _duckSound = "ambusher_duck";
 
         [Header("Tir")]
         [SerializeField] private Projectile _projectilePrefab;
@@ -134,6 +145,7 @@ namespace RackAndRun.Enemies
                     if (Time.time >= _cooldownUntil && ShouldEmerge())
                     {
                         SetPhase(Phase.Warning);
+                        PlaySound(_warningSound);
                         WarningStarted?.Invoke();
                     }
                     break;
@@ -142,6 +154,7 @@ namespace RackAndRun.Enemies
                     if (Time.time - _phaseStart >= _warningTime)
                     {
                         SetPhase(Phase.Emerging);
+                        PlaySound(_riseSound);
                         EmergeStarted?.Invoke();
                     }
                     break;
@@ -185,6 +198,7 @@ namespace RackAndRun.Enemies
                     FaceTarget();
                     if (Time.time - _phaseStart >= _lingerTime)
                     {
+                        PlaySound(_duckSound);
                         SetPhase(Phase.Retreating);
                     }
                     break;
@@ -283,6 +297,7 @@ namespace RackAndRun.Enemies
 
             Vector2 direction = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(-_aimSpread, _aimSpread)) * (aimPoint - muzzle);
             Instantiate(_projectilePrefab, muzzle, Quaternion.identity).Launch(direction, _damage, gameObject);
+            GameSfx.Play(_shotSound, muzzle);
         }
 
         protected override void OnDamaged(float amount)

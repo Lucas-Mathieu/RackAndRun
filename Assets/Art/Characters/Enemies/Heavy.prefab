@@ -2106,11 +2106,20 @@ MonoBehaviour:
   _screenMargin: -0.3
   _model: {fileID: 6547714281296252909}
   _telegraphScale: 0.12
+  _alertSound: enemy_alert
+  _hurtSound: enemy_hurt
+  _deathSound: heavy_death
+  _bodyFallSound: enemy_body_fall
+  _bodyFallDelay: 0.55
+  _moveLoopSound: 
   _moveSpeed: 1.2
   _acceleration: 40
   _passThroughCharacters: 1
   _wallLookAhead: 0.25
   _maxStepUp: 1.1
+  _colliderCornerRadius: 0.06
+  _unstickDelay: 0.2
+  _unstickHop: 0.3
   _patrolRadius: 1
   _patrolSpeedMultiplier: 0.4
   _patrolPause: 1.5
@@ -2157,6 +2166,12 @@ MonoBehaviour:
   _safeStepDown: 1.1
   _maxStepDown: 1.2
   _dropTargetTolerance: 0.3
+  _windupSound: heavy_windup
+  _shotSound: heavy_mg_shot
+  _lungeSound: 
+  _lobWindupSound: heavy_grenade_windup
+  _stepSound: heavy_step
+  _stepStride: 1.1
 --- !u!114 &5696890934431156908
 MonoBehaviour:
   m_ObjectHideFlags: 0

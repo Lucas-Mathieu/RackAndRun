@@ -1,3 +1,4 @@
+using RackAndRun.Audio;
 using RackAndRun.Combat;
 using RackAndRun.UI;
 using UnityEngine;
@@ -30,6 +31,12 @@ namespace RackAndRun.Level
         [SerializeField, Min(8)] private int _fontSize = 22;
         [Tooltip("Amplitude du léger flottement de l'invite (m).")]
         [SerializeField, Min(0f)] private float _bob = 0.08f;
+
+        [Header("Sons")]
+        [Tooltip("Le joueur arrive devant la porte (l'invite apparaît).")]
+        [SerializeField] private string _promptSound = "level_exit_prompt";
+        [Tooltip("Le joueur passe la porte : niveau terminé.")]
+        [SerializeField] private string _completeSound = "level_complete";
 
         private InputAction _move;
         private Collider2D _player;
@@ -70,7 +77,12 @@ namespace RackAndRun.Level
             }
 
             bool alive = _playerHealth == null || !_playerHealth.IsDead;
+            bool wasInside = _inside;
             _inside = alive && _player.enabled && _zone.bounds.Intersects(_player.bounds);
+            if (_inside && !wasInside)
+            {
+                GameSfx.Play(_promptSound, transform.position, 1f, 0f);
+            }
 
             // Front montant : Haut déjà enfoncé en arrivant devant la porte (saut, échelle…) ne fait pas entrer.
             bool up = _move != null && _move.ReadValue<Vector2>().y >= _upThreshold;
@@ -88,6 +100,11 @@ namespace RackAndRun.Level
             {
                 Debug.LogWarning($"[LevelExit] {name} : aucune scène suivante réglée.", this);
                 return;
+            }
+
+            if (SceneLoader.CanLoad(_nextScene))
+            {
+                GameSfx.PlayUi(_completeSound);
             }
 
             _leaving = SceneLoader.Load(_nextScene);

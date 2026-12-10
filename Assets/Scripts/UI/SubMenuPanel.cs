@@ -1,4 +1,5 @@
 using System;
+using RackAndRun.Audio;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -43,6 +44,7 @@ namespace RackAndRun.UI
                 return;
             }
 
+            GameSfx.PlayUi("ui_back");
             gameObject.SetActive(false);
             Closed?.Invoke();
         }

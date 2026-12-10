@@ -158,3 +158,4 @@ MonoBehaviour:
   - {fileID: 21300000, guid: e29421c4e24284fe98d17fa4777013ff, type: 3}
   - {fileID: 21300000, guid: 64576e82645e34695b3dbef1a197a275, type: 3}
   _litFrameRate: 4
+  _litSound: checkpoint_clam
