@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     public enum CutawayMode
     {
@@ -11,19 +11,18 @@ namespace RackRun.Weapons
     }
 
     /// <summary>
-    /// Describes how a single housing part is sliced in HalfCutaway mode:
-    /// either a full near-half slice or a CNC-milled rounded-corner window in weapon (Z, Y) space,
-    /// with customizable corner radius, machined rim width, bevel width, and rim color.
+    /// Façon dont une pièce de carcasse est coupée en mode HalfCutaway : soit la moitié côté caméra entière, soit une
+    /// fenêtre à coins arrondis dans le plan (Z, Y) de l'arme, avec rayon de coin, liseré, biseau et couleur du liseré.
     /// </summary>
     public struct CutawayRule
     {
         public bool HideCompletely;
         public bool HasWindow;
-        public Vector4 Window;       // zMin, zMax, yMin, yMax in weapon-local metres
-        public float CornerRadius;   // metres (rounded CNC corner radius)
-        public float RimWidth;       // metres (bright machined satin-steel cut edge)
-        public float BevelWidth;     // metres (subtle recessed bevel outside rim)
-        public float InteriorLift;   // 0..1 bright matte cavity lift on interior backfaces
+        public Vector4 Window;       // zMin, zMax, yMin, yMax en mètres, repère de l'arme
+        public float CornerRadius;   // mètres
+        public float RimWidth;       // mètres, liseré clair (acier usiné) sur la tranche coupée
+        public float BevelWidth;     // mètres, léger biseau en retrait autour du liseré
+        public float InteriorLift;   // 0..1, éclaircit les faces arrière intérieures
         public Color RimColor;
         public static CutawayRule Hide() => new CutawayRule
         {
@@ -53,10 +52,10 @@ namespace RackRun.Weapons
     }
 
     /// <summary>
-    /// Targeted Half-Cutaway, X-Ray, hover highlight, fix-guide highlight, and Through-Receiver Glow controller.
-    /// In HalfCutaway mode (the permanent view in Rack &amp; Run), ONLY the housing parts covering critical
-    /// mechanics (bolt, chamber, FCG, magazine/tube) are cut with smooth rounded CNC windows, anti-aliased
-    /// machined rims, and softly lit interior cavities (never a dark black hole).
+    /// Gère l'écorché, les rayons X, la surbrillance au survol, celle du guide de résolution et le halo visible à travers
+    /// la carcasse. En HalfCutaway (la vue permanente du jeu), seules les pièces qui cachent la mécanique utile (culasse,
+    /// chambre, mécanisme de détente, chargeur ou tube) sont ouvertes par des fenêtres arrondies, avec un liseré anticrénelé
+    /// et un intérieur éclairé pour éviter un trou noir.
     /// </summary>
     public sealed class WeaponCutaway
     {
@@ -88,9 +87,9 @@ namespace RackRun.Weapons
         readonly HashSet<Renderer> _activeFixRenderers = new HashSet<Renderer>();
         readonly List<Renderer> _prevFixRenderers = new List<Renderer>();
 
-        // Décalage latéral (repère de l'arme, mètres) des pièces sorties du plan de l'arme : leur coupe les suit
+        // Décalage latéral (repère de l'arme, mètres) des pièces sorties du plan de l'arme : leur coupe les suit.
         readonly Dictionary<Renderer, float> _lateralOffsets = new Dictionary<Renderer, float>();
-        // Pièces dont la coupe est temporairement désactivée (ex. cache-poussière tant qu'il est fermé)
+        // Pièces dont la coupe est suspendue (le cache-poussière tant qu'il est fermé, par exemple).
         readonly HashSet<Renderer> _disabledCutRenderers = new HashSet<Renderer>();
         Vector4 _lastPlane;
         Vector4 _lastZVec;
@@ -141,7 +140,8 @@ namespace RackRun.Weapons
             if (_mode == mode) return;
             _mode = mode;
 
-            // Les pièces coupées reprennent d'abord leurs matériaux d'origine (elles portent des copies double face en demi-coupe)
+            // Les pièces coupées reprennent d'abord leurs matériaux d'origine (en écorché, elles portent des copies
+            // double face).
             for (int i = 0; i < _cutEntries.Count; i++)
             {
                 var r = _cutEntries[i].Renderer;
@@ -174,9 +174,9 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Indique qu'une pièce coupée (et ses enfants) est décalée de <paramref name="localX"/> mètres le long de
-        /// l'axe latéral de l'arme. Le plan de coupe passe par le milieu de l'arme : sans ça, une pièce tenue devant
-        /// l'arme (chargeur de rechange) se retrouve entièrement du côté retiré et disparaît.
+        /// Indique qu'une pièce coupée (et ses enfants) est décalée de localX mètres sur l'axe latéral de l'arme.
+        /// Le plan de coupe passe par le milieu de l'arme : sans ça, une pièce tenue devant elle (chargeur de rechange)
+        /// se retrouve entièrement du côté retiré et disparaît.
         /// </summary>
         public void SetLateralOffset(Transform part, float localX)
         {
@@ -191,8 +191,8 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Active ou suspend la coupe sur une pièce (et ses enfants) en mode HalfCutaway. Permet par exemple de
-        /// n'ouvrir la bande invisible du cache-poussière que lorsqu'il est rabattu.
+        /// Active ou suspend la coupe d'une pièce (et de ses enfants) en mode HalfCutaway, par exemple pour n'ouvrir
+        /// la bande invisible du cache-poussière que lorsqu'il est rabattu.
         /// </summary>
         public void SetPartCutawayEnabled(Transform part, bool enabled)
         {
@@ -212,8 +212,8 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Met à jour la fenêtre de coupe (zMin, zMax, yMin, yMax en mètres) d'une pièce déjà inscrite,
-        /// pour répercuter en direct un réglage de l'Inspector en Play mode.
+        /// Met à jour la fenêtre de coupe (zMin, zMax, yMin, yMax en mètres) d'une pièce déjà inscrite, pour voir
+        /// en direct un réglage de l'Inspector en Play mode.
         /// </summary>
         public void SetPartWindow(Transform part, Vector4 window)
         {
@@ -332,7 +332,7 @@ namespace RackRun.Weapons
             }
         }
 
-        /// <summary>Matériaux de la pièce en version double face (faces arrière dessinées), créés une fois par matériau source.</summary>
+        // Version double face des matériaux de la pièce, créée une fois par matériau source.
         Material[] GetTwoSidedMaterials(Renderer r)
         {
             if (!_originalMats.TryGetValue(r, out var orig)) orig = r.sharedMaterials;
@@ -353,10 +353,9 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Change la finition de surface de pièces (sans toucher au matériau partagé) : <paramref name="linearTint"/>
-        /// multiplie la couleur de base (valeurs linéaires, peut dépasser 1), <paramref name="metallic"/> et
-        /// <paramref name="smoothness"/> remplacent les échelles du matériau. Passe par le même bloc de propriétés
-        /// que la coupe et la surbrillance, qui ne l'écrasent donc pas.
+        /// Change la finition de pièces sans toucher au matériau partagé : linearTint multiplie la couleur de base
+        /// (valeurs linéaires, peut dépasser 1), metallic et smoothness remplacent les échelles du matériau.
+        /// Passe par le même bloc de propriétés que la coupe et la surbrillance, qui ne l'écrasent donc pas.
         /// </summary>
         public void SetSurfaceFinish(IList<Transform> parts, Vector4 linearTint, float metallic, float smoothness)
         {

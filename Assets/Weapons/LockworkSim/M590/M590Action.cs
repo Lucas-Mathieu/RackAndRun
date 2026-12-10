@@ -6,64 +6,62 @@ using static Lockwork.Sim.Kit.U;
 namespace Lockwork.M590
 {
     /// <summary>
-    /// The M590A1's action (2026-12-01: "implement the mossberg 590 in the game with firing, disassembly & reassembly on a similar level of quality to the AKM"), built from
-    /// the kit's PumpShotgun archetype with the gun's own figures, traced on its model after the 2026-12-01 mechanism fixes (Mossberg590/docs/LOG.md, the last entry;
-    /// blender/tools/check_kinematics.py). The fore-end is the hand's: its first 12 mm move only the bolt slide, whose boss leaves the bolt lock so it tilts 8 deg down out of
-    /// the barrel extension's recess; then the bolt goes back with it, 80 mm. The bolt face and then the slide press the hammer back past the sear; the extractors draw the
-    /// hull onto the fixed ejector at 67 mm; the elevator swings down, the cartridge stop lets one shell back onto it, and at the end of the stroke the elevator lifts it level
-    /// in front of the bolt face; forward, the bolt rams it into the chamber and the slide's boss lifts the lock into the barrel. While the hammer is cocked the action lock
-    /// holds the fore-end shut; the falling hammer's strut lug turns the lever off the bar, and so does a finger on the lever behind the trigger guard. The tang safety blocks
-    /// the trigger through the connector. After a shot the disconnector keeps the trigger off the sear until it's let go: pumped with the trigger held, the hammer stays cocked.
-    /// <para>
-    /// The hammer's angle is the model's: degrees from its built pose toward the firing pin (the export's rest is 0; the bolt slide presses it back to 23, the sear holds it at
-    /// 26.25, it meets the firing pin's head at 91). Figures with no source say "estimated".
-    /// </para>
+    /// Mécanisme du M590A1, sur l'archétype PumpShotgun du kit avec les cotes relevées sur le modèle. La pompe est menée par la main :
+    /// ses 12 premiers mm ne déplacent que la glissière de culasse, dont le bossage quitte le verrou, qui bascule de 8° hors de
+    /// l'extension de canon ; ensuite la culasse recule avec elle sur 80 mm. La tête de culasse puis la glissière repoussent le chien
+    /// au-delà de la gâchette ; les extracteurs amènent l'étui sur l'éjecteur fixe à 67 mm ; l'élévateur descend, l'arrêtoir de
+    /// cartouche en laisse passer une, et en fin de course l'élévateur la relève devant la tête de culasse. En avant, la culasse la
+    /// pousse en chambre et le bossage remonte le verrou dans le canon.
+    /// Chien armé, le verrou de pompe bloque la pompe fermée ; l'ergot de la biellette du chien qui tombe écarte le levier, tout
+    /// comme un doigt sur le levier derrière le pontet. La sûreté de poignée bloque la détente via le connecteur. Après un tir, le
+    /// disconnecteur tient la détente écartée de la gâchette jusqu'à ce qu'on la relâche : pompé détente tenue, le chien reste armé.
+    /// Angle du chien : celui du modèle, en degrés depuis sa pose de construction vers le percuteur (repos de l'export à 0 ; la
+    /// glissière le repousse à 23, la gâchette le tient à 26,25, il touche la tête du percuteur à 91).
     /// </summary>
     public sealed class M590Action : ActionSim
     {
         public readonly Body Forend, Bolt, BoltLock, Elevator, Hammer, TriggerShoe;
         public readonly Barrel Bore;
-        /// <summary>Seven M162 shells in the tube (TM 9-1005-338 p 18 and Table 1: 7 in the magazine, 8 with one chambered; the model's tube holds seven, LOG 2026-11-25).</summary>
+        /// <summary>Sept cartouches M162 dans le tube (TM 9-1005-338 p. 18 et tableau 1 : 7 dans le magasin, 8 avec une chambrée).</summary>
         public readonly TubeMagazine Tube = new TubeMagazine(7);
         public readonly Catch ActionLock, FullCock, TangSafety;
 
-        // ---- the fore-end (the action slide and its bars), m back from shut
-        /// <summary>Its stroke 92 mm, the first 12 the bolt slide's lost motion off the bolt lock (Mossberg590_lib SLIDE_STROKE, SLIDE_LOST).</summary>
+        // Pompe (glissière de manœuvre et ses barres), en m depuis la position fermée.
+        /// <summary>Course de 92 mm, dont les 12 premiers sont le jeu de la glissière de culasse avant de libérer le verrou.</summary>
         public new const double Stroke = 0.092;
         public const double UnlockTravel = 0.012;
-        /// <summary>The bolt's stroke, 80 mm (PUMP_STROKE).</summary>
+        /// <summary>Course de la culasse, 80 mm.</summary>
         public const double BoltStroke = Stroke - UnlockTravel;
-        /// <summary>The action lock's hook meets the left bar's tip after 1.25 mm (traced, check_kinematics 3).</summary>
+        /// <summary>Le crochet du verrou de pompe rencontre l'extrémité de la barre gauche après 1,25 mm (relevé sur le modèle).</summary>
         public const double LockAt = 0.00125;
-        /// <summary>The bolt lock tilts down from 2 mm of the fore-end's travel to its full 8 deg at 12 (the slide's boss runs off its foot; estimated start, traced end).</summary>
+        /// <summary>Le verrou de culasse bascule de 2 mm de course de la pompe jusqu'à ses 8° à 12 mm (le bossage quitte son pied ; début estimé, fin relevée).</summary>
         public static readonly double LockTilt = deg(8);
 
-        // ---- the bolt, m back from battery
-        /// <summary>The bolt face meets the head of the shell the elevator has lifted (at x -83.4 mm, against the trigger housing's face) 67.4 mm back (traced).</summary>
+        // Culasse, en m depuis la batterie.
+        /// <summary>La tête de culasse rencontre le culot de la cartouche relevée par l'élévateur (x -83,4 mm, contre la face du boîtier de détente) à 67,4 mm (relevé).</summary>
         public const double StripAt = 0.0674;
         /// <summary>
-        /// The fired hull, held by the extractors, meets the ejector at 67.75 mm (traced, check_kinematics 13; 2026-12-04, the user: "check & finish the m590 too":
-        /// the ejector moved 1 mm back so the elevator's arm has begun to drop and lets the hull turn out about the right claw; it is forced to its 13.5 deg release by 72.75).
+        /// L'étui tiré, tenu par les extracteurs, rencontre l'éjecteur à 67,75 mm (relevé). À ce point, le bras de l'élévateur a
+        /// commencé à descendre et laisse l'étui pivoter autour de la griffe droite ; il est forcé jusqu'à sa libération à 13,5°
+        /// avant 72,75 mm.
         /// </summary>
         public const double EjectAt = 0.06775;
         public new const double ChamberAt = 0.0008;
         public const double ExtractAt = 0.0005;
 
-        // ---- the elevator: rad, 0 up (the action-shut pose, under the bolt slide), + swung down; the receiver stops it at 15.1 deg (check_kinematics 9)
-        /// <summary>
-        /// (2026-12-04, the user: "check & finish the m590 too") Swung down 13.6 deg at the end of the stroke: the cradle's top 0.3 mm under a shell let back from the tube
-        /// (Mossberg590_lib ELEV_DOWN_DEG, on the corrected pivot at x -155.3, z -1.4; was 19 for the old arm on the old pivot).
-        /// </summary>
+        // Élévateur : rad, 0 en haut (pose pompe fermée, sous la glissière de culasse), + vers le bas ; la carcasse l'arrête à 15,1°.
+        /// <summary>Descente de 13,6° en fin de course : le haut du berceau 0,3 mm sous une cartouche libérée du tube (pivot en x -155,3, z -1,4).</summary>
         public static readonly double ElevatorDown = deg(13.6);
         /// <summary>
-        /// (2026-12-04) Its drive, as the real gun's (US 11,598,596: no spring, the front-heavy elevator rides the bolt slide): a wide section of the slide holds the arms'
-        /// front up through the first 37 mm, the slide's front cams hold the knee through the rest, and at the end of the stroke they let it down while the rear cams lift its
-        /// rear corner (Mossberg590_lib elev_cam_deg, traced every 0.5 mm both ways in check_kinematics 8: held within 1.0 deg of this law at every travel). Up until 80 mm of
-        /// the fore-end's travel, down at an even rate (0.5 mm blends) to 13.6 deg by 90.5, where the cartridge stop lets a shell back, and the other way coming forward, so
-        /// the shell is lifted by 80, before the bolt's face reaches its head at 79.4. (Was a smoothstep 80..90 to 19 deg, for a pin-and-slot cam that the real gun hasn't.)
+        /// Commande de l'élévateur, comme sur l'arme réelle (US 11,598,596 : pas de ressort, l'élévateur lourd à l'avant repose sur la
+        /// glissière de culasse). Une partie large de la glissière tient l'avant des bras levé sur les 37 premiers mm, les cames avant
+        /// tiennent le genou ensuite, et en fin de course elles le laissent descendre pendant que les cames arrière lèvent son coin
+        /// arrière (relevé tous les 0,5 mm dans les deux sens : à moins de 1,0° de cette loi partout). En haut jusqu'à 80 mm de
+        /// course, puis descente régulière (raccords de 0,5 mm) jusqu'à 13,6° à 90,5 mm, où l'arrêtoir libère une cartouche ; à
+        /// l'inverse en revenant, si bien que la cartouche est relevée à 80 mm, avant que la tête de culasse n'atteigne son culot à 79,4.
         /// </summary>
         public const double CamFrom = 0.080, CamTo = 0.0905, CamBlend = 0.0005, ReleaseAt = 0.0905;
-        /// <summary>The elevator's angle the cam gives at a fore-end travel s, rad.</summary>
+        /// <summary>Angle de l'élévateur donné par la came pour une course s de la pompe, rad.</summary>
         public static double CamAngle(double s)
         {
             if (s <= CamFrom) return 0;
@@ -73,7 +71,7 @@ namespace Lockwork.M590
             if (u > len - CamBlend) return ElevatorDown - 0.5 * v / CamBlend * (len - u) * (len - u);
             return v * (u - 0.5 * CamBlend);
         }
-        /// <summary>The fore-end's travel at which the cam has the elevator at an angle (CamAngle the other way), m.</summary>
+        /// <summary>Course de la pompe à laquelle la came place l'élévateur à un angle donné (inverse de CamAngle), m.</summary>
         public static double CamTravel(double angle)
         {
             if (angle <= 0) return CamFrom;
@@ -84,52 +82,57 @@ namespace Lockwork.M590
             return CamFrom + angle / v + 0.5 * CamBlend;
         }
 
-        // ---- two shells in the action (2026-12-08, Rack & Run: "améliore le réalisme de la cartouche en train d'être mise en chambre lentement et en reculant la
-        // pompe et rend plus fidèle les double feeding"). The gun is push feed: the bolt's face only pushes the shell, the extractors take its rim at the very end. A
-        // shell left part of the way in when the fore-end is drawn back stays where it is; what becomes of it when the elevator swings down, and of the next shell the
-        // cartridge stop then lets back under it, is below (BeforeStep).
-        /// <summary>The lifted shell's crimp lies this far behind the chamber's mouth (its head at -83.4 mm, 64.3 mm long, the mouth at -16): the bolt's first 3.1 mm
-        /// of push put none of it in the chamber.</summary>
+        // Deux cartouches dans le mécanisme. L'alimentation est poussée : la tête de culasse ne fait que pousser la cartouche, les
+        // extracteurs ne prennent son bourrelet qu'à la toute fin. Une cartouche à moitié engagée quand on recule la pompe reste où
+        // elle est ; ce qu'elle devient quand l'élévateur descend, et ce que devient la suivante que l'arrêtoir laisse alors passer
+        // dessous, est traité dans BeforeStep.
+        /// <summary>
+        /// Le sertissage de la cartouche relevée est à cette distance derrière l'entrée de la chambre (culot à -83,4 mm, 64,3 mm de
+        /// long, entrée à -16) : les 3,1 premiers mm de poussée n'en font rien entrer.
+        /// </summary>
         public const double NoseToChamber = 0.0031;
-        /// <summary>A shell with at least this much of it in the chamber binds there (a 20.3 mm hull cocked in a 20.6 mm chamber) and stays, hanging, when the elevator
-        /// swings down from under it; with less it tips out and goes down with the elevator, back onto it. m; estimated.</summary>
+        /// <summary>
+        /// Une cartouche engagée d'au moins cette longueur se coince dans la chambre (étui de 20,3 mm de travers dans une chambre de
+        /// 20,6) et y reste suspendue quand l'élévateur descend ; en deçà, elle bascule et redescend avec l'élévateur. m ; estimé.
+        /// </summary>
         public double ChamberHolds = 0.010;
-        /// <summary>The elevator's angle at which a shell on it meets the underside of one hanging in the chamber (the lifted shell's head 21.4 mm under the hanging
-        /// one's: the lift table's -23.3 mm, at 9.3 deg) and at which its own underside comes down onto a shell that has slipped under it (1.5 deg). Estimated from the
-        /// traced poses.</summary>
+        /// <summary>
+        /// Angle de l'élévateur auquel une cartouche posée dessus touche le dessous de celle suspendue en chambre (culot 21,4 mm
+        /// sous elle, à 9,3°), et auquel son propre dessous vient sur une cartouche glissée en dessous (1,5°). Estimé d'après les poses relevées.
+        /// </summary>
         public static readonly double LiftStopsAt = deg(9.3), DropStopsAt = deg(1.5);
-        /// <summary>A second shell the cartridge stop didn't hold: it waits 3.3 mm out of the tube against the nose of the one on the elevator, and as the elevator lifts
-        /// that one (from 9 deg up) the magazine spring pushes it out under the elevator, to 26 mm out, where its rim catches the elevator's underside. m, m/s (the
-        /// spring's 25 N or so on the column: estimated).</summary>
+        /// <summary>
+        /// Deuxième cartouche que l'arrêtoir n'a pas retenue : elle attend 3,3 mm hors du tube contre l'ogive de celle sur
+        /// l'élévateur, et quand l'élévateur relève celle-ci (à partir de 9°), le ressort du magasin la pousse sous l'élévateur
+        /// jusqu'à 26 mm, où son bourrelet accroche le dessous de l'élévateur. m, m/s (environ 25 N de ressort sur la colonne : estimé).
+        /// </summary>
         public const double UnderOutMin = 0.0033, UnderOutMax = 0.026, UnderSpeed = 1.2;
         public static readonly double UnderFrom = deg(9);
-        /// <summary>The ejector has forced the hull out by 72.75 mm of the bolt's travel (EjectAt's note): a stroke stopped short of it throws nothing.</summary>
+        /// <summary>L'éjecteur a chassé l'étui à 72,75 mm de course de culasse : une course arrêtée avant n'éjecte rien.</summary>
         public const double EjectDoneAt = 0.07275;
-        /// <summary>A shell out of the tube under the elevator, how far out (m), and its kind.</summary>
+        /// <summary>Cartouche sortie du tube sous l'élévateur, de combien (m), et son type.</summary>
         public bool ShellUnder { get; private set; }
         public double UnderOut { get; private set; }
         public RoundKind UnderKind { get; private set; }
-        /// <summary>How many shells came back down with the elevator (drawn back before they were far enough in).</summary>
+        /// <summary>Nombre de cartouches redescendues avec l'élévateur (pompe reculée avant qu'elles soient assez engagées).</summary>
         public int FellBack;
 
-        // ---- the hammer: rad, the model's angle (0 built, + toward the firing pin)
+        // Chien : rad, angle du modèle (0 à la construction, + vers le percuteur).
         public static readonly double HammerBack = deg(20), Cocked = deg(26.25), StrikeAt = deg(90.5), HammerFwd = deg(91);
-        /// <summary>
-        /// How far toward the firing pin the hammer can stand, by the fore-end's travel (mm, deg): pushed by the bolt's face, then held by the bolt slide's underside, traced
-        /// every 2 to 10 mm on the fixed model (trace4: free to 90 until 12, 74 at 20, 50.5 at 30, 35 at 40, 26 at 50, 23 from 60).
-        /// </summary>
+        // Position la plus avancée possible du chien selon la course de la pompe (mm, degrés) : poussé par la tête de culasse, puis
+        // tenu par le dessous de la glissière (relevé tous les 2 à 10 mm : libre jusqu'à 90 avant 12, 74 à 20, 23 à partir de 60).
         static readonly double[] HamS = { 12, 14, 16, 18, 20, 24, 28, 30, 32, 36, 40, 44, 48, 50, 55, 60, 92 },
             HamDeg = { 91.5, 86.5, 82.5, 78, 74, 64, 54.5, 50.5, 46.5, 40, 35, 30.5, 27.3, 26, 24.2, 23, 23 };
-        /// <summary>The falling hammer's strut lug reaches the action lock's finger at 72 deg and has turned the lever off the bar (3 deg) by 85 (traced).</summary>
+        /// <summary>L'ergot de la biellette du chien qui tombe atteint le doigt du verrou de pompe à 72° et a écarté le levier de la barre (3°) à 85 (relevé).</summary>
         public static readonly double TripsLock = deg(83);
 
-        // ---- the trigger: m at the finger, 25 mm under its pin (the blade's middle, measured on the model)
-        /// <summary>Its 8.75 deg pull to its stop on the mainspring pin, 3.8 mm at the finger; the sear lets the hammer go at 6.25 deg, 2.7 mm (traced).</summary>
+        // Détente : m au doigt, 25 mm sous son axe (milieu de la lame, mesuré sur le modèle).
+        /// <summary>Course de 8,75° jusqu'à la butée sur l'axe du ressort de chien, soit 3,8 mm au doigt ; la gâchette libère le chien à 6,25°, 2,7 mm (relevé).</summary>
         public const double TriggerTravel = 0.0038, Break = 0.0027, Reset = 0.0015;
-        /// <summary>About 8.5 lb (DIMENSIONS.md: the 590A1's factory pull, "approx."); the spring's share of it at the finger is estimated.</summary>
+        /// <summary>Poids de détente d'environ 8,5 lb (valeur usine du 590A1) ; la part du ressort au doigt est estimée.</summary>
         public const double PullLbf = 8.5;
 
-        /// <summary>A finger on the action lock lever behind the trigger guard: lets the fore-end go with the hammer cocked.</summary>
+        /// <summary>Un doigt sur le levier du verrou de pompe derrière le pontet : libère la pompe chien armé.</summary>
         public bool LeverPressed;
         bool _needReset;
         readonly HandDrive _hand;
@@ -143,30 +146,31 @@ namespace Lockwork.M590
         public M590Action()
         {
             FireModes = new[] { new FireMode("SAFE", FireModeKind.Safe), new FireMode("FIRE", FireModeKind.Single) };
-            // M162 12 gauge 00 buckshot: 1,325 ft/s and 11,000 psi (TM 43-0001-27 pp 2-7, 2-9: "No. 00 commercial shot", no count given); 9 pellets of 53.8 gr is the model's reading
-            // of the sheet's 736 gr round (LOG 2026-11-25), as the part cards say;
-            // the 18.52 mm bore (0.729 in), the case 64.3 mm crimped; the powder about 2 g (estimated, as the archetype's)
+            // M162 calibre 12, chevrotine 00 : 1 325 ft/s et 11 000 psi (TM 43-0001-27 p. 2-7 et 2-9, nombre de plombs non précisé) ;
+            // 9 plombs de 53,8 gr d'après la charge de 736 gr de la fiche. Âme de 18,52 mm (0,729 in), étui serti de 64,3 mm, poudre
+            // environ 2 g (estimé, comme l'archétype).
             var shell = new Cartridge { Name = "12 gauge 00 buckshot M162", BulletMass = 9 * 53.8 * Gr, PowderMass = 2.0 * G, MuzzleVelocity = 1325 * 0.3048, PeakPressure = 11000 * 6894.76, Bore = 18.52 * Mm, CaseLength = 64.3 * Mm, Pellets = 9, GasFactor = 1.5 };
-            Bore = AddBarrel(new Barrel(shell, 0.508));          // 20 in barrel (docs/CONFIGURATION.md)
+            Bore = AddBarrel(new Barrel(shell, 0.508));          // canon de 20 in
             Feed = Tube;
 
-            // ---- the fore-end: the action slide's tube and bars (29.2 cm3 of steel, 229 g) and the polymer forend (about 120 g, estimated)
-            Forend = Linear("forend", 0.35, 0, Stroke); Forend.Friction = 6; Main = Forend;      // friction: the archetype's (estimated)
+            // Pompe : tube et barres de la glissière de manœuvre (29,2 cm3 d'acier, 229 g) et garde-main polymère (environ 120 g, estimé).
+            Forend = Linear("forend", 0.35, 0, Stroke); Forend.Friction = 6; Main = Forend;      // frottement de l'archétype (estimé)
             _hand = Handle(Forend, pushMax: 250, pullMax: 250);
-            // ---- the bolt (27.6 cm3 of steel, 216 g, with its lock, firing pin and extractors about 0.27 kg) after the bolt slide's 12 mm
+            // Culasse (27,6 cm3 d'acier, 216 g ; environ 0,27 kg avec verrou, percuteur et extracteurs), après les 12 mm de la glissière.
             Bolt = Linear("bolt", 0.27, 0, BoltStroke).Follows(Forend, Curve.Ramp(UnlockTravel, 0, Stroke, BoltStroke)); Bolt.Requires = "bolt";
             BoltLock = Angular("bolt lock", 1e-6, 0, LockTilt).Follows(Forend, Curve.Ramp(0.002, 0, UnlockTravel, LockTilt));
-            // ---- the elevator, worked by the bars (BeforeStep)
+            // Élévateur, mené par les barres (BeforeStep).
             Elevator = Angular("elevator", 2e-6, 0, ElevatorDown); Elevator.Requires = "elevator";
 
-            // ---- the hammer: 2.24 cm3 of steel (17.6 g) about 35 mm long with its strut and plunger: 1e-5 kg m2 (estimated); the mainspring 0.8 N m cocked, 0.45 down (estimated)
+            // Chien : 2,24 cm3 d'acier (17,6 g), environ 35 mm avec biellette et poussoir : 1e-5 kg m2 (estimé). Ressort de chien
+            // 0,8 N m armé, 0,45 abattu (estimé).
             Hammer = Angular("hammer", 1e-5, HammerBack, HammerFwd); Hammer.Requires = "hammer";
             Hammer.SpringToMax(0.8, 0.45, () => Has("mainspring"), () => WearHammer);
             var hs = new double[HamS.Length]; var hd = new double[HamS.Length];
             for (int i = 0; i < hs.Length; i++) { hs[i] = HamS[i] * Mm; hd[i] = deg(HamDeg[i]); }
             _onHammer = Contact("bolt and slide on the hammer", Forend, Hammer, new Curve(hs, hd), Side.Below);
 
-            // ---- the trigger and the tang safety
+            // Détente et sûreté de poignée
             TriggerShoe = TriggerOn(Linear("trigger", 0.012, 0, TriggerTravel), fingerForce: 2.5 * PullLbf * Lbf);
             TriggerShoe.Spring(0.6 * PullLbf * Lbf, 0.8 * PullLbf * Lbf, () => Has("trigger spring")); TriggerShoe.Requires = "trigger";
             TangSafety = Catch("tang safety", TriggerShoe, 0.0004, +1, () => Safe);
@@ -175,7 +179,8 @@ namespace Lockwork.M590
 
             Strike("firing pin", Hammer, StrikeAt, +1, minSpeed: IgniteSpeed, canFire: () => Forend.X < 0.0004 && Has("bolt lock") && Has("barrel"), needs: "firing pin");
             var b = AddBreech(new BreechFeed(Bolt) { StripAt = StripAt, ChamberAt = ChamberAt, ExtractAt = ExtractAt, EjectAt = EjectAt, Lifter = Elevator, LifterUp = deg(0.5), LifterUpDir = -1, NeedsExtractor = "extractors", NeedsEjector = "ejector" });
-            // the cartridge stop and interrupter let the rearmost shell back onto the elevator, once it's down and the bolt's face is behind where the shell lies
+            // L'arrêtoir et l'interrupteur laissent passer la dernière cartouche sur l'élévateur, une fois celui-ci en bas et la tête
+            // de culasse derrière l'emplacement de la cartouche.
             Gate("cartridge stop", Forend, ReleaseAt, +1, v => { if (!b.OnLifter && Tube.Count > 0 && Has("cartridge stop") && Has("magazine spring") && Elevator.X > ElevatorDown - deg(1)) b.LoadLifter(Tube.Release().Value); });
             OnShot += () => _needReset = true;
             OnStrike += (id, speed) => { if (id == "firing pin") { LastStrikeSpeed = speed; LastStrikeEnergy = 0.5 * Hammer.Mass * speed * speed; } };
@@ -185,44 +190,42 @@ namespace Lockwork.M590
             Hammer.X = Cocked; base.Mode = 0;
         }
 
-        /// <summary>The hammer's least speed at the firing pin that fires a primer, rad/s: as the AKM's, about a fifth of a full blow's (estimated; the hammer comes in near 300 rad/s).</summary>
+        /// <summary>Vitesse minimale du chien au percuteur pour la mise à feu, rad/s : comme l'AKM, environ un cinquième d'un coup complet (estimé ; le chien arrive vers 300 rad/s).</summary>
         public const double IgniteSpeed = 60;
-        /// <summary>The hammer's last blow on the firing pin, rad/s and J.</summary>
+        /// <summary>Dernier coup du chien sur le percuteur, rad/s et J.</summary>
         public double LastStrikeSpeed, LastStrikeEnergy;
 
-        /// <summary>The trigger's lug draws the disconnector, whose tab pulls the sear's leg: it lets the hammer go past the break, unless SAFE, or after a shot until the trigger's
-        /// been let go. Without the disconnector the trigger reaches nothing; without the sear or its spring nothing holds the hammer back.</summary>
+        // L'ergot de la détente tire le disconnecteur, dont la patte tire la branche de la gâchette : elle libère le chien après le
+        // départ, sauf en SAFE ou après un tir tant que la détente n'a pas été relâchée. Sans disconnecteur, la détente n'agit sur
+        // rien ; sans gâchette ou sans son ressort, rien ne retient le chien.
         bool SearOut() => !Safe && TriggerShoe.X >= Break && Has("trigger") && Has("disconnector") && (WearDisconnector || !_needReset);
         bool SearIn() => Has("sear") && Has("sear spring") && !SearOut();
-        /// <summary>On SAFE only with the safety's block there.</summary>
+        /// <summary>SAFE seulement avec le bloc de la sûreté en place.</summary>
         public override bool Safe => base.Safe && Has("tang safety");
 
         Contact _onHammer;
         protected override void BeforeStep(double h)
         {
-            // the disconnector: lifted off the sear by the action slide as soon as the fore-end leaves home, and after a shot; back on once the trigger's been let go with the
-            // action shut (so pumped with the trigger held, the hammer stays cocked: no slam-fire)
+            // Disconnecteur : écarté de la gâchette par la glissière dès que la pompe quitte sa position, et après un tir ; il revient
+            // une fois la détente relâchée pompe fermée (pompé détente tenue, le chien reste armé : pas de slam-fire).
             if (Forend.X > 0.002) _needReset = true; else if (TriggerShoe.X < Reset) _needReset = false;
-            // ---- the elevator: where the bars' pins in its cam slot put it (without the action slide nothing drives it: it stays where it is)
+            // Élévateur placé par les tenons des barres dans sa rainure de came (sans glissière de manœuvre, rien ne le mène : il reste où il est).
             if (Has("elevator") && Has("bolt")) { Elevator.X = CamAngle(Forend.X); Elevator.V = 0; }
-            // ---- (2026-12-03, found by the desktop check) a hammer forward of where the bolt and its slide hold it can only come from a jump: the strip lets the hammer down
-            // with the trigger housing on the bench and sets the fore-end straight to the receiver's cuts, and the housing goes back in with the hammer down. The contact acts
-            // only on bodies that meet, so it left the hammer there, and the first pump after the rebuild didn't cock it. Put where the bolt holds it, as it would be.
+            // Un chien plus avancé que ce que permettent la culasse et sa glissière ne peut venir que d'un saut : le démontage abat le
+            // chien boîtier de détente posé, remet la pompe directement aux encoches de la carcasse, et le boîtier revient chien
+            // abattu. Le contact n'agit que sur des corps qui se touchent : il laissait le chien là et la première manœuvre après le
+            // remontage ne l'armait pas. On le place donc là où la culasse le tient.
             if (Has("hammer") && Has("bolt") && _onHammer.Gap < -deg(2)) { Hammer.X = _onHammer.Map.At(Forend.X); Hammer.V = 0; }
             TwoShells(h);
         }
 
-        /// <summary>
-        /// (2026-12-08) What two shells in the action do to it, each step:
-        /// <list type="bullet">
-        /// <item>A shell the bolt has let go of with too little of it in the chamber comes down with the elevator and lies on it again; the cartridge stop then lets
-        /// nothing more back.</item>
-        /// <item>One far enough in hangs in the chamber. Drawn right back, the fore-end lets the next shell onto the elevator under it (the cartridge stop's gate): a
-        /// double feed. Going forward the elevator lifts that shell against the hanging one and stops there, and the fore-end with it.</item>
-        /// <item>A shell that slipped out of the tube under the elevator (LetUnder) keeps the elevator from coming down: the fore-end stops short of its stroke, too
-        /// short to throw the hull or take another shell.</item>
-        /// </list>
-        /// </summary>
+        // Effet de deux cartouches dans le mécanisme, à chaque pas :
+        // - une cartouche lâchée par la culasse trop peu engagée en chambre redescend avec l'élévateur et s'y repose ; l'arrêtoir
+        //   n'en laisse alors plus passer ;
+        // - une cartouche assez engagée reste suspendue en chambre. Pompe reculée à fond, la suivante passe dessous sur l'élévateur :
+        //   double alimentation. En revenant, l'élévateur relève celle-ci contre la cartouche suspendue et s'arrête, la pompe aussi ;
+        // - une cartouche glissée hors du tube sous l'élévateur (LetUnder) l'empêche de descendre : la pompe s'arrête avant la fin
+        //   de sa course, trop tôt pour éjecter l'étui ou prendre une autre cartouche.
         void TwoShells(double h)
         {
             var br = Breech;
@@ -238,7 +241,7 @@ namespace Lockwork.M590
             }
             if (ShellUnder)
             {
-                // the elevator down and nothing on it: the shell comes out onto it, as it should have
+                // Élévateur en bas et vide : la cartouche sort dessus, comme elle aurait dû.
                 if (!br.OnLifter && Elevator.X > ElevatorDown - deg(1) && UnderOut <= UnderOutMin + 1e-6) { ShellUnder = false; UnderOut = 0; br.LoadLifter(UnderKind); }
                 else
                 {
@@ -257,21 +260,20 @@ namespace Lockwork.M590
         }
         static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
 
-        /// <summary>How much of the shell the bolt is feeding is in the chamber, m (negative: its crimp isn't at the mouth yet; 0 when none is on its way).</summary>
+        /// <summary>Longueur engagée en chambre de la cartouche que pousse la culasse, m (négatif : sertissage pas encore à l'entrée ; 0 si aucune).</summary>
         public double InChamber => Breech.Feeding ? Breech.FeedT * (StripAt - ChamberAt) - NoseToChamber : 0;
-        /// <summary>A shell hangs in the chamber, let go of by the bolt, and another lies on the elevator under it.</summary>
+        /// <summary>Une cartouche est suspendue en chambre, lâchée par la culasse, et une autre est posée sur l'élévateur en dessous.</summary>
         public bool IsDoubleFed => Breech.Feeding && Breech.OnLifter;
-        /// <summary>The fore-end is stopped by two shells: going forward on a double feed, or coming back on a shell under the elevator.</summary>
+        /// <summary>La pompe est bloquée par deux cartouches : en avançant sur une double alimentation, ou en reculant sur une cartouche sous l'élévateur.</summary>
         public bool LiftStopped => IsDoubleFed && Forend.Min > 0;
         public bool DropStopped => ShellUnder && Forend.Max < Stroke;
-        /// <summary>The cartridge stop lets a second shell go behind the one on the elevator (a worn or sticking stop; Rack &amp; Run's tube double feed). False if one is
-        /// out already.</summary>
+        /// <summary>L'arrêtoir laisse passer une deuxième cartouche derrière celle de l'élévateur (arrêtoir usé ou grippé : double alimentation par le tube). Faux s'il y en a déjà une dehors.</summary>
         public bool LetUnder(RoundKind k = RoundKind.Good)
         {
             if (ShellUnder) return false;
             ShellUnder = true; UnderKind = k; UnderOut = UnderOutMin; return true;
         }
-        /// <summary>The shell under the elevator thumbed back into the tube past the cartridge stop, or (out: true) drawn down out of the loading port.</summary>
+        /// <summary>Cartouche sous l'élévateur repoussée au pouce dans le tube au-delà de l'arrêtoir, ou (outOfThePort) retirée par la fenêtre de chargement.</summary>
         public bool ClearUnder(bool outOfThePort)
         {
             if (!ShellUnder) return false;
@@ -279,20 +281,20 @@ namespace Lockwork.M590
             if (!outOfThePort) Tube.Rounds.Add(UnderKind);
             return true;
         }
-        /// <summary>The shell hanging in the chamber picked out through the ejection port. Returns its kind, or null when none hangs there.</summary>
+        /// <summary>Retire par la fenêtre d'éjection la cartouche suspendue en chambre. Renvoie son type, ou null s'il n'y en a pas.</summary>
         public RoundKind? TakeHanging()
         {
             if (!Breech.Feeding) return null;
             var k = Breech.FeedKind; Breech.Feeding = false; Breech.FeedT = 0; return k;
         }
-        /// <summary>The shell on the elevator pushed forward into the tube again: only with the elevator down, where it lies in line with the tube.</summary>
+        /// <summary>La cartouche de l'élévateur peut être repoussée dans le tube : seulement élévateur en bas, quand elle est alignée avec le tube.</summary>
         public bool LiftedBackToTube => Breech.OnLifter && !Tube.Full && Has("cartridge stop") && Elevator.X > ElevatorDown - deg(1.5);
         public bool PushLiftedBack()
         {
             if (!LiftedBackToTube) return false;
             Breech.OnLifter = false; Tube.Load(Breech.LifterKind); return true;
         }
-        /// <summary>(a clearing drill's start) A shell left hanging with this much of it in the chamber, as a stroke stopped part of the way forward leaves it.</summary>
+        /// <summary>Départ d'un exercice de dégagement : une cartouche suspendue avec cette longueur engagée en chambre, comme après une course avant interrompue.</summary>
         public void SetHanging(double inChamber, RoundKind k = RoundKind.Good)
         {
             ClearChamberOnly();
@@ -309,23 +311,24 @@ namespace Lockwork.M590
             _needReset = e != null && e.NeedReset; ShellUnder = e != null && e.Under; UnderOut = e != null ? e.UnderOut : 0; UnderKind = e != null ? e.UnderKind : RoundKind.Good;
         }
 
-        // ---- loading by hand
-        /// <summary>A shell thumbed into the tube through the loading port: the action shut or open, the elevator out of the way under the bolt (up) or not in front of the tube.</summary>
+        // Chargement à la main
+        /// <summary>Cartouche poussée au pouce dans le tube par la fenêtre de chargement, pompe fermée ou ouverte.</summary>
         public bool LoadTube(RoundKind k = RoundKind.Good) => Has("cartridge stop") && Tube.Load(k);
-        /// <summary>The tube can take one through the port now (room in it, and the port not covered by a shell let back onto the elevator).</summary>
+        /// <summary>Le tube peut prendre une cartouche maintenant (de la place, et la fenêtre pas masquée par une cartouche posée sur l'élévateur).</summary>
         public bool TubeTakes => !Tube.Full && Has("cartridge stop") && !ShellUnder && !(Breech.OnLifter && Elevator.X > deg(1));
         /// <summary>
-        /// A shell put into the open action through the ejection port onto the elevator ("the shotshell can be inserted directly into the chamber or placed on top of the
-        /// elevator", the 500's manual p 9): the action open past where the bolt's face clears the elevator, nothing on it, the chamber empty.
+        /// Cartouche posée sur l'élévateur par la fenêtre d'éjection, mécanisme ouvert (manuel du 500, p. 9 : la cartouche peut être
+        /// introduite directement en chambre ou posée sur l'élévateur) : pompe ouverte au-delà du point où la tête de culasse dégage
+        /// l'élévateur, rien dessus, chambre vide.
         /// </summary>
         public bool PlaceOnElevator(RoundKind k = RoundKind.Good)
         {
             return Forend.X >= StripAt + UnlockTravel + 0.002 && !Breech.OnLifter && !Breech.Feeding && Breech.LoadLifter(k);
         }
-        /// <summary>(2026-12-08) Not under a shell hanging in the chamber: it fills the port.</summary>
+        /// <summary>Pas sous une cartouche suspendue en chambre : elle occupe la fenêtre.</summary>
         public bool ElevatorTakes => Forend.X >= StripAt + UnlockTravel + 0.002 && !Breech.OnLifter && !Breech.CaseOnBolt && !Breech.Feeding && Has("elevator");
 
-        // ---- what MEASURE reads (M590Instruments), as the M1911's
+        // Mesures (M590Instruments), comme sur le M1911
         public event Action OnSample;
         public const double SampleEvery = 0.00025;
         public double LastStrokeTop;
@@ -336,20 +339,20 @@ namespace Lockwork.M590
             else if (_goingBack && Forend.V < -0.05) { _goingBack = false; LastStrokeTop = _strokeTop; _strokeTop = 0; }
             if (OnSample != null && Time >= _nextSample) { _nextSample = Time + SampleEvery; OnSample(); }
         }
-        /// <summary>A replay's frame: the free parts where they were, the chamber and the tube's count.</summary>
+        /// <summary>Image de replay : pièces libres à leur position, chambre et nombre de cartouches du tube.</summary>
         public void ShowFrame(double forend, double forendV, double hammer, double trigger, Chamber chamber, int tube)
         {
             ShowBodies(x => x == Forend ? forend : x == Hammer ? hammer : x == TriggerShoe ? trigger : x.X, x => x == Forend ? forendV : 0, chamber);
             if (Tube.Count != tube) Tube.Set(tube, null, Tube.Fault);
         }
-        /// <summary>At rest: shut, the hammer cocked, on SAFE.</summary>
+        /// <summary>Au repos : fermé, chien armé, en SAFE.</summary>
         public override void AtRest() { Forend.Min = 0; Forend.Max = Stroke; ShellUnder = false; UnderOut = 0; base.AtRest(); Hammer.X = Cocked; _needReset = false; base.Mode = 0; }
 
-        // ---- what the rig and the controls read
+        // État lu par le rig et les commandes
         public double HammerDeg => ToDeg(Hammer.X);
         public double ElevatorDeg => ToDeg(Elevator.X);
         public double BoltLockDeg => ToDeg(BoltLock.X);
-        /// <summary>The action lock lever's turn, deg: pressed by a finger, turned by the falling hammer's strut lug (72 to 90 deg of the hammer: 0 to 4), ridden down by the bar.</summary>
+        /// <summary>Rotation du levier du verrou de pompe, degrés : pressé par un doigt, tourné par l'ergot de la biellette du chien qui tombe (de 72 à 90° du chien : 0 à 4), ou abaissé par la barre.</summary>
         public double LockLeverDeg
         {
             get
@@ -359,9 +362,9 @@ namespace Lockwork.M590
                 return Math.Max(LeverPressed ? 4.0 : 0, Math.Max(byHammer, byBar));
             }
         }
-        /// <summary>A shell on the elevator, lifted (the cam has it up).</summary>
+        /// <summary>Cartouche sur l'élévateur, relevée (la came le tient en haut).</summary>
         public bool Lifted => Breech.OnLifter && Elevator.X < deg(1);
-        /// <summary>The disconnector is off the sear (the fore-end has moved, or a shot, and the trigger not yet let go with the action shut).</summary>
+        /// <summary>Le disconnecteur est écarté de la gâchette (la pompe a bougé, ou un tir, et la détente pas encore relâchée pompe fermée).</summary>
         public bool Disconnected => _needReset;
         public bool ForendHeld => _hand != null && _hand.Holding;
     }

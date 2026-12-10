@@ -35,7 +35,7 @@ namespace RackAndRun.EditorTools
         public void ComputeHearts_AliveAlwaysShowsSomething()
         {
             CollectionAssert.AreEqual(new[] { HeartFill.Half, HeartFill.Empty }, Hearts(0.1f, 4f));
-            // Vie max non entière : arrondie (3,4 → 3 PV, 2 cœurs).
+            // Vie max non entière : arrondie (3,4 donne 3 PV, soit 2 cœurs).
             Assert.AreEqual(2, Hearts(3.4f, 3.4f).Length);
         }
     }

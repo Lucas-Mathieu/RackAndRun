@@ -9,7 +9,7 @@ namespace RackAndRun.UI
     /// <summary>
     /// Ligne « action | touche » du menu des options. Cliquer (ou Entrée) sur la touche attend la prochaine touche du
     /// clavier et la met à la place ; Échap annule. Le changement s'applique aux actions du projet, que lisent le joueur
-    /// et la porte de fin de niveau, et il est enregistré (<see cref="GameSettings.SaveBindings"/>).
+    /// et la porte de fin de niveau, et il est enregistré.
     /// </summary>
     public class KeyBindingRow : MonoBehaviour
     {

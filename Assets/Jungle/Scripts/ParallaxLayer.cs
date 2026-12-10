@@ -3,14 +3,11 @@ using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// Fait suivre la caméra à une couche de décor avec un facteur de parallaxe.
-/// factor = 1  -> la couche suit exactement la caméra (ciel, très loin)
-/// factor = 0  -> la couche est fixe dans le monde (plan du jeu)
-/// factor < 0  -> la couche défile plus vite que le monde (premier plan)
+/// factor = 1 : la couche suit exactement la caméra (ciel, très loin)
+/// factor = 0 : la couche est fixe dans le monde (plan du jeu)
+/// factor &lt; 0 : la couche défile plus vite que le monde (premier plan)
 /// Si la couche est en SpriteRenderer "Tiled", elle se recale toute seule pour boucler à l'infini.
-///
-/// Le décalage est calculé par rapport à une position de caméra de référence (celle pour laquelle la
-/// couche a été placée dans l'éditeur), pas par rapport à la position de la caméra au lancement :
-/// ainsi le décor est toujours au même endroit, peu importe où la caméra démarre.
+/// Avec une caméra de référence, le décor reste au même endroit peu importe où la caméra démarre.
 /// </summary>
 [ExecuteAlways]
 public class ParallaxLayer : MonoBehaviour
@@ -19,14 +16,14 @@ public class ParallaxLayer : MonoBehaviour
     [Range(-1f, 1f)] public float factorY = 0.5f;
     [Tooltip("Largeur d'un motif (en unités) pour boucler. 0 = pas de bouclage.")]
     public float loopWidth = 0f;
-    [Tooltip("Hauteur d'un motif (en unités) pour boucler verticalement (texture qui se raccorde en haut et en bas). 0 = pas de bouclage.")]
+    [Tooltip("Hauteur d'un motif (en unités) pour boucler verticalement. 0 = pas de bouclage.")]
     public float loopHeight = 0f;
 
     [Tooltip("Position de caméra pour laquelle la couche a été placée. Sinon, on prend la position de la caméra au lancement.")]
     public bool useReferenceCamera = false;
     public Vector2 referenceCameraPosition;
 
-    [Tooltip("Colle le haut de la couche au haut de l'écran (bande de feuillage/lianes) : jamais de trou au-dessus, quelle que soit la taille de la fenêtre.")]
+    [Tooltip("Colle le haut de la couche au haut de l'écran (bande de feuillage/lianes), quelle que soit la fenêtre.")]
     public bool anchorToViewTop = false;
     [Tooltip("De combien (en unités) le haut de la couche dépasse au-dessus du bord de l'écran.")]
     public float topOverlap = 0.45f;

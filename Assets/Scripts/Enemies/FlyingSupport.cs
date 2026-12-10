@@ -4,12 +4,9 @@ using UnityEngine;
 namespace RackAndRun.Enemies
 {
     /// <summary>
-    /// Unité de soutien volante : ne cherche pas à tuer mais à gêner. Elle prend un poste fixe au-dessus du combat,
-    /// à portée de tir du joueur, et y reste : elle ne se déplace que si le joueur s'éloigne trop.
-    /// De là, elle lance devant lui des charges qui laissent des zones au sol (feu, glu) pour lui couper la route
-    /// ou le déloger. Chaque lancer est annoncé (le modèle gonfle).
-    ///
-    /// Corps cinématique et collider trigger : elle ne pousse pas le joueur et n'est pas arrêtée par le décor.
+    /// Unité de soutien volante, qui gêne plus qu'elle ne tue. Elle tient un poste au-dessus du combat, à portée de tir
+    /// du joueur, et lance devant lui des charges qui laissent des zones au sol (feu, glu) pour lui couper la route.
+    /// Corps cinématique et collider trigger : elle ne pousse pas le joueur et traverse le décor.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
     public class FlyingSupport : EnemyBase
@@ -50,10 +47,10 @@ namespace RackAndRun.Enemies
         [SerializeField, Min(0f)] private float _throwRange = 9f;
         [Tooltip("Multiplicateur du délai pendant que le joueur manipule son arme (< 1 = harcèle davantage).")]
         [SerializeField, Min(0.1f)] private float _busyCooldownMultiplier = 0.75f;
-        [Tooltip("Charge imposée pendant que le joueur manipule son arme (indice dans la liste). -1 = alternance normale. " +
-                 "Sert à ne lancer alors qu'une charge qui gêne sans blesser.")]
+        [Tooltip("Charge imposée pendant que le joueur manipule son arme (indice dans la liste), par exemple " +
+                 "une charge qui gêne sans blesser. -1 = alternance normale.")]
         [SerializeField, Min(-1)] private int _busyPayloadIndex = -1;
-        [Tooltip("Anticipation du déplacement du joueur : 0 = vise sur lui, 1 = vise là où il sera, pour lui couper la route.")]
+        [Tooltip("Anticipation du déplacement du joueur : 0 = vise sur lui, 1 = vise là où il sera.")]
         [SerializeField, Range(0f, 1.5f)] private float _leadFactor = 1f;
         [Tooltip("Point de départ de la charge par rapport au pivot.")]
         [SerializeField] private Vector2 _dropOffset = new Vector2(0f, -0.4f);
@@ -83,7 +80,7 @@ namespace RackAndRun.Enemies
         protected override void Start()
         {
             base.Start();
-            // Au repos : en vol stationnaire au-dessus de son point de départ.
+            // Au repos, elle reste au-dessus de son point de départ.
             _station = (Vector2)transform.position + Vector2.up * _hoverHeight;
             _bobPhase = Random.Range(0f, Mathf.PI * 2f);
             _cooldownLeft = _firstDropDelay;
@@ -123,7 +120,7 @@ namespace RackAndRun.Enemies
             _body.linearVelocity = Vector2.MoveTowards(_body.linearVelocity, desiredVelocity, _acceleration * Time.fixedDeltaTime);
         }
 
-        /// <summary>Le poste ne bouge que si le joueur est sorti de la zone qu'il couvre.</summary>
+        // Le poste ne bouge que si le joueur est sorti de la zone qu'il couvre.
         private void UpdateStation(Vector2 position, Vector2 focus)
         {
             if (!_hasCombatStation || Mathf.Abs(_station.x - focus.x) > _repositionDistance)
@@ -142,7 +139,6 @@ namespace RackAndRun.Enemies
 
         private void UpdateThrow(Vector2 position)
         {
-            // Le délai s'écoule plus vite pendant que le joueur manipule son arme.
             _cooldownLeft -= Time.fixedDeltaTime / (PlayerBusy ? _busyCooldownMultiplier : 1f);
 
             if (_windingUp)
@@ -194,7 +190,7 @@ namespace RackAndRun.Enemies
                 return;
             }
 
-            // Là où le joueur sera à l'arrivée de la charge, ramené au sol (joueur en plein saut).
+            // Là où le joueur sera à l'arrivée, ramené au sol s'il est en plein saut.
             Vector2 aim = (Vector2)Target.position + Vector2.right * (TargetVelocity.x * _throwFlightTime * _leadFactor);
             RaycastHit2D ground = Physics2D.Raycast(aim + Vector2.up * 0.5f, Vector2.down, 8f, _groundLayer);
             if (ground.collider != null)
@@ -221,7 +217,6 @@ namespace RackAndRun.Enemies
             return _payloads != null && _payloads.Length > 0;
         }
 
-        /// <summary>Altitude en dessous de laquelle l'unité ne descend pas, selon le sol qu'elle survole.</summary>
         private float MinimumAltitude(Vector2 position)
         {
             RaycastHit2D ground = Physics2D.Raycast(position, Vector2.down, _groundClearance, _groundLayer);

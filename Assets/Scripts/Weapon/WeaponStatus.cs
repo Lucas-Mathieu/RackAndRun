@@ -1,4 +1,3 @@
-using RackRun.Weapons;
 using UnityEngine;
 using UnityEngine.Serialization;
 

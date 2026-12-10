@@ -5,17 +5,9 @@ using UnityEngine;
 namespace RackAndRun.Enemies
 {
     /// <summary>
-    /// Embusqué de tunnel : caché sous terre à la sortie d'un tunnel, il surgit quand le joueur approche,
-    /// tire quelques coups espacés, reste un instant à découvert puis replonge. Il ressort plus tard si le joueur
-    /// est toujours à portée.
-    ///
-    /// Le pivot reste à l'ouverture du tunnel (au ras du sol) ; seul le modèle monte et descend.
-    /// Sous terre il est intouchable (collider coupé) : il faut le viser pendant qu'il est dehors.
-    /// Corps cinématique et collider trigger : il ne bloque pas le joueur qui passe sur le trou.
-    ///
-    /// Placé dans une trappe de la map (EnemyHideout, « trou camouflé »), c'est la trappe qui l'accueille : elle
-    /// tremble pour prévenir le joueur (phase d'alerte), s'ouvre quand il sort et se referme quand il replonge
-    /// (voir <see cref="BindToHideout"/> et les événements). Sa propre ouverture provisoire est alors masquée.
+    /// Embusqué de tunnel : caché sous terre, il surgit quand le joueur approche, tire quelques coups espacés, reste
+    /// un instant à découvert puis replonge. Pivot à l'ouverture du tunnel, seul le modèle monte et descend ; sous
+    /// terre, son collider est coupé. Dans une trappe (EnemyHideout), c'est elle qui tremble, s'ouvre et se referme.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
     public class TunnelAmbusher : EnemyBase
@@ -33,14 +25,14 @@ namespace RackAndRun.Enemies
         [Header("Déclenchement")]
         [Tooltip("Distance horizontale au joueur sous laquelle il sort du tunnel (m).")]
         [SerializeField, Min(0f)] private float _triggerDistance = 7f;
-        [Tooltip("Écart de hauteur maximal avec le joueur pour sortir (m) : il ignore un joueur loin au-dessus ou en dessous.")]
+        [Tooltip("Écart de hauteur maximal avec le joueur pour sortir (m).")]
         [SerializeField, Min(0f)] private float _triggerHeight = 4f;
         [Tooltip("Délai sous terre avant de pouvoir ressortir (s).")]
         [SerializeField, Min(0f)] private float _hiddenCooldown = 3f;
         [Tooltip("Délai sous terre avant de ressortir pendant que le joueur manipule son arme (s). " +
                  "Plus court : il profite de la fenêtre.")]
         [SerializeField, Min(0f)] private float _busyHiddenCooldown = 1.5f;
-        [Tooltip("Temps d'alerte avant chaque sortie (s) : la trappe tremble, le joueur est prévenu. 0 = sortie immédiate.")]
+        [Tooltip("Temps d'alerte avant chaque sortie, pendant lequel la trappe tremble (s). 0 = sortie immédiate.")]
         [SerializeField, Min(0f)] private float _warningTime = 0.4f;
 
         [Header("Sortie et retour")]
@@ -83,7 +75,7 @@ namespace RackAndRun.Enemies
         private float _nextShotTime;
         private float _facing = 1f;
 
-        /// <summary>Va sortir : la trappe doit trembler pendant <see cref="WarningTime"/>.</summary>
+        /// <summary>Va sortir : la trappe doit trembler pendant WarningTime.</summary>
         public event Action WarningStarted;
         /// <summary>Commence à sortir : la trappe s'ouvre.</summary>
         public event Action EmergeStarted;
@@ -93,8 +85,8 @@ namespace RackAndRun.Enemies
         public float WarningTime => _warningTime;
 
         /// <summary>
-        /// Installé dans une trappe de la map : il en reprend la zone de déclenchement et les temps, et masque son
-        /// ouverture provisoire (la trappe a la sienne).
+        /// Installé dans une trappe : il en reprend la zone de déclenchement et les temps, et masque son ouverture
+        /// provisoire (la trappe a la sienne).
         /// </summary>
         public void BindToHideout(float triggerDistance, float triggerHeight, float warningTime, float hiddenTime)
         {
@@ -120,7 +112,7 @@ namespace RackAndRun.Enemies
             _collider.isTrigger = true;
             _health = GetComponent<Health>();
 
-            // Le modèle est celui que l'EnemyBase retourne vers le joueur (champ « Model »).
+            // Le même que celui qu'EnemyBase retourne vers le joueur (champ « Model »).
             Transform model = transform.Find("Model");
             _model = model != null ? model : transform;
             _modelBaseScale = _model.localScale;
@@ -167,7 +159,7 @@ namespace RackAndRun.Enemies
 
                 case Phase.Shooting:
                     FaceTarget();
-                    // Annonce : le modèle gonfle pendant la visée de chaque coup.
+                    // Le modèle gonfle pendant la visée de chaque coup.
                     float untilShot = _nextShotTime - Time.time;
                     float aimWindow = _shotsLeft == _shotCount ? _aimTime : _shotInterval;
                     SetTelegraph(aimWindow > 0f ? 1f - Mathf.Clamp01(untilShot / Mathf.Min(aimWindow, 0.4f)) : 1f);
@@ -208,7 +200,6 @@ namespace RackAndRun.Enemies
                     break;
             }
 
-            // Caché ou presque : les balles ne peuvent pas l'atteindre.
             bool hittable = _emerged >= _hittableFrom;
             if (_collider.enabled != hittable)
             {
@@ -221,7 +212,7 @@ namespace RackAndRun.Enemies
             }
         }
 
-        /// <summary>Le joueur est assez proche, et l'ouverture du tunnel est visible à l'écran.</summary>
+        // Joueur assez proche, et ouverture du tunnel visible à l'écran.
         private bool ShouldEmerge()
         {
             if (!HasTarget || !IsOnScreen)
@@ -254,10 +245,8 @@ namespace RackAndRun.Enemies
             }
         }
 
-        /// <summary>
-        /// Place le modèle entre « caché » (0) et « sorti » (1), avec une sortie qui ralentit en fin de course.
-        /// Le modèle pousse depuis ses pieds, posés à l'ouverture du tunnel : rien n'apparaît sous le sol.
-        /// </summary>
+        // 0 = caché, 1 = sorti, avec une sortie qui ralentit en fin de course. Le modèle pousse depuis ses pieds,
+        // posés à l'ouverture du tunnel : rien n'apparaît sous le sol.
         private void ApplyEmergence(float amount)
         {
             _emerged = Mathf.Clamp01(amount);
@@ -275,7 +264,6 @@ namespace RackAndRun.Enemies
             _model.localScale = scale;
 
             if (_model.gameObject.activeSelf != visible)
-
             {
                 _model.gameObject.SetActive(visible);
             }

@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
-using RackRun.Weapons;
+using RackAndRun.Weapon;
 using UnityEngine;
 using UnityEngine.UI;
-using static RackRun.Weapons.WeaponHudKit;
+using static RackAndRun.Weapon.WeaponHudKit;
 
 namespace RackAndRun.UI
 {
     /// <summary>
-    /// Interface de la zone de l'arme (écran divisé) : barre d'état en bas de la zone (arme, mode, état,
-    /// munitions, action / survol), bandeau d'alerte d'incident de tir en haut de la zone, trait de séparation
-    /// et bouton DEBUG ouvrant le changement d'arme et le panneau d'incidents.
+    /// Interface de la zone de l'arme (écran divisé) : barre d'état en bas (arme, mode, état, munitions, action ou
+    /// survol), bandeau d'incident en haut, trait de séparation et bouton DEBUG qui ouvre le changement d'arme
+    /// et le panneau d'incidents.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class WeaponZoneHud : MonoBehaviour
@@ -59,7 +59,7 @@ namespace RackAndRun.UI
         Text _ammoTxt;
         Text _detailTxt;
 
-        // Bandeaux d'incident / résolution en haut de la zone d'arme
+        // Bandeaux d'incident et de résolution en haut de la zone d'arme
         GameObject _incidentBannerGo;
         Text _incidentTitleTxt;
         Text _incidentHintTxt;
@@ -78,15 +78,16 @@ namespace RackAndRun.UI
         public bool IsDebugOpen => _debugOpen;
 
         /// <summary>
-        /// Rectangle écran (pixels) de la partie libre de la zone, au-dessus de l'emplacement réservé :
-        /// c'est là que l'arme doit être cadrée.
+        /// Rectangle écran (pixels) de la partie libre de la zone, au-dessus de la barre d'état : c'est là que l'arme
+        /// doit être cadrée.
         /// </summary>
         public Rect WeaponWindowPixelRect
         {
             get
             {
                 Rect zone = _layout ? _layout.WeaponZonePixelRect : new Rect(0f, 0f, Screen.width, Screen.height);
-                // Échelle imposée au canvas (et non canvas.scaleFactor, appliqué avec une frame de retard par le CanvasScaler)
+                // Échelle demandée au canvas, et non canvas.scaleFactor, que le CanvasScaler applique avec une frame
+                // de retard.
                 float sf = CanvasScale;
                 float left = _dividerWidth * sf;
                 float bottom = _placeholderHeight * sf;
@@ -96,7 +97,7 @@ namespace RackAndRun.UI
             }
         }
 
-        /// <summary>Échelle du canvas : la hauteur d'écran rapportée au 1080p, fois le grossissement demandé.</summary>
+        // Hauteur d'écran rapportée au 1080p, fois le grossissement demandé.
         float CanvasScale => Mathf.Clamp(Screen.height / 1080f, 0.4f, 3f) * Mathf.Max(0.5f, _uiScale);
 
         public void Init(
@@ -135,7 +136,7 @@ namespace RackAndRun.UI
             return _kit != null && _kit.IsPointerOverUi(screenPos);
         }
 
-        // ------------------------------------------------------------------ Construction
+        // Construction
 
         void BuildCanvas()
         {
@@ -146,7 +147,7 @@ namespace RackAndRun.UI
             _canvas.sortingOrder = 100;
             _canvas.pixelPerfect = false;
 
-            // Tout est exprimé en pixels de référence 1080p, puis mis à l'échelle avec la hauteur d'écran et le grossissement
+            // Pixels de référence 1080p, mis à l'échelle selon la hauteur d'écran et le grossissement.
             _scaler = go.AddComponent<CanvasScaler>();
             _scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             _scaler.scaleFactor = CanvasScale;
@@ -158,12 +159,11 @@ namespace RackAndRun.UI
 
         void BuildStatusBar()
         {
-            // Trait qui sépare la zone de jeu de la zone de l'arme
             MakeImage("Divider", _zoneRoot, _dividerColor, Vector2.zero, new Vector2(0f, 1f), Vector2.zero, new Vector2(_dividerWidth, 0f));
 
             if (_placeholderHeight <= 0f) return;
 
-            // Barre d'infos de l'arme en bas de la zone (ne bloque pas le pointeur si un objet passe devant)
+            // Barre d'infos de l'arme en bas de la zone. Elle ne bloque pas le pointeur si un objet passe devant.
             Image bar = MakeImage("WeaponStatusBar", _zoneRoot, _statusBgColor, Vector2.zero, new Vector2(1f, 0f),
                 new Vector2(_dividerWidth, 0f), new Vector2(0f, _placeholderHeight));
             MakeImage("TopBorder", bar.rectTransform, ColPanelBorder, new Vector2(0f, 1f), Vector2.one,
@@ -188,7 +188,7 @@ namespace RackAndRun.UI
 
         void BuildBanners()
         {
-            // Bandeau d'incident de tir en haut de la zone de l'arme (sous le bouton DEBUG, ne bloque pas les clics)
+            // Bandeau d'incident en haut de la zone, sous le bouton DEBUG. Il ne bloque pas les clics.
             var inc = _kit.CreatePanel("IncidentBanner", _zoneRoot, ColIncidentBg, ColIncidentBdr,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 Vector2.zero, Vector2.zero, blocksPointer: false);
@@ -205,7 +205,7 @@ namespace RackAndRun.UI
             _incidentHintTxt = CreateFitText("HintTxt", hintRow, 7, 10, true, ColTextMain, TextAnchor.MiddleCenter);
             _incidentBannerGo.SetActive(false);
 
-            // Bandeau de confirmation quand un incident vient d'être résolu
+            // Bandeau affiché quand un incident vient d'être résolu
             var clr = _kit.CreatePanel("ClearedBanner", _zoneRoot, ColClearedBg, ColClearedBdr,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 Vector2.zero, Vector2.zero, blocksPointer: false);
@@ -237,7 +237,7 @@ namespace RackAndRun.UI
             Action onResetRisk,
             Action<MalfunctionType> onTriggerMalfunction)
         {
-            // Bouton DEBUG : coin haut droit de l'écran
+            // Bouton DEBUG dans le coin haut droit de l'écran
             _btnDebug = _kit.CreateButton("BtnDebug", _zoneRoot, "DEBUG", DebugButtonWidth, DebugButtonHeight, 13, () => SetDebugOpen(!_debugOpen));
             var brt = (RectTransform)_btnDebug.Button.transform;
             brt.anchorMin = brt.anchorMax = brt.pivot = Vector2.one;
@@ -245,7 +245,7 @@ namespace RackAndRun.UI
             brt.sizeDelta = new Vector2(DebugButtonWidth, DebugButtonHeight);
             _kit.RegisterBlockingRect(brt);
 
-            // Tiroir de debug : s'ouvre à gauche de la zone de l'arme pour ne pas masquer l'arme pendant les tests
+            // Le tiroir s'ouvre à gauche de la zone de l'arme pour ne pas masquer l'arme pendant les tests.
             var anchor = new Vector2(0.64f, 1f);
             _debugPanel = _kit.CreatePanel("DebugWeaponPanel", _canvas.transform, ColPanelBg, ColPanelBorder,
                 anchor, anchor, Vector2.one, new Vector2(-DebugMargin, -DebugMargin), new Vector2(_debugPanelWidth, DebugWeaponPanelHeight), blocksPointer: true);
@@ -289,7 +289,7 @@ namespace RackAndRun.UI
             vh.childForceExpandHeight = true;
             _btnView = _kit.CreateButton("BtnView", viewRow, "Vue : Coupe", 120f, 28f, 12, () => onCycleView?.Invoke());
 
-            // Panneau d'incidents existant (mode dynamique, jauge de risque, déclenchement manuel), placé sous le tiroir
+            // Panneau d'incidents (mode dynamique, jauge de risque, déclenchement manuel), placé sous le tiroir
             _malfPanel = new MalfunctionDebugPanel(_kit, _canvas.transform,
                 anchor, Vector2.one, new Vector2(-DebugMargin, -DebugMargin - DebugWeaponPanelHeight - 8f), _debugPanelWidth,
                 onSetDynamicMode, onResetRisk, onTriggerMalfunction);
@@ -303,7 +303,7 @@ namespace RackAndRun.UI
             SetButtonVisual(_btnDebug, "DEBUG", open, false);
         }
 
-        // ------------------------------------------------------------------ Mise à jour
+        // Mise à jour
 
         void ApplyLayout()
         {
@@ -421,7 +421,7 @@ namespace RackAndRun.UI
                 _clearedTxt.text = active.LastClearedNotice;
         }
 
-        // ------------------------------------------------------------------ Aides de construction
+        // Aides de construction
 
         static RectTransform MakeRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
         {
@@ -435,7 +435,7 @@ namespace RackAndRun.UI
             return rt;
         }
 
-        /// <summary>Rectangle de couleur unie purement décoratif (ne bloque jamais le pointeur).</summary>
+        // Rectangle de couleur unie, décoratif : il ne bloque jamais le pointeur.
         static Image MakeImage(string name, Transform parent, Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
         {
             var rt = MakeRect(name, parent, anchorMin, anchorMax, offsetMin, offsetMax);

@@ -5,15 +5,10 @@ using UnityEngine.UI;
 namespace RackAndRun.UI
 {
     /// <summary>
-    /// Fond de menu en couches qui bougent légèrement avec la souris (profondeur) et dérivent lentement.
-    /// Les couches sont recalées sur la taille réelle du canvas (tous formats d'écran) avec une marge supérieure au
-    /// déplacement maximal : leurs bords ne se voient jamais, même en 16:10, 4:3 ou ultra-wide.
+    /// Fond de menu en couches qui bougent légèrement avec la souris et dérivent lentement. Les couches débordent du
+    /// canvas d'une marge supérieure au déplacement maximal, pour que leurs bords ne se voient sur aucun format.
+    /// Couches plein écran ou bandeaux collés en bas ou en haut, reconnus à leurs ancres.
     /// </summary>
-    /// <remarks>
-    /// Deux sortes de couches, reconnues à leurs ancres : plein écran (étirées en hauteur) et bandeaux (collés en bas ou
-    /// en haut, hauteur fixe). Une couche plein écran est agrandie de la marge de chaque côté et sa tuile étirée à sa
-    /// hauteur ; un bandeau ne bouge verticalement que vers l'extérieur de l'écran, pour ne jamais décoller de son bord.
-    /// </remarks>
     public class MenuParallax : MonoBehaviour
     {
         [Tooltip("Couches du fond, de la plus lointaine à la plus proche.")]
@@ -103,7 +98,6 @@ namespace RackAndRun.UI
             }
         }
 
-        /// <summary>Recale les couches quand la taille du canvas change (résolution, format, fenêtre redimensionnée).</summary>
         private void FitToCanvas()
         {
             var parent = transform as RectTransform;
@@ -141,7 +135,6 @@ namespace RackAndRun.UI
             }
         }
 
-        /// <summary>Étire la tuile de l'image (mode Tiled) pour qu'elle fasse exactement la hauteur donnée.</summary>
         private static void FitTileHeight(RectTransform layer, float height)
         {
             if (!layer.TryGetComponent(out Image image) || image.sprite == null || image.type != Image.Type.Tiled)

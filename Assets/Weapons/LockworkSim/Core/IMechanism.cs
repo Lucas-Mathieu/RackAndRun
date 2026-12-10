@@ -3,18 +3,18 @@ using System.Collections.Generic;
 
 namespace Lockwork.Sim
 {
-    /// <summary>A moving part of an action as the game sees it: travel along a line (m) or about an axis (rad), and how fast.</summary>
+    /// <summary>Type de course d'une pièce mobile : le long d'une ligne (m) ou autour d'un axe (rad).</summary>
     public enum MemberKind : byte { Linear, Angular }
 
     /// <summary>
-    /// One moving part of an action, read only: a carrier, slide, bolt, bolt handle, pump, lever, hammer, trigger, cylinder, hinge, selector. The rig
-    /// poses parts from these, the sounds and the panels read them, and the controls drive them through IMechanism.Hand.
+    /// Pièce mobile d'un mécanisme, en lecture seule : porte-culasse, glissière, levier d'armement, pompe, chien, détente, sélecteur...
+    /// Le rig s'en sert pour poser les pièces, les sons et les panneaux la lisent, les commandes la pilotent via IMechanism.Hand.
     /// </summary>
     public interface IMember
     {
         string Id { get; }
         MemberKind Kind { get; }
-        /// <summary>Where it is: metres along its travel, or radians about its axis, from its rest.</summary>
+        /// <summary>Position depuis le repos : mètres le long de la course, ou radians autour de l'axe.</summary>
         double X { get; }
         double V { get; }
         double Min { get; }
@@ -22,132 +22,133 @@ namespace Lockwork.Sim
     }
 
     /// <summary>
-    /// A hand on a member: while Holding it pulls the member toward Target (in the member's own units) through a stiff spring, as hard as a hand can, and
-    /// lets go when the action tears it away (Knocked). Force is what it pushes with now (positive along the member's travel).
+    /// Main posée sur une pièce : tant que Holding est vrai, elle tire la pièce vers Target (unités de la pièce) via un ressort raide,
+    /// aussi fort qu'une main le peut, et lâche quand le mécanisme l'arrache (Knocked).
+    /// Force est la poussée actuelle (positive dans le sens de la course).
     /// </summary>
     public interface IHandDrive
     {
         bool Holding { get; set; }
         double Target { get; set; }
         double Force { get; }
-        /// <summary>The most it pushes against the member's travel, and pulls along it (N, or N m on an angular member).</summary>
+        /// <summary>Poussée maximale contre la course, et traction maximale dans son sens (N, ou N m pour une pièce qui pivote).</summary>
         double PushMax { get; set; }
         double PullMax { get; set; }
         event Action Knocked;
     }
 
-    /// <summary>Which end of its travel a member struck.</summary>
+    // Butée de course heurtée par une pièce.
     public enum MemberEnd : byte { Min, Max }
 
     /// <summary>
-    /// What the game reads of a weapon's action, whatever the weapon. Everything else (an AKM's retarder, an M16A2's burst cam, a revolver's hand)
-    /// stays on the weapon's own mechanism class, read only by that weapon's own controls and views. A weapon gives one through WeaponDef.NewMechanism:
-    /// an ActionSim built from the kit's parts (Assets/Lockwork/Scripts/Sim/Kit), or a hand-written class such as the AKM's (its AkmAction wraps the
-    /// tuned Mechanism, which stays as it is: the frozen traces guard it).
-    /// <para>Units: metres, seconds, radians, newtons. S is the main moving part's travel back from battery: the AKM's carrier, a pistol's slide, a pump
-    /// gun's fore-end, a turn bolt's travel. A revolver or a break action has none moving at the shot: S is 0 there, and its members say the rest.</para>
-    /// (2026-11-26: widened from the AKM-shaped first cut so that a pump, a lever, a bolt, a revolver, a break action, an open-bolt gun and a belt-fed
-    /// one are all read the same way.)
+    /// Ce que le jeu lit du mécanisme d'une arme, quelle qu'elle soit. Le reste (came de rafale, main de revolver...) reste dans la classe
+    /// propre à l'arme. Une arme le fournit via WeaponDef.NewMechanism : un ActionSim monté à partir des pièces du kit, ou une classe écrite
+    /// à la main comme celle de l'AKM.
+    /// Unités : mètres, secondes, radians, newtons. S est le recul de la pièce principale depuis la fermeture (porte-culasse, glissière,
+    /// pompe...). Sur un revolver ou une arme à bascule, rien ne bouge au tir : S vaut 0 et ce sont les autres pièces qui renseignent.
     /// </summary>
     public interface IMechanism
     {
         ActionTraits Traits { get; }
-        /// <summary>The action's own clock, s.</summary>
+        /// <summary>Horloge propre du mécanisme, s.</summary>
         double Time { get; }
-        /// <summary>Runs the action dt seconds of its own time. Takes small steps inside when anything is fast.</summary>
+        /// <summary>Fait avancer le mécanisme de dt secondes, en sous-pas plus fins quand une pièce va vite.</summary>
         void Advance(double dt);
 
-        // ---- the main moving part
+        // Pièce principale
         double S { get; }
         double V { get; }
-        /// <summary>The main moving part's full travel, m.</summary>
+        /// <summary>Course complète de la pièce principale, m.</summary>
         double Stroke { get; }
-        /// <summary>Its id among Members (what the hand that works the action takes).</summary>
+        /// <summary>Son id dans Members (la pièce que saisit la main pour manœuvrer).</summary>
         string MainMember { get; }
 
-        // ---- every moving part
+        // Toutes les pièces mobiles
         IReadOnlyList<IMember> Members { get; }
-        /// <summary>A member by id, or null.</summary>
+        /// <summary>Pièce par id, ou null.</summary>
         IMember Member(string id);
-        /// <summary>A hand's drive on a member, or null if no hand works that one.</summary>
+        /// <summary>Main sur une pièce, ou null si aucune main ne la manœuvre.</summary>
         IHandDrive Hand(string memberId);
 
-        // ---- trigger and selector
-        /// <summary>The finger on the trigger, 0 (off it) to 1 (pulled through).</summary>
+        // Détente et sélecteur
+        /// <summary>Doigt sur la détente, de 0 (lâchée) à 1 (pressée à fond).</summary>
         double TriggerInput { get; set; }
         IReadOnlyList<FireMode> Modes { get; }
-        /// <summary>The selector's position, an index into Modes; setting it puts the selector there.</summary>
+        /// <summary>Position du sélecteur, index dans Modes ; l'écrire déplace le sélecteur.</summary>
         int Mode { get; set; }
-        /// <summary>Nothing can fire now (the selector, a thumb safety, a tang safety, a grip safety not pressed).</summary>
+        /// <summary>Aucun tir possible (sélecteur, sûreté manuelle, sûreté de poignée non pressée).</summary>
         bool Safe { get; }
 
-        // ---- ammunition
-        /// <summary>The chamber in line with the bore and the firing pin: the only one on most weapons, the one under the hammer on a revolver.</summary>
+        // Munitions
+        /// <summary>Chambre alignée avec l'âme et le percuteur : la seule sur la plupart des armes, celle sous le chien sur un revolver.</summary>
         Chamber Chamber { get; }
         int ChamberCount { get; }
         Chamber ChamberAt(int i);
         RoundKind KindAt(int i);
-        /// <summary>Puts a live round straight into the firing chamber, for tests and drills.</summary>
+        /// <summary>Met directement une cartouche en chambre de tir, pour les tests et les exercices.</summary>
         void DebugChamber(RoundKind kind = RoundKind.Good);
-        /// <summary>What waits to feed: a box, a tube, a belt; FeedKind.Cylinder or None when the chambers are all there is.</summary>
+        /// <summary>Alimentation : boîtier, tube, bande ; FeedKind.Cylinder ou None quand il n'y a que les chambres.</summary>
         FeedKind FeedKind { get; }
         int MagRounds { get; }
         bool MagSeated { get; }
         int MagCapacity { get; }
-        /// <summary>A magazine (or belt) put in: its count, its rounds' kinds bottom first, its fault.</summary>
+        /// <summary>Insère un chargeur (ou une bande) : nombre de cartouches, types du bas vers le haut, défaut.</summary>
         void SetMagazine(int rounds, IList<RoundKind> kinds, MagKind fault);
-        /// <summary>The magazine taken off; what it holds now.</summary>
+        /// <summary>Retire le chargeur ; renvoie ce qu'il contient.</summary>
         int TakeMagazine();
-        /// <summary>The magazine's rounds now, bottom first.</summary>
+        /// <summary>Cartouches actuelles du chargeur, du bas vers le haut.</summary>
         List<RoundKind> KindsNow();
 
-        // ---- the shot
+        // Tir
         int ShotsFired { get; }
-        /// <summary>Seconds since the last shot (very large before the first).</summary>
+        /// <summary>Secondes depuis le dernier tir (très grand avant le premier).</summary>
         double TimeSinceShot { get; }
         double BulletSpeed { get; }
-        /// <summary>The bullet's way down the bore from the chamber mouth, m; negative when none is in it.</summary>
+        /// <summary>Position de la balle dans l'âme depuis l'entrée de chambre, m ; négative s'il n'y en a pas.</summary>
         double BulletX { get; }
         double ChamberPressure { get; }
         double MuzzleVelocity { get; }
-        /// <summary>The cartridge it fires (bullet and powder masses, rated pressure, bore): what the panels and the ballistics read.</summary>
+        /// <summary>Cartouche tirée (masses, pression nominale, calibre), lue par les panneaux et la balistique.</summary>
         Cartridge Round { get; }
-        /// <summary>The barrel the last shot left by (0 on one barrel).</summary>
+        /// <summary>Canon du dernier coup (0 s'il n'y en a qu'un).</summary>
         int LastBarrel { get; }
 
-        // ---- parts taken out: the action works as far as what is left lets it
-        /// <summary>A part (in the weapon's own words: "bolt", "recoil spring", "extractor") put in or taken out.</summary>
+        // Pièces retirées : le mécanisme fonctionne autant que ce qui reste le permet.
+        /// <summary>Monte ou retire une pièce (nom côté arme : "bolt", "recoil spring", "extractor").</summary>
         void SetPartPresent(string key, bool present);
         bool PartPresent(string key);
-        /// <summary>What is missing, as the panel and the log say it ("" when it's whole).</summary>
+        /// <summary>Pièces manquantes, telles qu'affichées ("" si l'arme est complète).</summary>
         string Missing();
 
-        // ---- whole state
-        /// <summary>As a weapon just put together: home, cocked or not as it rests, on SAFE, nothing chambered. The magazine and the counts are kept.</summary>
+        // État complet
+        /// <summary>
+        /// Comme une arme qu'on vient de remonter : fermée, armée ou non selon son repos, en sûreté, chambre vide.
+        /// Le chargeur et les compteurs sont conservés.
+        /// </summary>
         void AtRest();
-        /// <summary>The whole state, for putting it back after a replay or a preview has shown other states.</summary>
+        /// <summary>État complet, pour le restaurer après un replay ou un aperçu.</summary>
         object Snapshot();
         void Restore(object snapshot);
 
-        // ---- events: the world turns them into sound, flash, brass, bullets and kick
+        // Événements : le monde en tire sons, flamme, douilles, balles et recul.
         event Action OnShot;
         event Action OnBulletExit;
-        /// <summary>A case or round thrown out (true: live).</summary>
+        /// <summary>Douille ou cartouche éjectée (true : cartouche intacte).</summary>
         event Action<bool> OnEject;
-        /// <summary>A click: struck and nothing went off.</summary>
+        /// <summary>Clic : frappe sans départ.</summary>
         event Action OnDry;
         event Action OnFeedStart;
         event Action OnChambered;
-        /// <summary>A member struck an end of its travel: its id, the speed (m/s or rad/s), which end.</summary>
+        /// <summary>Une pièce a heurté une butée : son id, la vitesse (m/s ou rad/s), la butée.</summary>
         event Action<string, double, MemberEnd> OnImpact;
-        /// <summary>A catch took a member (a hammer cocked onto its sear, a slide caught open): the catch's id.</summary>
+        /// <summary>Un arrêt a retenu une pièce (chien armé sur sa gâchette, glissière bloquée ouverte) : id de l'arrêt.</summary>
         event Action<string> OnCaught;
     }
 }
 
 namespace Lockwork.Sim
 {
-    /// <summary>An IMember read through functions: how a hand-written mechanism (the AKM's) shows its own fields as members without changing them.</summary>
+    /// <summary>IMember lu par des fonctions : permet à un mécanisme écrit à la main d'exposer ses champs comme des pièces.</summary>
     public sealed class MemberView : IMember
     {
         readonly Func<double> _x, _v;

@@ -5,13 +5,9 @@ namespace RackAndRun.Visuals
     /// <summary>
     /// Corps d'un ennemi mort, d'un seul bloc : le soldat bascule en arrière, le cafard se retourne sur le dos
     /// en agitant les pattes, le frelon tombe en vrille. Il reste au sol, clignote, puis disparaît.
-    /// Purement visuel : ni collider, ni Rigidbody, aucun effet sur le jeu.
+    /// Objet séparé et purement visuel, car l'ennemi est détruit dès sa mort. Passe avant PixelArtStyle ; rotations
+    /// autour de z seulement, pour que les contours restent à plat face à la caméra.
     /// </summary>
-    /// <remarks>
-    /// Objet séparé, car l'ennemi est détruit dès sa mort. Passe avant <see cref="PixelArtStyle"/>,
-    /// qui cale le corps sur la grille de pixels et lui garde un contour. Rotations autour de z seulement,
-    /// pour que ces contours restent à plat face à la caméra.
-    /// </remarks>
     [DefaultExecutionOrder(-50)]
     public class EnemyDeathDebris : MonoBehaviour
     {
@@ -43,9 +39,7 @@ namespace RackAndRun.Visuals
         private float _angle;
         private bool _landed;
 
-        /// <summary>
-        /// Crée le corps à partir des cubes visibles sous <paramref name="model"/>, dans leur pose et à leur place actuelles.
-        /// </summary>
+        /// <summary>Crée le corps à partir des cubes visibles sous model, dans leur pose et à leur place actuelles.</summary>
         public static void Spawn(Transform enemy, Transform model, Vector2 velocity, float duration, float fallTime,
             float gravity, float blinkTime)
         {
@@ -228,10 +222,7 @@ namespace RackAndRun.Visuals
             }
         }
 
-        /// <summary>
-        /// Avance d'un pas : gravité, puis sol en <paramref name="floorY"/> avec petit rebond et frottement.
-        /// Renvoie vrai si le corps touche le sol.
-        /// </summary>
+        /// <summary>Avance d'un pas : gravité, puis sol en floorY avec rebond et frottement. Vrai si le corps touche le sol.</summary>
         public static bool Step(ref Vector2 position, ref Vector2 velocity, float gravity, float floorY, float bounce,
             float friction, float dt)
         {

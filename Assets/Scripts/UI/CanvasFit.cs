@@ -9,10 +9,8 @@ namespace RackAndRun.UI
     public static class CanvasFit
     {
         /// <summary>
-        /// Mode « Expand » : le canvas garde toujours au moins la taille de référence (1920×1080) dans les deux sens,
-        /// donc un panneau prévu pour le 16:9 tient entier sur n'importe quel format ; l'espace en plus est simplement
-        /// réparti autour. Pixel Perfect : les textes et les bords sont calés sur les pixels de l'écran, donc nets à
-        /// toute résolution.
+        /// Mode « Expand » : le canvas garde au moins 1920×1080 dans les deux sens, donc un panneau prévu pour le 16:9
+        /// tient entier sur tout format. Pixel Perfect, pour des textes nets à toute résolution.
         /// </summary>
         public static void Apply(Component anyChild)
         {

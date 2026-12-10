@@ -12,14 +12,10 @@ using UnityEngine.UI;
 namespace RackAndRun.UI
 {
     /// <summary>
-    /// Menu de pause : Échap l'ouvre et le ferme. Ouvert, il arrête le temps (Time.timeScale = 0) et le son, et coupe
-    /// tout ce qui lit les commandes du joueur (déplacement, saut, tir, manipulation de l'arme, viseur). Il ne s'ouvre
-    /// pas pendant l'animation de mort. Ses animations utilisent le temps non scalé.
+    /// Menu de pause : Échap l'ouvre et le ferme. Ouvert, il arrête le temps et le son, et coupe tout ce qui lit les
+    /// commandes du joueur. Il ne s'ouvre pas pendant l'animation de mort.
+    /// Le pilier « aucune manipulation ne met le jeu en pause » vise l'arme, pas cette pause demandée par le joueur.
     /// </summary>
-    /// <remarks>
-    /// Ce n'est pas une manipulation de l'arme : le pilier « aucune manipulation ne met le jeu en pause » ne s'applique
-    /// pas à la pause du jeu, demandée explicitement par le joueur.
-    /// </remarks>
     public class PauseMenu : MonoBehaviour
     {
         [Header("Ouverture")]
@@ -208,7 +204,6 @@ namespace RackAndRun.UI
             ShowMainPanel(null);
         }
 
-        /// <summary>Ferme le menu et reprend la partie.</summary>
         public void Resume()
         {
             if (!IsPaused)
@@ -275,7 +270,7 @@ namespace RackAndRun.UI
             _panel.gameObject.SetActive(true);
         }
 
-        // Affiche le panneau principal et sélectionne <paramref name="selection"/> (ou le premier bouton).
+        // Sans bouton à sélectionner, on prend le premier.
         private void ShowMainPanel(Button selection)
         {
             _panel.gameObject.SetActive(true);
@@ -345,7 +340,7 @@ namespace RackAndRun.UI
             _confirmDialog.Show(_mapConfirmMessage, ReturnToMap, _mapButton.gameObject);
         }
 
-        // Charge la carte ; SceneLoader remet le temps à 1 avant de charger.
+        // SceneLoader remet le temps à 1 avant de charger.
         private void ReturnToMap()
         {
             if (SceneLoader.Load(_mapSceneName))
@@ -354,11 +349,10 @@ namespace RackAndRun.UI
             }
         }
 
-        // Recharge le niveau depuis le début ; SceneLoader remet le temps à 1 avant de charger.
         private void Restart()
         {
             IsPaused = false;
-            // Recommencer depuis le début : vies, checkpoint et ennemis tués sont oubliés.
+            // Vies, checkpoint et ennemis tués sont oubliés.
             LevelSession.ResetProgress();
             SceneLoader.Reload();
         }

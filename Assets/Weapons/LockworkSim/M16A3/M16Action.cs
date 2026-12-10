@@ -6,92 +6,88 @@ using static Lockwork.Sim.Kit.U;
 namespace Lockwork.M16A3
 {
     /// <summary>
-    /// The figures that differ between the two lowers on the one M16A2 upper (M16A3 docs/CONFIGURATION.md, "Decision"): the A3's auto fire control (hammer 8448612,
-    /// trigger 8448592, disconnect 8448635) and the A2's burst one (hammer 9349106 with its burst cam 9349108, trigger, two disconnects). Angles in the model's own
-    /// frame, degrees, as the export's rig has them: the hammer cocked at 0 and turning forward (+) onto the firing pin, the trigger at rest at 0 and its nose up (+).
+    /// Cotes qui diffèrent entre les deux carcasses inférieures montées sur la même carcasse supérieure de M16A2 : mécanisme auto du
+    /// A3 (chien 8448612, détente 8448592, disconnecteur 8448635) et rafale du A2 (chien 9349106 avec sa came de rafale 9349108,
+    /// détente, deux disconnecteurs). Angles en degrés dans le repère du modèle, comme dans le rig de l'export : chien armé à 0,
+    /// positif vers le percuteur ; détente au repos à 0, positive bec vers le haut.
     /// </summary>
     public sealed class M16Lower
     {
         public string Name;
         public bool Burst;
-        /// <summary>Hammer: where it meets the firing pin with the bolt home, and its back stop on the receiver (measured on the export, 2026-11-30: the hammer turned
-        /// about its pin until its mesh first meets the firing pin, then the lower receiver).</summary>
+        /// <summary>Chien : angle au contact du percuteur culasse fermée, et butée arrière sur la carcasse (mesurés sur l'export).</summary>
         public double HammerOnPinDeg, HammerBackDeg;
-        /// <summary>The hammer's forward-most angle under the carrier at each carrier travel (mm, deg; measured the same way, the carrier drawn back along the bore).</summary>
+        /// <summary>Angle le plus avancé du chien sous la porte-culasse selon la course de celle-ci (mm, degrés ; mesuré).</summary>
         public double[] UnderCarrierMm, UnderCarrierDeg;
-        /// <summary>Trigger: where the hammer's notch leaves its sear (measured: the least turn at which the hammer can come 2 degrees forward of cocked) and where it stops.</summary>
+        /// <summary>Détente : angle où le cran du chien quitte la gâchette (plus petite rotation qui laisse le chien avancer de 2° au-delà de l'armé), et butée.</summary>
         public double TriggerBreakDeg, TriggerStopDeg;
         /// <summary>
-        /// (2026-12-05, the audit: "disconnector vs hammer past cocked: tell real contact from a fault ... fix it to the drawing") The fire control rebuilt to its sheets
-        /// (hammer 8448613 / 9349111, disconnectors 8448635 / 9349114 / 9349113, trigger 8448592, selector 9381367) and measured on the meshes (M16A3/work/sandbox/fcg4):
-        /// where the trigger stops on each selector setting (the trigger's tail on the selector's flats; TriggerStopDeg is now its stop on the receiver), where the
-        /// disconnector's hook takes the hammer coming forward (it rides aside on its spring as the hammer goes back past it, and snaps over), and where the hook
-        /// stops the hammer going back with the trigger held (the hook in the hammer's U). Degrees, the trigger + pulled, the hammer + toward the firing pin.
+        /// Mécanisme reconstruit d'après ses plans (chien 8448613 / 9349111, disconnecteurs 8448635 / 9349114 / 9349113, détente
+        /// 8448592, sélecteur 9381367) et mesuré sur les meshes : butée de la détente pour chaque position du sélecteur (queue de
+        /// détente sur les méplats du sélecteur ; TriggerStopDeg est la butée sur la carcasse), angle où le crochet du disconnecteur
+        /// prend le chien qui revient (il s'efface sur son ressort quand le chien recule, puis se rabat), et angle où ce crochet
+        /// arrête le chien qui recule détente tenue. Degrés, détente + tirée, chien + vers le percuteur.
         /// </summary>
         public double TriggerSafeDeg, TriggerSemiDeg, TriggerFullDeg, DisconnectorDeg, HookStopDeg;
-        /// <summary>The hammer's mass (g, part_masses.json) and its spring's torque at the drawing's 170 degrees (in-lb).</summary>
+        /// <summary>Masse du chien (g) et couple de son ressort aux 170° du plan (in-lb).</summary>
         public double HammerGrams, HammerSpringInLb;
         /// <summary>
-        /// (2026-12-04: "make sure no issues like the ones I noted above on ANY of the weapons") The hammer spring's rate, in-lb per degree, from its own sheet, and the
-        /// hammer's moment of inertia about its pin, kg m2, measured on the export (the mesh's volume integrals at the drawn mass, part_masses.json; its origin is on the
-        /// hammer pin's axis to 0.01 mm). The sheets' 170 degrees is the cocked hammer (A2: its second load, at 118, is 52 degrees on, the hammer's 51.5 swing to the pin).
+        /// Raideur du ressort de chien d'après son plan, in-lb par degré, et moment d'inertie du chien autour de son axe, kg m2,
+        /// mesuré sur l'export (intégrales de volume du mesh à la masse du plan). Les 170° du plan correspondent au chien armé
+        /// (A2 : la seconde charge, à 118°, est 52° plus loin, pour 51,5° de course jusqu'au percuteur).
         /// </summary>
         public double HammerSpringRate, HammerInertia;
         /// <summary>
-        /// (2026-12-04: "m18 auto sea doesn't move fix that") Where the hammer, coming forward from under the carrier, first meets the auto sear standing set at its
-        /// stop on the selector (-20.15 deg; -14.75 on the traced sear): measured on each export, the hammer turned forward in 0.05 deg steps until its mesh meets the sear's
-        /// (A3 -9.30, A2 -11.90 on the rebuilt sear, 2026-12-06; were -10.05, -12.65).
+        /// Angle où le chien, revenant de sous la porte-culasse, rencontre la gâchette auto armée en butée sur le sélecteur (-20,15°).
+        /// Mesuré sur chaque export en avançant le chien par pas de 0,05° jusqu'au contact.
         /// </summary>
         public double AutoSearHoldDeg;
 
-        /// <summary>M16A3: SAFE / SEMI / AUTO. Measured on M16A3/quest/export/M16A3_Quest.blend (A3 lower).</summary>
+        /// <summary>M16A3 : SAFE / SEMI / AUTO, mesuré sur l'export de la carcasse A3.</summary>
         public static readonly M16Lower A3 = new M16Lower
         {
             Name = "M16A3", Burst = false, HammerOnPinDeg = 54.25, HammerBackDeg = -32.75,
             UnderCarrierMm = new double[] { 0, 2, 4, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40, 50, 60, 70 },
-            // (2026-12-06, the new export: "re-measure UnderCarrierDeg ... on the new export") at 0.05 deg (work/audit1204/m20_tables.py); the table was the same
-            // measurement floored to 0.5 deg (52.95 -> 52.5, -10.45 -> -10.5); the rebuilt hammer rides the carrier as the old one did (within 0.05)
+            // Mesuré par pas de 0,05°.
             UnderCarrierDeg = new double[] { 54.25, 54.25, 52.95, 48.25, 43.55, 38.90, 34.35, 27.90, 18.40, 10.60, 4.40, -0.45, -4.45, -7.80, -9.15, -10.45 },
-            // (2026-12-05) on the rebuilt fire control: the hammer let go at 4.9; stops SAFE 1.4, SEMI 5.7, AUTO 5.2 (the selector's rib pushes the disconnector to its
-            // 4.4 deg rock stop: 0.3 deg past the release, the drawings' nominal), the receiver 11.0. Was 4.8 and 9.4 (its own pin), on the traced parts
+            // Chien libéré à 4,9° ; butées SAFE 1,4, SEMI 5,7, AUTO 5,2 (la nervure du sélecteur pousse le disconnecteur contre sa
+            // butée à 4,4° : 0,3° au-delà de la libération, la cote nominale des plans), carcasse 11,0.
             TriggerBreakDeg = 4.9, TriggerStopDeg = 11.0, TriggerSafeDeg = 1.4, TriggerSemiDeg = 5.7, TriggerFullDeg = 5.2,
             DisconnectorDeg = -7.50, HookStopDeg = -11.25,
-            HammerGrams = 34.08, HammerSpringInLb = 6.0,      // (2026-12-06) the rebuilt hammer (8448613), was 34.35
-                 // spring 8448611: 6.0 lb-in at 170 deg (DIMENSIONS.md 6.3)
-            // 8448611 rev E (TDP p048): "TORQUE AT 170 DEG = 6.0 +/-.5 LB IN OR 170 DEG +/-14 DEG AT 6.0 LB IN": its tolerances in torque and in angle are the same spring, so .5 in-lb per 14 deg
-            HammerSpringRate = 0.5 / 14, HammerInertia = 2.201e-5,      // (2026-12-06) the rebuilt hammer about its pin, was 2.216e-5
-            AutoSearHoldDeg = -9.30,      // (2026-12-06) on the new export's rebuilt auto sear (selector cut C-C to 9381367; -9.35 on the source meshes); was -10.05
+            HammerGrams = 34.08, HammerSpringInLb = 6.0,      // chien 8448613, ressort 8448611
+            // Ressort 8448611 rév. E (TDP p. 48) : « 6,0 ± 0,5 lb-in à 170°, ou 170° ± 14° à 6,0 lb-in ». Les tolérances en couple et
+            // en angle décrivent le même ressort, d'où 0,5 in-lb pour 14°.
+            HammerSpringRate = 0.5 / 14, HammerInertia = 2.201e-5,
+            AutoSearHoldDeg = -9.30,      // gâchette auto reconstruite (coupe C-C du sélecteur 9381367)
         };
-        /// <summary>M16A2: SAFE / SEMI / BURST. Measured on M16A3/quest/export_A2/M16A2_Quest.blend (A2 lower).</summary>
+        /// <summary>M16A2 : SAFE / SEMI / BURST, mesuré sur l'export de la carcasse A2.</summary>
         public static readonly M16Lower A2 = new M16Lower
         {
             Name = "M16A2", Burst = true, HammerOnPinDeg = 51.5, HammerBackDeg = -35.25,
             UnderCarrierMm = new double[] { 0, 2, 4, 6, 8, 10, 12, 15, 20, 25, 30, 35, 40, 50, 60, 70 },
-            // (2026-12-06) at 0.05 deg as the A3's, on the A2's new export (work/audit1204/m20_new_A2.txt); was floored to 0.5 deg (-13.05 -> -13.5)
+            // Mesuré par pas de 0,05°, comme le A3.
             UnderCarrierDeg = new double[] { 51.5, 51.5, 50.35, 45.65, 40.95, 36.30, 31.75, 25.30, 15.80, 8.00, 1.80, -3.05, -7.05, -10.40, -11.75, -13.05 },
-            // (2026-12-05) on the rebuilt fire control: let go at 5.2; stops SAFE 1.7, SEMI 6.4, BURST 6.4, the receiver 11.3. Was 5.1 and 10.8
+            // Chien libéré à 5,2° ; butées SAFE 1,7, SEMI 6,4, BURST 6,4, carcasse 11,3.
             TriggerBreakDeg = 5.2, TriggerStopDeg = 11.3, TriggerSafeDeg = 1.7, TriggerSemiDeg = 6.4, TriggerFullDeg = 6.4,
             DisconnectorDeg = -10.30, HookStopDeg = -13.75,
-            HammerGrams = 32.75, HammerSpringInLb = 6.7,      // (2026-12-06) the rebuilt hammer (9349111), was 33.01
-                 // spring 9349107: 6.7 in-lb at 170 deg (DIMENSIONS.md 6.2)
-            // 9349107 rev E (TDP p095): loads "170 DEG 6.7 IN LBS +/-.33" and "118 DEG 4.2 IN LBS +/-.3", so 2.5 in-lb over 52 deg
-            HammerSpringRate = (6.7 - 4.2) / 52, HammerInertia = 2.184e-5,      // (2026-12-06) was 2.198e-5
-            AutoSearHoldDeg = -11.90,      // (2026-12-06) on the A2's new export (-11.95 on the source meshes); was -12.65
+            HammerGrams = 32.75, HammerSpringInLb = 6.7,      // chien 9349111, ressort 9349107
+            // Ressort 9349107 rév. E (TDP p. 95) : 6,7 in-lb ± 0,33 à 170° et 4,2 ± 0,3 à 118°, soit 2,5 in-lb sur 52°.
+            HammerSpringRate = (6.7 - 4.2) / 52, HammerInertia = 2.184e-5,
+            AutoSearHoldDeg = -11.90,
         };
     }
 
     /// <summary>
-    /// The M16A3's and M16A2's action (2026-11-30: "start implementing the m16a2 and a3 in the game ... start with the cycling of the weapon"), built from the kit on
-    /// the GasRifle archetype with the rifle's own figures: direct gas into the carrier's key, a rotating bolt turned by the cam pin in the carrier's track, the hammer
-    /// ridden down by the carrier, trigger sear, disconnector, an auto sear tripped by the carrier at battery, and a bolt catch lifted by the empty magazine's
-    /// follower. The A2's burst cam is the real one: a ratchet on the hammer that turns a notch with every shot in any mode and never resets, so a burst after a
-    /// short pull, or after shots on SEMI, fires only what is left of its three (ES-93-1: the cam's deep notch is met once in three pulls on SEMI as well).
-    /// <para>
-    /// The charging handle is its own body: it draws the carrier back by the key, the carrier drives it home when let go, and it stays where it is while the carrier
-    /// recoils (it doesn't follow it under fire). Its latch holds it home unless a hand has it.
-    /// </para>
-    /// Every figure keeps its source beside it: the drawings and reports as read in M16A3/references/DIMENSIONS.md (section numbers given), the export's rig json,
-    /// and what was measured on the export (marked so). What is estimated is marked "estimated".
+    /// Mécanisme du M16A3 et du M16A2, sur l'archétype GasRifle du kit avec les cotes du fusil : emprunt direct dans la clé de la
+    /// porte-culasse, culasse rotative tournée par le téton de came, chien rabattu par la porte-culasse, gâchette de détente,
+    /// disconnecteur, gâchette auto déclenchée par la porte-culasse en batterie, et arrêtoir de culasse relevé par l'élévateur du
+    /// chargeur vide.
+    /// La came de rafale du A2 est fidèle : un rochet sur le chien qui tourne d'un cran à chaque tir, quel que soit le mode, et ne
+    /// revient jamais à zéro. Une rafale après un appui court ou des tirs en SEMI ne tire donc que ce qui reste de ses trois coups
+    /// (ES-93-1).
+    /// Le levier d'armement est un corps à part : il tire la porte-culasse par la clé, elle le ramène quand on le lâche, et il ne
+    /// la suit pas au tir. Son verrou le maintient en place sauf si une main le tient.
+    /// Les valeurs estimées sont marquées comme telles ; les autres viennent des plans, des rapports ou de mesures sur l'export.
     /// </summary>
     public sealed class M16Action : ActionSim
     {
@@ -102,51 +98,49 @@ namespace Lockwork.M16A3
         public readonly Catch Sear, Disconnector, AutoSear, BoltCatch, SafeBlock, HandleLatch, CoverLatch, SemiStop, FullStop, HookStop;
         readonly HandDrive _handleHand, _coverHand, _assistHand;
 
-        // ---- carrier travel, m (the bolt carrier group's frame: 0 in battery, + rearward)
-        /// <summary>The carrier's stroke until the buffer bottoms in the receiver extension: the rig's 96.22 mm (DPS-2754 Fig 2.16-1 reads 3.8 in = 96.5).</summary>
+        // Course de la porte-culasse, en m (0 en batterie, + vers l'arrière).
+        /// <summary>Course jusqu'à ce que le tampon bute au fond du tube de crosse : 96,22 mm (DPS-2754 fig. 2.16-1 : 3,8 in, soit 96,5).</summary>
         public static new readonly double Stroke = RigStrokeMm * Mm;
-        const double RigStrokeMm = 96.22;      // RigData.CarrierStrokeMm (the same in both variants' exports)
-        /// <summary>The cam track (carrier sheet 8448507, sh 2): .042 straight, 22.5 deg of turn over .213, then .070 straight before the carrier picks the bolt up.</summary>
+        const double RigStrokeMm = 96.22;      // RigData.CarrierStrokeMm (identique dans les deux exports)
+        /// <summary>Rampe de came (plan 8448507, f. 2) : 0,042 in droit, 22,5° de rotation sur 0,213, puis 0,070 droit avant que la porte-culasse n'entraîne la culasse.</summary>
         public static readonly double CamDwell = 0.042 * In, CamTurned = (0.042 + 0.213) * In, BoltPickUp = 0.325 * In;
-        /// <summary>The bolt's turn to unlock: 22.5 deg (rig json Bolt "unlocked").</summary>
         public static readonly double BoltTurn = deg(22.5);
         /// <summary>
-        /// The bolt face meets the top round's case head going forward at 69.3 mm behind battery (the magazine table's top round, case head at Unity z -0.0693 with the
-        /// magazine seated), so the carrier strips it at that plus the bolt's lag of .325 in.
+        /// La tête de culasse rencontre le culot de la cartouche du dessus à 69,3 mm en arrière de la batterie (chargeur en place) ;
+        /// la porte-culasse la prend donc à cette valeur plus le retard de la culasse (0,325 in).
         /// </summary>
         public static readonly double StripAt = 0.0693 + BoltPickUp;
         /// <summary>
-        /// (2026-12-04: "ejected casings don't eject at a realistic angle or at the right moment & clip with the receiver") The case's mouth clear of the port's front
-        /// edge: the bolt face 54.3 mm back. Measured on the export: the case turned about the extractor's claw (its rim at 22.5 deg, the bolt unlocked) as far as the
-        /// receiver, barrel extension and carrier let it, the bolt drawn back in 0.1 mm steps: 16 deg at 54.2 mm, free at 54.3 (CaseWallMm). Was 47 mm, estimated from
-        /// the case length: thrown there, it was 7 mm short of the port's front edge.
+        /// Collet de la douille dégagé du bord avant de la fenêtre : tête de culasse à 54,3 mm. Mesuré sur l'export en faisant pivoter
+        /// la douille autour de la griffe de l'extracteur aussi loin que le permettent la carcasse, l'extension de canon et la
+        /// porte-culasse, culasse reculée par pas de 0,1 mm : 16° à 54,2 mm, libre à 54,3 (CaseWallMm).
         /// </summary>
         public static readonly double EjectAt = 0.0543 + BoltPickUp;
-        /// <summary>The bolt catch's face: the catch's rear at 84 mm behind the bolt face's battery place (the export's BoltCatch, 70.5 to 84.0 mm), so the bolt face
-        /// stops on it with the carrier .325 in further back.</summary>
+        /// <summary>Face de l'arrêtoir de culasse, à 84 mm derrière la tête de culasse en batterie : la tête s'y arrête, porte-culasse 0,325 in plus loin.</summary>
         public static readonly double CatchAt = 0.0837 + BoltPickUp;
         /// <summary>
-        /// The carrier trips the auto sear in its last 1.713 mm home (2026-12-06, measured on the new export's rebuilt auto sear and selector: the hammer held on the set
-        /// sear frees once the sear is turned forward to -10.25 deg, which the carrier's shoulder does at 1.713 mm; AutoSearModelDeg). Was 1.575 on the traced sear
-        /// (2026-12-04), 2.5 mm before that, the archetype's estimate.
+        /// La porte-culasse déclenche la gâchette auto sur ses 1,713 derniers mm : le chien retenu est libéré quand la gâchette a
+        /// tourné jusqu'à -10,25°, ce que fait l'épaulement de la porte-culasse à 1,713 mm (mesuré, voir AutoSearModelDeg).
         /// </summary>
         public const double TripAt = 0.001713;
-        /// <summary>The hammer's strike fires only with the bolt locked: the carrier inside the cam's straight dwell.</summary>
+        /// <summary>Le chien ne fait partir le coup que culasse verrouillée : porte-culasse dans la partie droite de la came.</summary>
         public static readonly double LockedBelow = CamDwell * 0.5;
 
-        // ---- hammer: radians in the action's frame, 0 on the firing pin, negative back (the model's cocked 0 is at -HammerOnPin)
+        // Chien : radians dans le repère du mécanisme, 0 sur le percuteur, négatif vers l'arrière (l'armé du modèle est à -HammerOnPin).
         public readonly double OnSear, OnDisconnector, OnAutoSear, HammerMin;
-        // ---- trigger: m of travel at the finger, on an arm of TriggerArm below its pin
-        /// <summary>The finger's place on the blade: 22 mm below the trigger pin, the middle of the blade (the blade runs 36.7 mm below the pin on the export) (estimated).</summary>
+        // Détente : course en m au doigt, sur un bras de TriggerArm sous son axe.
+        /// <summary>Position du doigt sur la détente : 22 mm sous l'axe, au milieu de la lame qui descend à 36,7 mm (estimé).</summary>
         public const double TriggerArm = 0.022;
-        /// <summary>(2026-12-04) The trigger spring's torque, in-lb, with the trigger turned deg from rest: 8448593's 1.5 in-lb at 45 deg wound, from the 41.2 deg it
-        /// stands wound at rest on the export (loop and legs 3.8 deg apart against the sheet's free 45).</summary>
+        /// <summary>
+        /// Couple du ressort de détente, in-lb, détente tournée de deg depuis le repos : 1,5 in-lb à 45° d'armement (plan 8448593),
+        /// le ressort étant déjà armé de 41,2° au repos sur l'export (boucle et branches à 3,8° au lieu des 45 libres).
+        /// </summary>
         public static double TriggerSpringInLb(double deg) => 1.5 / 45 * (45 - 3.8 + deg);
         public readonly double TriggerTravel, Break, Reset;
 
-        /// <summary>The burst cam's place, 0..2 (A2): it turns with every shot; on its deep notch (0) the burst disconnector takes the hammer.</summary>
+        /// <summary>Position de la came de rafale, 0 à 2 (A2) : elle tourne à chaque tir ; sur son cran profond (0), le disconnecteur de rafale prend le chien.</summary>
         public int Cam;
-        /// <summary>The bolt catch's upper paddle pressed (it lets the carrier go), or its lower one (it holds it back).</summary>
+        /// <summary>Palette haute de l'arrêtoir de culasse enfoncée (libère la porte-culasse), ou palette basse (la retient).</summary>
         public bool ReleasePressed, CatchPressed;
         readonly ActionTraits _traits;
         public override ActionTraits Traits => _traits;
@@ -164,152 +158,150 @@ namespace Lockwork.M16A3
                 ? new[] { new FireMode("SAFE", FireModeKind.Safe), new FireMode("SEMI", FireModeKind.Semi), new FireMode("BURST", FireModeKind.Burst, 3) }
                 : new[] { new FireMode("SAFE", FireModeKind.Safe), new FireMode("SEMI", FireModeKind.Semi), new FireMode("AUTO", FireModeKind.Auto) };
 
-            // M855 ball (DIMENSIONS.md 10 and 11.2): bullet 62 gr, cartridge 57.4 mm, case 44.7 mm, 3,100 fps (TM 23&P p 27), 55,000 psi (M855 data sheet).
-            // (2026-12-04: "make sure no issues like the ones I noted above on ANY of the weapons") powder 26.1 gr of WC 844, the M855's data sheet (TM 43-0001-27 p 10-19,
-            // references/scale/TM43-0001-27_p170_M855_ball.png); was 26 gr, estimated
+            // M855 : balle de 62 gr, cartouche de 57,4 mm, douille de 44,7 mm, 3 100 fps (TM 23&P p. 27), 55 000 psi (fiche M855).
+            // Poudre : 26,1 gr de WC 844 (TM 43-0001-27 p. 10-19).
             var round = new Cartridge { Name = "5.56x45 M855", BulletMass = 62 * Gr, PowderMass = 26.1 * Gr, MuzzleVelocity = 945.5, PeakPressure = 55000 * 6894.76, Bore = 5.56 * Mm, CaseLength = 44.7 * Mm };
-            // 20 in barrel; the gas port 13.17 in from the bolt face (DIMENSIONS.md 2, derived from the port's .295 ahead of its shoulder); 1 in 7 twist
+            // Canon de 20 in, évent à 13,17 in de la tête de culasse, pas de rayure 1 en 7.
             Bore = AddBarrel(new Barrel(round, 20 * In) { GasPortAt = 13.17 * In, Twist = 7 * In });
             Feed = Mag;
 
-            // ---- the cycling group: carrier assembly, buffer and a third of the action spring, 17.49 oz = 496 g (DPS-2754 p 84 note d)
+            // Ensemble mobile : porte-culasse, tampon et un tiers du ressort récupérateur, 17,49 oz = 496 g (DPS-2754 p. 84 note d).
             Carrier = Linear("carrier", 0.496, 0, Stroke); Main = Carrier;
-            Carrier.Friction = 3;            // N, the archetype's (estimated)
-            Carrier.BounceMax = 0.10;        // the buffer's sliding weights take the bounce out (DPS-2754 2.16): less than the archetype's .15 (estimated)
-            // action spring 8448629: 5.6 lb closed, 11.0 lb at full recoil (DPS-2754 p 86-87)
-            // (2026-11-30: "make sure both the 1911 and m16 are completely done") DIAGNOSE's worn parts scale the spring, the gas and the hammer spring (ActionSim.Wear*)
+            Carrier.Friction = 3;            // N, valeur de l'archétype (estimé)
+            Carrier.BounceMax = 0.10;        // les masselottes du tampon absorbent le rebond (DPS-2754 2.16) : moins que les 0,15 de l'archétype (estimé)
+            // Ressort récupérateur 8448629 : 5,6 lb fermé, 11,0 lb en fin de recul (DPS-2754 p. 86-87). L'usure (ActionSim.Wear*)
+            // module ce ressort, le gaz et le ressort de chien.
             Carrier.Spring(5.6 * Lbf, 11.0 * Lbf, () => Has("action spring"), () => WearSpring);
-            // the gas in the carrier's key: tuned so the carrier leaves at about 5 m/s (BRL 1548 Fig 4: 0.2 in per ms between 1 and 3 ms) and the rifle runs
-            // 700-900 rds/min on AUTO (A3 spec 1992 3.4.5); its delay, rise and fall from BRL 1548's measured pressures (GasRise)
+            // Gaz dans la clé : réglé pour que la porte-culasse parte à environ 5 m/s (BRL 1548 fig. 4 : 0,2 in par ms entre 1 et 3 ms)
+            // et que le fusil tire 700 à 900 coups/min en AUTO (spécification A3 de 1992, 3.4.5). Délai, montée et descente d'après
+            // les pressions mesurées dans BRL 1548 (GasRise).
             var gas = GasDrive(Bore, impulse: GasImpulse, rise: GasRise, fall: GasFall, delay: GasDelay, present: () => Has("gas tube"), scale: () => WearGas);
-            // (2026-11-30) the push kept as it's given, for MEASURE (M16Instruments): now and its peak since the shot
+            // Poussée conservée pour les mesures (M16Instruments) : valeur instantanée et pic depuis le tir.
             Carrier.Force(() => { double f = gas(); GasNow = f; if (f > GasPeak) GasPeak = f; return f; });
 
-            // ---- the charging handle: draws the carrier by its key, is driven home by it, stays home under fire (rig json ChargingHandle: "does not follow it forward under recoil")
-            // (2026-11-30: "the charging handle should be able to move freely with gravity when bolt lock rearward and latch not engaged") off its latch it is a free body in
-            // its channel: with the carrier held back on the catch, it slides between home and the carrier's key as the rifle is tilted, and latches when it reaches home.
-            // 30 g, the mil-spec handle's weight (DIMENSIONS.md 13: retailers' 30 g / 1.1 oz; the export gives no mass); a loose fit in the receiver's T-slot, so a
-            // little friction (estimated: it has to slide at a few degrees of tilt, as a real one does)
-            ChargingHandle = Linear("handle", 0.030, 0, 104.94 * Mm);      // its travel, rig json
+            // Levier d'armement : tire la porte-culasse par sa clé, ramené par elle, reste en place au tir. Hors de son verrou, c'est
+            // un corps libre dans sa glissière : porte-culasse retenue sur l'arrêtoir, il glisse entre sa position et la clé selon
+            // l'inclinaison de l'arme, et se verrouille en revenant en place. 30 g, masse d'un levier réglementaire (1,1 oz) ;
+            // ajustement lâche dans la rainure en T, donc peu de frottement (estimé : il doit glisser dès quelques degrés
+            // d'inclinaison, comme un vrai).
+            ChargingHandle = Linear("handle", 0.030, 0, 104.94 * Mm);      // sa course
             ChargingHandle.Friction = 0.05;
-            // home it doesn't bounce: the latch's tooth snaps into its recess (let go with the bolt held open, it rides forward with the carrier, goes on home and latches)
+            // En place, il ne rebondit pas : la dent du verrou s'enclenche dans son logement.
             ChargingHandle.BounceMin = 0;
-            ChargingHandle.Force(() => ChargingHandle.Mass * -GravZ);         // its weight along the bore, + rearward
+            ChargingHandle.Force(() => ChargingHandle.Mass * -GravZ);         // son poids le long de l'âme, + vers l'arrière
             _handleHand = Handle(ChargingHandle, pushMax: 60, pullMax: 400);
-            Contact("handle on key", ChargingHandle, Carrier, Curve.Follow(0, 1), Side.Above);       // the carrier is at least as far back as the handle
+            Contact("handle on key", ChargingHandle, Carrier, Curve.Follow(0, 1), Side.Above);       // la porte-culasse est au moins aussi reculée que le levier
             // Le levier n'a pas d'élan propre : la clé le pousse, le frottement de son verrou sur la carcasse l'arrête. Lâché arme ouverte, il suit la
             // carcasse jusqu'à l'arrêtoir et reste là où elle s'arrête (sans ça il filait seul jusqu'au bout sur son élan). Il ne s'en sépare que si
             // l'inclinaison de l'arme vainc son frottement, ou si on le tient.
             Contact("handle rides key", ChargingHandle, Carrier, Curve.Follow(0, 1), Side.Below,
                 () => !_handleHand.Holding && ChargingHandle.X > 0.001 && ChargingHandle.X >= Carrier.X - 0.0005 && Carrier.V <= 0.05
                       && ChargingHandle.Mass * Math.Abs(GravZ) <= ChargingHandle.Friction);
-            // the latch's tooth drops into the receiver's recess at home and holds it there; a hand on the handle presses the latch (at the left wing) and frees it
+            // La dent du verrou tombe dans le logement de la carcasse et l'y retient ; une main sur le levier presse le verrou et le libère.
             HandleLatch = Catch("handle latch", ChargingHandle, 0, +1, () => !_handleHand.Holding);
 
-            // ---- the ejection port cover (2026-11-30: "the dust cover that can be put on or opened by hand and must open realistically when the bcg goes rearward"):
-            // a hinged flap on its pin, sprung open by its torsion spring, held shut by its latch plunger in the receiver. The carrier going back meets the latch's housing
-            // on the cover's inside at 13.6 mm of travel (measured on the export: the carrier drawn back until it first meets the cover, at z -54 to -44 mm, the latch's
-            // place) and pushes it out: the latch lets go and the spring throws the cover open until it lies against the lower receiver at 185 degrees (measured: the
-            // cover turned about its pin's axis until it first meets the lower receiver). A hand pulls it open or swings it shut; shut, the latch snaps in again.
-            // It can't be shut on a carrier held back: the carrier holds the housing out.
+            // Couvre-culasse : volet sur un axe, ouvert par son ressort de torsion, maintenu fermé par son poussoir de verrou. En
+            // reculant, la porte-culasse rencontre le logement du verrou à 13,6 mm de course (mesuré) et le repousse : le verrou cède
+            // et le ressort ouvre le volet jusqu'à la carcasse inférieure. Une main peut l'ouvrir ou le rabattre ; fermé, le verrou
+            // se réenclenche. Impossible à fermer sur une porte-culasse retenue en arrière : elle repousse le logement.
             Cover = Angular("cover", CoverInertia, 0, deg(CoverOpenDeg));
-            Cover.Friction = 2e-4;           // N m, its roll on the pin (estimated)
-            Cover.BounceMax = 0.12;          // steel on the receiver's side: it bounces back a little and settles (estimated)
-            // spring 8448532: wire .022, ID .135, 29-3/4 coils (DIMENSIONS.md 2.3): k = E d^4 / (64 D n) = 2.66e-3 N m/rad; wound 40 degrees past free at the open stop
-            // (estimated: the sheet's free leg angle 65 +/- 25 degrees, not its installed wind), so 1.9e-3 N m open and 10.2e-3 shut
+            Cover.Friction = 2e-4;           // N m, roulement sur l'axe (estimé)
+            Cover.BounceMax = 0.12;          // acier contre le flanc de la carcasse : léger rebond puis arrêt (estimé)
+            // Ressort 8448532 : fil 0,022, DI 0,135, 29 3/4 spires : k = E d^4 / (64 D n) = 2,66e-3 N m/rad. Armé de 40° au-delà du
+            // libre en butée ouverte (estimé : le plan donne l'angle libre des branches, 65 ± 25°, pas l'armement monté), soit
+            // 1,9e-3 N m ouvert et 10,2e-3 fermé.
             Cover.SpringToMax(CoverSpringRate * deg(40 + CoverOpenDeg), CoverSpringRate * deg(40));
             Cover.Force(CoverWeight);
-            _coverHand = Handle(Cover, pushMax: 0.05, pullMax: 0.05);        // a finger at 15-20 mm: about 3 N
-            _coverHand.MaxSpeed = 30;                                         // rad/s: a finger swings it shut in a tenth of a second
+            _coverHand = Handle(Cover, pushMax: 0.05, pullMax: 0.05);        // un doigt à 15-20 mm : environ 3 N
+            _coverHand.MaxSpeed = 30;                                         // rad/s : un doigt le rabat en un dixième de seconde
             Contact("carrier on cover", Carrier, Cover, new Curve(new[] { CoverKickAt, CoverKickAt + 0.002 }, new[] { 0.0, deg(6) }), Side.Above);
-            // the plunger's ball nose: out while the carrier holds it out, or a finger pulls the cover open against it (the hand wants it more than 3 degrees open)
+            // Bille du poussoir : sortie tant que la porte-culasse la repousse, ou qu'un doigt tire le volet contre elle (ouvert de plus de 3°).
             CoverLatch = Catch("cover latch", Cover, 0, +1, () => Carrier.X < CoverKickAt && !(_coverHand.Holding && _coverHand.Target > deg(3)));
 
-            // ---- (2026-12-04: "m16 forward assist should also work and be slitly pushed realistically") the forward assist: the plunger pushed in by a thumb or a palm
-            // along its bore (rig json ForwardAssistPlunger: 7.22 mm, 20 degrees in from the bore's line) against its return spring; its pawl's tooth comes down into the
-            // carrier's serrations and shoves the carrier home by the rearward face it meets (AssistMeets, measured). In battery it bottoms on the carrier at 7.1 mm.
+            // Assistance à la fermeture : poussoir enfoncé par le pouce ou la paume dans son alésage (7,22 mm, à 20° de l'axe de
+            // l'âme) contre son ressort de rappel. La dent de son cliquet descend dans les crans de la porte-culasse et la pousse vers
+            // l'avant par la face arrière qu'elle rencontre (AssistPlungerMm, mesuré). En batterie, il bute sur la porte-culasse à 7,1 mm.
             Assist = Linear("assist", AssistMass, 0, AssistStroke);
-            Assist.Friction = 1.0;      // N, its O-ring-less fit in the receiver's bore (estimated)
+            Assist.Friction = 1.0;      // N, ajustement sans joint dans l'alésage (estimé)
             Assist.BounceMin = 0;
-            // the return spring: 8448540 rev G (TDP p011, on the 9349086 assembly): "LOAD AT .630 = 4.0 LB +/-.4", 1.13 REF free after setting, solid .405 MAX, so 8.0 lb/in.
-            // (2026-12-04: "make sure no issues like the ones I noted above on ANY of the weapons") its installed length on the export is .691 in along the plunger's way, so
-            // 3.51 lb seated, and .407 in (5.79 lb, a hair off solid) with the plunger pushed its 7.22 mm. Was 2 lb and 5.5 lb, estimated.
+            // Ressort de rappel 8448540 rév. G (TDP p. 11) : 4,0 lb ± 0,4 à 0,630 in, 1,13 libre, 0,405 jointif max, soit 8,0 lb/in.
+            // Monté sur l'export à 0,691 in : 3,51 lb au repos, et 0,407 in (5,79 lb, presque jointif) poussoir enfoncé de 7,22 mm.
             Assist.Spring(AssistSpringLb(AssistSeatedIn) * Lbf, AssistSpringLb(AssistSeatedIn - AssistStroke / In) * Lbf);
-            _assistHand = Handle(Assist, pushMax: 0, pullMax: 200);      // a finger can't pull it out; a palm pushes 200 N at most (estimated)
+            _assistHand = Handle(Assist, pushMax: 0, pullMax: 200);      // un doigt ne peut pas le tirer ; une paume pousse 200 N au plus (estimé)
             _assistHand.MaxSpeed = 0.5;
             var pm = new double[AssistPlungerMm.Length]; var cs = new double[pm.Length];
             for (int i = 0; i < pm.Length; i++) { pm[i] = AssistPlungerMm[i] * Mm; cs[i] = AssistCarrierMm[i] * Mm; }
             Pawl = Contact("pawl on carrier", Assist, Carrier, new Curve(pm, cs), Side.Below, () => _assistTooth >= 0 && Carrier.V < 0.5);
             Pawl.Shift = () => _assistTooth * SerrationPitch;
 
-            // ---- the bolt, turned by the cam pin: locked 0, unlocked 22.5 deg over the cam's turning part
-            // (2026-12-04) inertia about its axis 9.68e-7 kg m2, measured on the export (38.2 g, its mesh's volume integrals); was 1.2e-6, estimated
+            // Culasse, tournée par le téton de came : verrouillée à 0, déverrouillée à 22,5° sur la partie tournante de la came.
+            // Inertie autour de son axe : 9,68e-7 kg m2, mesurée sur l'export (38,2 g).
             Bolt = Angular("bolt", 9.68e-7, 0, BoltTurn).Follows(Carrier, new Curve(new[] { CamDwell, CamTurned }, new[] { 0.0, BoltTurn }));
             Bolt.Requires = "bolt";
 
-            // ---- the hammer, in the action's frame: 0 on the firing pin
+            // Chien, dans le repère du mécanisme : 0 sur le percuteur.
             double pin = deg(Lower.HammerOnPinDeg);
             HammerMin = deg(Lower.HammerBackDeg) - pin;
-            OnSear = -pin;                       // cocked on the trigger's sear: the model's 0
-            OnAutoSear = deg(Lower.AutoSearHoldDeg) - pin;      // (2026-12-04) measured, was -4 (estimated): the hammer meets the set auto sear coming forward from under the carrier
-            OnDisconnector = deg(Lower.DisconnectorDeg) - pin;      // (2026-12-05) measured on the rebuilt hook (M16Lower.DisconnectorDeg); was -7, estimated
-            // (2026-12-04: "make sure no issues like the ones I noted above on ANY of the weapons") inertia measured on the export (M16Lower.HammerInertia: A3 2.216e-5,
-            // A2 2.198e-5 kg m2, a 25.4 mm radius of gyration); was its mass at 15 mm, 7.7e-6, estimated, a third of it
+            OnSear = -pin;                       // armé sur la gâchette de détente : le 0 du modèle
+            OnAutoSear = deg(Lower.AutoSearHoldDeg) - pin;      // mesuré : le chien rencontre la gâchette auto armée en revenant de sous la porte-culasse
+            OnDisconnector = deg(Lower.DisconnectorDeg) - pin;      // mesuré sur le crochet reconstruit (M16Lower.DisconnectorDeg)
+            // Inertie mesurée sur l'export (M16Lower.HammerInertia : environ 2,2e-5 kg m2, rayon de giration de 25,4 mm).
             Hammer = Angular("hammer", Lower.HammerInertia, HammerMin, 0); Hammer.Requires = "hammer";
-            // its spring from its sheet: the 170 deg torque on the cocked hammer, and the sheet's rate on to the back stop and down to the firing pin (A3 6.0 cocked, 4.06 on
-            // the pin; A2 6.7 and 4.22, its sheet's 118 deg load 4.2). Was 1.15 and 0.66 of the 170 deg torque at the ends, estimated
+            // Ressort d'après son plan : couple à 170° sur le chien armé, puis la raideur du plan jusqu'à la butée arrière et jusqu'au
+            // percuteur (A3 : 6,0 armé, 4,06 sur le percuteur ; A2 : 6,7 et 4,22).
             double t0 = Lower.HammerSpringInLb * Lbf * In, rate = Lower.HammerSpringRate * Lbf * In;
             Hammer.SpringToMax(t0 + rate * -Lower.HammerBackDeg, t0 - rate * Lower.HammerOnPinDeg, () => Has("hammer spring"), () => WearHammer);
             var cam = new double[Lower.UnderCarrierMm.Length]; var ham = new double[cam.Length];
             for (int i = 0; i < cam.Length; i++) { cam[i] = Lower.UnderCarrierMm[i] * Mm; ham[i] = Math.Min(0, deg(Lower.UnderCarrierDeg[i]) - pin); }
             Contact("carrier on hammer", Carrier, Hammer, new Curve(cam, ham), Side.Below);
 
-            // ---- the trigger, as travel at the finger
-            TriggerTravel = deg(Lower.TriggerStopDeg) * TriggerArm; Break = deg(Lower.TriggerBreakDeg) * TriggerArm; Reset = Break * 0.7;      // reset: the archetype's share (estimated)
-            // pull 5.5-8.5 lb on the A3, 5.5-9.5 on the A2 (DIMENSIONS.md 6.4); the finger can give a little more than the most
+            // Détente, en course au doigt.
+            TriggerTravel = deg(Lower.TriggerStopDeg) * TriggerArm; Break = deg(Lower.TriggerBreakDeg) * TriggerArm; Reset = Break * 0.7;      // réarmement : part de l'archétype (estimé)
+            // Poids de détente 5,5 à 8,5 lb sur le A3, 5,5 à 9,5 sur le A2 ; le doigt peut donner un peu plus que le maximum.
             TriggerShoe = TriggerOn(Linear("trigger", 0.012, 0, TriggerTravel), fingerForce: 12 * Lbf);
-            // (2026-12-04: "make sure no issues like the ones I noted above on ANY of the weapons") its return spring at the finger: 8448593 (TDP p044, both lowers) "1.5 +/-.27
-            // LB IN TORQUE AT 45 DEG DEFLECTION" from its free 45 deg between loop and legs; installed on the export they stand 3.8 deg apart, so 41.2 deg wound at rest and
-            // 1.37 in-lb (1.59 lb at the finger), 1.69 in-lb (1.95 lb) at the A3's stop. Was 1.5 and 2.5 lb, estimated
+            // Ressort de rappel ramené au doigt : 8448593 (TDP p. 44, les deux carcasses), 1,5 ± 0,27 in-lb à 45° d'armement depuis
+            // son libre. Monté sur l'export, boucle et branches sont à 3,8° : armé de 41,2° au repos, 1,37 in-lb (1,59 lb au doigt),
+            // 1,69 in-lb (1,95 lb) en butée sur le A3.
             TriggerShoe.Spring(TriggerSpringInLb(0) * Lbf * In / TriggerArm, TriggerSpringInLb(Lower.TriggerStopDeg) * Lbf * In / TriggerArm, () => Has("trigger spring")); TriggerShoe.Requires = "trigger";
-            SafeBlock = Catch("safety", TriggerShoe, deg(Lower.TriggerSafeDeg) * TriggerArm, +1, () => Safe);       // on SAFE the selector's flat stands under the trigger's tail (2026-12-05: its 1.4 / 1.7 deg of play, measured; was 0.3 mm)
-            // (2026-12-05) on SEMI and on AUTO / BURST the trigger's tail stops on the selector's flats (M16Lower.TriggerSemiDeg, TriggerFullDeg): without the selector it
-            // goes on to the receiver
+            SafeBlock = Catch("safety", TriggerShoe, deg(Lower.TriggerSafeDeg) * TriggerArm, +1, () => Safe);       // en SAFE, le méplat du sélecteur est sous la queue de détente (1,4 / 1,7° de jeu, mesuré)
+            // En SEMI et en AUTO / BURST, la queue de détente bute sur les méplats du sélecteur (M16Lower.TriggerSemiDeg,
+            // TriggerFullDeg) ; sans sélecteur, elle va jusqu'à la carcasse.
             SemiStop = Catch("selector, semi", TriggerShoe, deg(Lower.TriggerSemiDeg) * TriggerArm, +1, () => !Safe && Has("selector") && CurrentMode.Kind == FireModeKind.Semi);
             FullStop = Catch("selector, " + (Lower.Burst ? "burst" : "auto"), TriggerShoe, deg(Lower.TriggerFullDeg) * TriggerArm, +1, () => !Safe && Has("selector") && FullOn());
 
             Sear = Catch("trigger sear", Hammer, OnSear, +1, () => Has("trigger") && TriggerShoe.X < Break);
-            // (a worn disconnector's hook doesn't hold: the hammer follows the carrier home and falls)
+            // Un crochet de disconnecteur usé ne retient pas : le chien suit la porte-culasse et tombe.
             Disconnector = Catch("disconnector", Hammer, OnDisconnector, +1, () => Has("disconnector") && !WearDisconnector && TriggerShoe.X >= Reset && DisconnectorOn());
-            // (2026-12-05: "with the trigger held the hook stops the hammer at -11.25 / -13.75 instead of HammerBackDeg") the trigger held, the disconnector's hook stands in
-            // the hammer's U: a hammer thrown back past the carrier's ride stops on it, not on the receiver
+            // Détente tenue, le crochet du disconnecteur est dans le U du chien : un chien projeté en arrière au-delà de la
+            // porte-culasse s'y arrête, pas sur la carcasse.
             HookStop = Catch("disconnector's hook, held", Hammer, deg(Lower.HookStopDeg) - pin, -1, () => Has("disconnector") && TriggerShoe.X >= Break && DisconnectorOn());
             AutoSear = Catch("auto sear", Hammer, OnAutoSear, +1, () => Has("auto sear") && FullOn() && Carrier.X > TripAt);
-            // (2026-11-30) holding the carrier, the catch stays up under its pressure: the magazine taken out doesn't let it go; the paddle pressed or the carrier
-            // drawn back off it does
+            // Porte-culasse retenue, l'arrêtoir reste levé sous sa pression : retirer le chargeur ne la libère pas ; appuyer sur la
+            // palette ou tirer la porte-culasse, si.
             BoltCatch = Catch("bolt catch", Carrier, CatchAt, -1, () => !ReleasePressed && (CatchPressed || Mag.FollowerUp || (BoltCatch != null && BoltCatch.Holding)));
 
             Strike("firing pin", Hammer, 0, +1, minSpeed: IgniteSpeedOf(Lower), canFire: () => Carrier.X < LockedBelow && Has("bolt"), needs: "firing pin");
-            // (2026-11-30) a case thrown too slowly stands up in the port, the carrier stopped on it 8 mm short of the ejector, as the AKM's (estimated); a hand on the
-            // handle tips it out
-            // a tired magazine spring needs 60 ms to lift the next round (estimated: a shot's carrier is back over it in about 15, a hand's rack takes 100 or more)
+            // Une douille éjectée trop lentement reste debout dans la fenêtre, porte-culasse arrêtée dessus 8 mm avant l'éjecteur,
+            // comme sur l'AKM (estimé) ; une main sur le levier la fait tomber.
+            // Un ressort de chargeur fatigué met 60 ms à remonter la cartouche suivante (estimé : au tir, la porte-culasse repasse
+            // au-dessus en 15 ms environ, une manœuvre à la main en prend 100 ou plus).
             AddBreech(new BreechFeed(Carrier) { StripAt = StripAt, ChamberAt = BoltPickUp, ExtractAt = BoltPickUp, EjectAt = EjectAt, StovepipeAt = EjectAt - 0.008, HandOn = () => _handleHand.Holding, WeakSpringRise = 0.06, NeedsEjector = "ejector" });
-            // the A2's cam turns a notch with every shot, in any mode (ES-93-1; TM 23&P p 207-211). (2026-12-05) as the hammer is forced back, not at the shot: TM 23&P 3-18 c (g)
-            // "rotate one notch as the hammer is forced back", so a hand's rack turns it too (StepSearAndCam)
+            // La came du A2 tourne d'un cran à chaque tir, quel que soit le mode (ES-93-1 ; TM 23&P p. 207-211), quand le chien est
+            // repoussé et non au départ (TM 23&P 3-18 c (g)) : une manœuvre à la main la fait donc tourner aussi (StepSearAndCam).
             _ownShot = () => { GasPeak = 0; };
             _ownStrike = (id, speed) => { if (id == "firing pin") { LastStrikeSpeed = speed; LastStrikeEnergy = 0.5 * Hammer.Mass * speed * speed; } };
             OnShot += _ownShot; OnStrike += _ownStrike;
             foreach (var p in new[] { "bolt", "firing pin", "extractor", "ejector", "hammer", "hammer spring", "trigger", "trigger spring", "disconnector", "auto sear", "selector", "action spring", "gas tube" }) Part(p);
             Build();
-            Hammer.X = OnSear;      // cocked, as built
+            Hammer.X = OnSear;      // armé, comme monté
         }
 
-        // its own listeners on its own events, kept apart from the world's (TakeListeners)
+        // Ses propres abonnés à ses propres événements, séparés de ceux du monde (TakeListeners).
         readonly Action _ownShot; readonly Action<string, double> _ownStrike;
         /// <summary>
-        /// (2026-11-30: "have the A3 lower by default and the A2 one on the kit tray") The rifle put on its other lower: this action takes the old one's place. The world's
-        /// listeners come over (the rifle, the rig, MEASURE, the sounds), each action keeps its own; and the upper's state as it was: the carrier, the charging handle, the
-        /// port cover and what is in the chamber (the upper was off: nothing in it moved).
+        /// Le fusil monté sur son autre carcasse inférieure : ce mécanisme remplace l'ancien. Les abonnés du monde sont repris (fusil,
+        /// rig, mesures, sons), chaque mécanisme garde les siens ; l'état de la carcasse supérieure aussi (porte-culasse, levier
+        /// d'armement, couvre-culasse, contenu de la chambre).
         /// </summary>
         public override void TakeListeners(ActionSim from)
         {
@@ -317,46 +309,47 @@ namespace Lockwork.M16A3
             if (from is M16Action m) { OnShot -= m._ownShot; OnStrike -= m._ownStrike; OnSample = m.OnSample; }
             OnShot -= _ownShot; OnStrike -= _ownStrike; OnShot += _ownShot; OnStrike += _ownStrike;
         }
-        /// <summary>The upper's parts where they were on another action (TakeListeners), the lower's (hammer, selector, burst cam) as this lower last had them.</summary>
+        /// <summary>Reprend les pièces de la carcasse supérieure d'un autre mécanisme ; celles de la carcasse inférieure (chien, sélecteur, came de rafale) restent comme cette carcasse les avait laissées.</summary>
         public void TakeUpper(M16Action from, double hammer, int mode, int cam)
         {
             ShowFrame(from.Carrier.X, 0, from.ChargingHandle.X, double.IsNaN(hammer) ? Hammer.X : hammer, 0, from.Cover.X, from.Chamber, false, 0, false, false, from.MagRounds, from.MagSeated);
             Cam = cam; if (mode >= 0 && mode < FireModes.Length) Mode = mode;
         }
-        /// <summary>The gas's push on the carrier, N s (tuned: see the constructor). (2026-12-04) 2.95, was 2.75: with BRL 1548's longer push and the hammer's measured
-        /// inertia together (the carrier rides the hammer down), 2.75 left the carrier at 4.68 m/s; 2.95 gives 5.07 (BRL 1548 Fig 4's 5.08, Fig 8's 5.1) and
-        /// 795 rds/min on AUTO.</summary>
+        /// <summary>
+        /// Impulsion du gaz sur la porte-culasse, N s (réglée) : 2,95 la fait partir à 5,07 m/s (BRL 1548 : 5,08 fig. 4, 5,1 fig. 8)
+        /// et donne 795 coups/min en AUTO, compte tenu de l'inertie mesurée du chien que la porte-culasse rabat.
+        /// </summary>
         public static double GasImpulse = 2.95;
         /// <summary>
-        /// The gas push's rise and fall, s, and its delay after the bullet passes the port (named 2026-12-04 for the gas view, M16Gas). (2026-12-04: "make sure no issues
-        /// like the ones I noted above on ANY of the weapons") read off BRL 1548 (an M16A1 fired on a mount, pressures against time from the shot's exit): the port's
-        /// pressure jumps at -0.22 ms (Fig 7), the carrier cavity's leaves zero at 0.0 and peaks at 0.64 ms, 2.5 kpsi (Figs 5, 8); its fall's area is 1.46 ms of its peak
-        /// (Fig 8 read every 0.5 ms to 5 ms), the exponential fall with the same push. Were 0.4, 1.2 and 0.2 ms (the delay was Rausch's dwell, which BRL's 0.22 bears out).
-        /// The cavity's measured velocity curve levels at 16.8 ft/s (5.1 m/s), which the tuned GasImpulse is held to.
+        /// Montée et descente de la poussée du gaz, s, et son délai après le passage de la balle devant l'évent. Lu dans BRL 1548
+        /// (M16A1 tiré sur affût, pressions en fonction du temps) : la pression à l'évent saute à -0,22 ms (fig. 7), celle de la
+        /// cavité de la porte-culasse décolle à 0,0 et culmine à 0,64 ms, 2,5 kpsi (fig. 5 et 8) ; l'aire de sa descente vaut
+        /// 1,46 ms de son pic (fig. 8). La vitesse mesurée plafonne à 16,8 ft/s (5,1 m/s), valeur sur laquelle GasImpulse est réglée.
         /// </summary>
         public const double GasRise = 0.00064, GasFall = 0.00146, GasDelay = 0.00022;
-        /// <summary>The push now as a share of the full one's peak (GasDrive's: impulse / (rise / 2 + fall)): the gas in the key and the carrier's chamber, 0 to about 1.</summary>
+        /// <summary>Poussée actuelle en part du pic de la poussée complète (impulse / (rise / 2 + fall)) : le gaz dans la clé et la chambre, de 0 à environ 1.</summary>
         public double GasShare => GasNow / (GasImpulse / (GasRise / 2 + GasFall));
         /// <summary>
-        /// The primer's all-fire energy, N m: (2026-12-04: "make sure no issues like the ones I noted above on ANY of the weapons") "a none-to-fire limit of 12
-        /// inch-ounces and an all-to-fire limit of 48 inch-ounces", steel balls dropped on a firing pin resting on a primed case (M16 Rifle Review Panel App 4, pp 4-12 and
-        /// after, PDF p 46). The hammer strikes the same pin, so a hammer with that much energy at the pin fires every primer.
+        /// Énergie de mise à feu certaine de l'amorce, N m : 12 in-oz sans mise à feu, 48 in-oz pour une mise à feu certaine, billes
+        /// d'acier lâchées sur un percuteur posé sur une douille amorcée (M16 Rifle Review Panel, annexe 4). Le chien frappe le même
+        /// percuteur : avec cette énergie, toutes les amorces partent.
         /// </summary>
         public const double PrimerAllFire = 48 * 0.0070615518;
         /// <summary>
-        /// The hammer's least speed at the firing pin that fires a primer, rad/s: the all-fire energy in the hammer's measured inertia (A3 175 rad/s; the A2's 0.4 %
-        /// faster). (2026-11-30: "make sure both the 1911 and m16 are completely done") Was 70, from the AKM's share of its strike speed, estimated; before that 10.
-        /// IgniteSpeed is the A3's, what MEASURE shows.
+        /// Vitesse minimale du chien au percuteur pour la mise à feu, rad/s : l'énergie de mise à feu certaine dans l'inertie mesurée
+        /// du chien (A3 : 175 rad/s ; A2 : 0,4 % de plus). IgniteSpeed est celle du A3, affichée par les mesures.
         /// </summary>
         public static double IgniteSpeedOf(M16Lower lower) => Math.Sqrt(2 * PrimerAllFire / lower.HammerInertia);
         public static readonly double IgniteSpeed = IgniteSpeedOf(M16Lower.A3);
 
-        // ---- (2026-11-30: "is the measurement panel adapted ?") what MEASURE reads (M16Instruments)
-        /// <summary>Every 0.25 ms of the action's own time, as the AKM's Mechanism samples: the replay and the stroke trace keep their beat in slow motion too.</summary>
+        // Mesures (M16Instruments)
+        /// <summary>Toutes les 0,25 ms du temps propre du mécanisme : le replay et le tracé de course gardent leur cadence au ralenti.</summary>
         public event Action OnSample;
         public const double SampleEvery = 0.00025;
-        /// <summary>The gas's push on the carrier's key now and its peak since the last shot, N; the carrier's top speed on its last stroke back, m/s; the hammer's last
-        /// blow on the firing pin, rad/s and J.</summary>
+        /// <summary>
+        /// Poussée du gaz sur la clé et son pic depuis le dernier tir, N ; vitesse maximale de la porte-culasse au dernier recul, m/s ;
+        /// dernier coup du chien sur le percuteur, rad/s et J.
+        /// </summary>
         public double GasNow, GasPeak, LastStrokeTop, LastStrikeSpeed, LastStrikeEnergy;
         double _nextSample, _strokeTop; bool _goingBack;
         protected override void AfterStep(double h)
@@ -368,39 +361,43 @@ namespace Lockwork.M16A3
         }
         protected override void BeforeStep(double h)
         {
-            // the forward assist's pawl comes down on whichever serration is under it as the plunger leaves home
+            // Le cliquet de l'assistance descend sur le cran qui se trouve sous lui quand le poussoir quitte sa position.
             if (Assist.X <= AssistHome) _assistTooth = ToothUnder(Carrier.X);
-            // (2026-12-04) a round seating as the lugs cam home: the drag that stops a carrier eased forward by hand short of battery (SeatDrag)
+            // Cartouche qui se loge pendant que les tenons se verrouillent : la résistance qui arrête une porte-culasse ramenée
+            // doucement à la main avant la batterie (SeatDrag).
             Carrier.Friction = CarrierFriction + (Chamber != Chamber.Empty && Carrier.X > CamDwell && Carrier.X < SeatDragTo ? SeatDrag : 0);
         }
 
-        // ======================================================================== (2026-12-04) the case on the bolt face, the ejector's push
-        // ("ejected casings don't eject at a realistic angle or at the right moment & clip with the receiver (simulate the constant pressure of the ejector spring)")
+        // Douille sur la tête de culasse, poussée de l'éjecteur
         /// <summary>
-        /// How far the receiver, the barrel extension and the carrier let the case turn about the extractor's claw at each place of the bolt face (mm back from battery,
-        /// deg). Measured on the export (2026-12-04): the case as a body of revolution, its rim held at the claw's place (22.5 deg up from the right, the bolt unlocked),
-        /// turned until it first meets them. Past 54.3 mm its mouth is clear of the port's front edge and it turns free (EjectAt).
+        /// Rotation que la carcasse, l'extension de canon et la porte-culasse laissent à la douille autour de la griffe de
+        /// l'extracteur, selon le recul de la tête de culasse (mm, degrés). Mesuré sur l'export : douille en solide de révolution,
+        /// bourrelet tenu par la griffe (22,5° au-dessus de la droite, culasse déverrouillée), tournée jusqu'au premier contact.
+        /// Au-delà de 54,3 mm, son collet dégage le bord avant de la fenêtre et elle tourne librement (EjectAt).
         /// </summary>
         public static readonly double[] CaseWallMm = { 0, 18, 19, 31, 32, 33, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51.1, 51.5, 52, 52.5, 53, 53.5, 53.6, 53.7, 53.8, 53.9, 54.0, 54.1, 54.2, 54.3 },
             CaseWallDeg = { 0, 0, 0.5, 0.66, 1.38, 2.09, 2.16, 3.06, 4.28, 4.84, 4.78, 6.12, 6.5, 6.5, 7.75, 8.62, 5.78, 5.75, 6.5, 7.03, 7.84, 8.34, 8.78, 9.0, 9.97, 10.91, 11.72, 12.5, 14.16, 15.97, 90 };
-        /// <summary>The extractor's claw on the rim, in the rifle's frame once the bolt has turned to unlock: 22.5 deg up from the right, at the rim's 4.737 mm (measured).</summary>
+        /// <summary>Griffe de l'extracteur sur le bourrelet, repère du fusil, culasse déverrouillée : 22,5° au-dessus de la droite, au rayon de 4,737 mm (mesuré).</summary>
         public const double ClawDeg = 22.5, RimR = 0.004737;
-        /// <summary>The ejector: 4.27 mm off the bolt's axis opposite the claw (rig json Ejector), so it turns the case about the claw on an arm of 9.0 mm; its stroke
-        /// out of the face 2.883 mm (rig json "flush").</summary>
+        /// <summary>
+        /// Éjecteur : à 4,27 mm de l'axe de la culasse, à l'opposé de la griffe, il fait pivoter la douille autour de la griffe sur un
+        /// bras de 9,0 mm ; il dépasse de la tête de 2,883 mm.
+        /// </summary>
         public const double EjectorArm = RimR + 0.00427, EjectorStroke = 0.002883;
         /// <summary>
-        /// The ejector spring 8448516 rev G (TDP p058; 27 coils, .926 REF free, solid .650 max): "LOAD AT COMPRESSED LENGTH OF .850 2.94 LB +/-.30 LB / .784 5.50 LB
-        /// +/-.25 LB", so 38.8 lb/in. In the bolt's 1.12 in bore behind the .450 in ejector (sheets 8448510, 8448515) it is .670 in long with the ejector flush and
-        /// .784 proud, the sheet's own second length: 9.92 lb pressed, 5.50 lb out. (2026-12-04: "make sure no issues like the ones I noted above on ANY of the
-        /// weapons") The figures were these; their note called them estimated, and the sheet holds the loads.
+        /// Ressort d'éjecteur 8448516 rév. G (TDP p. 58 ; 27 spires, 0,926 libre, 0,650 jointif max) : 2,94 lb ± 0,30 à 0,850 in,
+        /// 5,50 lb ± 0,25 à 0,784, soit 38,8 lb/in. Dans l'alésage de la culasse, derrière l'éjecteur (plans 8448510, 8448515), il
+        /// mesure 0,670 in éjecteur affleurant et 0,784 sorti : 9,92 lb comprimé, 5,50 lb sorti.
         /// </summary>
         public const double EjectorOut = 5.50 * 4.44822, EjectorPressed = EjectorOut + (5.50 - 2.94) / (0.850 - 0.784) * (0.784 - 0.670) * 4.44822;
-        /// <summary>The fired case about the claw: 6.6 g (the M855's 190 gr less its 62 gr bullet and 26.1 gr powder, TM 43-0001-27 p 10-19: 101.9 gr), its centre
-        /// 14.9 mm ahead of the head; 2.86e-6 kg m2 (the centre and inertia estimated: a head and a thin tapering wall; no held sheet gives the case's wall).</summary>
+        /// <summary>
+        /// Douille tirée : 6,6 g (les 190 gr de la M855 moins la balle de 62 gr et les 26,1 gr de poudre, TM 43-0001-27 p. 10-19),
+        /// centre à 14,9 mm du culot, 2,86e-6 kg m2 autour de la griffe (centre et inertie estimés : culot et paroi fine conique).
+        /// </summary>
         public const double CaseMass = 0.0066, CaseCentre = 0.0149, CaseInertia = 2.86e-6;
-        /// <summary>The case's turn about the claw now (rad, the nose toward the claw's side: out and up through the port) and its speed (rad/s).</summary>
+        /// <summary>Rotation actuelle de la douille autour de la griffe (rad, collet vers le côté de la griffe : vers l'extérieur et le haut par la fenêtre) et sa vitesse (rad/s).</summary>
         public double CaseTurn, CaseSpin;
-        /// <summary>The bolt face back from battery, m (the case rides it).</summary>
+        // Recul de la tête de culasse depuis la batterie, m (la douille la suit).
         double FaceBack => Math.Max(0, Carrier.X - BoltPickUp);
         void StepCase(double h)
         {
@@ -409,22 +406,22 @@ namespace Lockwork.M16A3
             double wall = deg(Interp(CaseWallMm, CaseWallDeg, FaceBack / Mm));
             double tau = Has("ejector") ? EjectorTorque(CaseTurn) : 0;
             CaseSpin += tau / CaseInertia * h; double next = CaseTurn + CaseSpin * h;
-            // the walls: it lies against them, turning only as fast as they open
+            // Contre les parois : elle s'y appuie et ne tourne qu'au rythme où elles s'ouvrent.
             if (next > wall) { next = Math.Max(0, wall); CaseSpin = Math.Max(0, (next - CaseTurn) / h); }
             CaseTurn = next;
         }
-        /// <summary>The ejector's push on the case head about the claw, N m: its spring at the stroke it has left, on its arm.</summary>
+        // Couple de l'éjecteur sur le culot autour de la griffe, N m : son ressort à la course qu'il lui reste, sur son bras.
         static double EjectorTorque(double turn)
         {
             double e = EjectorArm * Math.Sin(turn); if (e >= EjectorStroke || turn < 0) return 0;
             double f = EjectorPressed - (EjectorPressed - EjectorOut) * e / EjectorStroke;
             return f * EjectorArm * Math.Cos(turn);
         }
-        /// <summary>How far the ejector stands out of the bolt face now, m (0 flush with a case on it, EjectorStroke with none).</summary>
+        /// <summary>Saillie actuelle de l'éjecteur hors de la tête de culasse, m (0 affleurant avec une douille, EjectorStroke sans).</summary>
         public double EjectorOutNow => Breech != null && Breech.CaseOnBolt ? Math.Min(EjectorStroke, EjectorArm * Math.Sin(CaseTurn)) : EjectorStroke;
         /// <summary>
-        /// The case's spin as it leaves the claw: what it had at the release, plus what the ejector spring still had to give over the rest of its stroke (the work of a
-        /// linear spring from where it stands to its end), rad/s.
+        /// Vitesse de rotation de la douille quand elle quitte la griffe, rad/s : celle qu'elle avait, plus le travail restant du
+        /// ressort d'éjecteur sur le reste de sa course.
         /// </summary>
         public double ReleaseSpin()
         {
@@ -432,23 +429,24 @@ namespace Lockwork.M16A3
             double w = Has("ejector") ? EjectorPressed * (EjectorStroke - e0) - 0.5 * k * (EjectorStroke * EjectorStroke - e0 * e0) : 0;
             return Math.Sqrt(CaseSpin * CaseSpin + 2 * Math.Max(0, w) / CaseInertia);
         }
-        /// <summary>Where the case leaves the claw: the ejector's stroke spent (18.7 deg), rad.</summary>
+        /// <summary>Rotation à laquelle la douille quitte la griffe : course de l'éjecteur épuisée (18,7°), rad.</summary>
         public static readonly double CaseLeavesAt = Math.Asin(EjectorStroke / EjectorArm);
-        /// <summary>The axis the case turns about (rifle frame, X right, Y up, Z to the muzzle): square to the claw's radius, so the nose swings toward the claw's side.</summary>
+        /// <summary>Axe de rotation de la douille (repère du fusil, X à droite, Y en haut, Z vers la bouche) : perpendiculaire au rayon de la griffe, le collet part vers le côté de la griffe.</summary>
         public static readonly double[] CaseAxis = { -Math.Sin(ClawDeg * Math.PI / 180), Math.Cos(ClawDeg * Math.PI / 180), 0 };
         /// <summary>
-        /// The thrown case's centre's speed as it leaves the claw, in the rifle's frame (m/s): the bolt's speed back, and its turn about the claw at spin (rad/s) with the
-        /// case turned CaseLeavesAt. On a shot: about 3.0 right, 1.2 up and 4.1 back, so it lands at 4 to 5 o'clock (simlab, M16CycleFxTests).
+        /// Vitesse du centre de la douille quand elle quitte la griffe, repère du fusil (m/s) : recul de la culasse plus rotation
+        /// autour de la griffe à spin (rad/s), douille tournée de CaseLeavesAt. Au tir : environ 3,0 à droite, 1,2 vers le haut et
+        /// 4,1 vers l'arrière, d'où une chute vers 4-5 heures.
         /// </summary>
         public void CaseThrow(double spin, out double vx, out double vy, out double vz)
         {
             double c = Math.Cos(ClawDeg * Math.PI / 180), s = Math.Sin(ClawDeg * Math.PI / 180);
-            // from the claw to the case's centre, unturned: back across the rim to the axis and forward along it
+            // De la griffe au centre de la douille, avant rotation : en travers du bourrelet jusqu'à l'axe, puis vers l'avant le long de celui-ci.
             double[] r = Rot(CaseAxis, CaseLeavesAt, new[] { -RimR * c, -RimR * s, CaseCentre });
             double[] a = CaseAxis;
             vx = spin * (a[1] * r[2] - a[2] * r[1]); vy = spin * (a[2] * r[0] - a[0] * r[2]); vz = spin * (a[0] * r[1] - a[1] * r[0]) - Math.Max(0, Carrier.V);
         }
-        /// <summary>v turned by ang (rad) about the unit axis a (right-handed, as Unity's Quaternion.AngleAxis).</summary>
+        /// <summary>v tourné de ang (rad) autour de l'axe unitaire a (sens direct, comme Quaternion.AngleAxis).</summary>
         public static double[] Rot(double[] a, double ang, double[] v)
         {
             double co = Math.Cos(ang), si = Math.Sin(ang), d = a[0] * v[0] + a[1] * v[1] + a[2] * v[2];
@@ -462,42 +460,44 @@ namespace Lockwork.M16A3
             double t = (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[i - 1] + (ys[i] - ys[i - 1]) * t;
         }
 
-        // ======================================================================== (2026-12-04: "m18 auto sea doesn't move fix that") the auto sear, the burst cam
+        // Gâchette auto et came de rafale
         /// <summary>
-        /// The auto sear's turn in the model's frame (deg about +X through its pin, rig json AutoSear; + turns its top forward). On SEMI and SAFE the selector's cam holds
-        /// it at 0 (measured: free only from -0.75 to 4.85 there). On AUTO or BURST its spring stands it back onto the selector at -20.15 (measured), where its hook
-        /// takes the hammer coming forward from under the carrier (AutoSearHoldDeg); the hammer's back slope pushes it forward going back past it
-        /// (SearByHammer); the carrier's shoulder turns it forward in its last 3.41 mm home and frees the hammer at 1.713 (SearByCarrier, TripAt). All measured on
-        /// the meshes: the sear's mesh turned against each part's until they first meet (2026-12-06, the rebuilt sear and selector: work/audit1204/m20_tables.py;
-        /// was -14.75, 2.35 mm and 1.575 on the traced ones).
+        /// Rotation de la gâchette auto dans le repère du modèle (degrés autour de +X par son axe ; + : haut vers l'avant). En SEMI et
+        /// SAFE, la came du sélecteur la tient à 0. En AUTO ou BURST, son ressort la plaque sur le sélecteur à -20,15°, où son crochet
+        /// prend le chien qui revient de sous la porte-culasse (AutoSearHoldDeg) ; le dos du chien la repousse en avant quand il
+        /// recule au-delà (SearByHammer) ; l'épaulement de la porte-culasse la fait avancer sur ses 3,41 derniers mm et libère le
+        /// chien à 1,713 (SearByCarrier, TripAt). Tout est mesuré sur les meshes, en tournant la gâchette jusqu'au contact de chaque pièce.
         /// </summary>
         public double AutoSearModelDeg { get; private set; }
-        /// <summary>The A2's burst cam's turn in the model's frame (deg about +X through the hammer's pin): the hammer's turn and the notches it has been turned on.</summary>
+        /// <summary>Rotation de la came de rafale du A2 dans le repère du modèle (degrés autour de +X par l'axe du chien) : rotation du chien plus les crans parcourus.</summary>
         public double BurstCamModelDeg => HammerModelDeg + _camOff;
         /// <summary>
-        /// (2026-12-05, the audit: the model's burst cam was built in the mirror image, so it turned with the hammer's fall; rebuilt to 9349108 TDP p094) Where the burst
-        /// disconnector's beak drops into the cam's next tooth as the hammer goes back under the carrier, for the notch it's going to (1, 2, then the deep one, 0): by how
-        /// far the cam has turned back from the tooth face it stood on, deg; the 65 deg stroke (51.5 to -13.5) less the 8.4, 5.1 and 3.6 deg it drops in before the end
-        /// (measured on the meshes, M16A3/work/sandbox/fcg4 burst2.py). One notch a stroke, and none for a hand's rack from cocked (13.5 deg). The cam rests 0.8 deg off
-        /// the beak's face as built.
+        /// Point où le bec du disconnecteur de rafale tombe dans la dent suivante de la came quand le chien recule sous la
+        /// porte-culasse, pour le cran visé (1, 2, puis le profond, 0) : rotation de la came depuis la face de dent où elle reposait,
+        /// degrés. Ce sont les 65° de course (51,5 à -13,5) moins les 8,4, 5,1 et 3,6° de chute avant la fin (mesuré sur les meshes,
+        /// came reconstruite d'après le plan 9349108). Un cran par course, aucun pour une manœuvre à la main depuis l'armé (13,5°).
+        /// Au montage, la came repose à 0,8° de la face du bec.
         /// </summary>
         public static readonly double[] CamDropTravel = { 61.4, 56.6, 59.9 };
         public const double CamRestOffDeg = 0.8;
         public const double SearSetDeg = -20.15;
-        /// <summary>The least turn the carrier lets the sear have at each carrier travel (mm, deg; measured).</summary>
+        /// <summary>Rotation minimale que la porte-culasse laisse à la gâchette selon sa course (mm, degrés ; mesuré).</summary>
         public static readonly double[] SearByCarrierMm = { 0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 3.25, 3.408 },
             SearByCarrierDeg = { 0.05, -1.50, -3.05, -4.55, -6.05, -7.55, -9.00, -10.50, -11.95, -13.40, -14.85, -16.30, -17.75, -19.20, -20.15 };
-        /// <summary>The least turn the hammer's back slope lets it have, by how far the hammer stands forward of AutoSearHoldDeg going back past it (deg, deg; measured).</summary>
-        /// (2026-12-06) on the new export's rebuilt sear: the first entry is where it lets the held hammer go (-10.25), and the slope reaches the set angle 6 deg forward of the hold
+        /// <summary>
+        /// Rotation minimale que laisse le dos du chien, selon son avance sur AutoSearHoldDeg quand il recule au-delà (degrés, degrés ;
+        /// mesuré). La première valeur est celle où la gâchette libère le chien retenu (-10,25) ; la pente atteint l'angle armé 6° en
+        /// avant de la retenue.
+        /// </summary>
         public static readonly double[] SearByHammerDeg = { 0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 3.25, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0 },
             SearByHammerSear = { -10.25, -10.55, -10.85, -11.15, -11.50, -11.85, -12.20, -12.60, -12.95, -13.25, -13.65, -14.00, -14.40, -14.80, -15.25, -16.20, -17.20, -18.15, -19.10, -20.10 };
-        /// <summary>How far forward of the hold the hammer's back slope reaches the sear, deg (the last of SearByHammerDeg).</summary>
+        /// <summary>Avance du chien sur la retenue à laquelle son dos atteint la gâchette, degrés (dernière valeur de SearByHammerDeg).</summary>
         public const double SearByHammerSpan = 6.0;
         bool _hookPast; double _camOff, _camStop = CamRestOffDeg, _camHam = double.NaN;
         void StepSearAndCam()
         {
             double hm = HammerModelDeg, hold = Lower.AutoSearHoldDeg;
-            // the hammer's hook behind the sear (it went back past it), or ahead of it (it went forward past it, or never came back that far)
+            // Crochet du chien derrière la gâchette (il l'a dépassée en reculant) ou devant (il l'a dépassée en avançant, ou n'est jamais revenu si loin).
             if (hm < hold - 0.05) _hookPast = true; else if (hm > hold + SearByHammerSpan) _hookPast = false;
             double a = 0;
             if (Has("auto sear") && FullOn() && Has("selector"))
@@ -506,10 +506,10 @@ namespace Lockwork.M16A3
                 if (!_hookPast && hm >= hold && hm < hold + SearByHammerSpan) a = Math.Max(a, Interp(SearByHammerDeg, SearByHammerSear, hm - hold));
             }
             AutoSearModelDeg = a;
-            // the burst cam (2026-12-05, rebuilt to 9349108): its clutch spring turns it with the hammer; going back under the carrier the beak rides its tooth's back and drops
-            // in ahead of the next one (a notch: 60 deg, six teeth), and on the hammer's fall the tooth's hooked face meets the beak and the cam stays while the hammer
-            // slips on in its clutch (TM 23&P 3-18 c (g): "rotate one notch as the hammer is forced back"; NOTE: "anytime the hammer falls forward ... the front hook ...
-            // keep it in place"). Was the other way round, as the mirrored model had it: held going back, turned with the fall
+            // Came de rafale : son ressort d'embrayage la fait tourner avec le chien. Quand le chien recule sous la porte-culasse, le
+            // bec glisse sur le dos de la dent et tombe devant la suivante (un cran : 60°, six dents) ; à la chute du chien, la face
+            // crochue de la dent rencontre le bec et la came reste en place pendant que le chien glisse dans son embrayage
+            // (TM 23&P 3-18 c (g) : « rotate one notch as the hammer is forced back »).
             if (!Lower.Burst) return;
             if (!double.IsNaN(_camHam))
             {
@@ -521,33 +521,32 @@ namespace Lockwork.M16A3
             if (_camStop <= -360) { _camStop += 360; _camOff += 360; }
         }
 
-        // ======================================================================== (2026-12-04) the forward assist
-        /// <summary>The plunger's stroke (rig json "pushed" 7.22 mm) and its way in the rifle's frame (rig json direction: 20 deg in from the bore's line, forward).</summary>
+        // Assistance à la fermeture
+        /// <summary>Course du poussoir, m (7,22 mm, à 20° de l'axe de l'âme, vers l'avant).</summary>
         public static readonly double AssistStroke = 7.22 * Mm;
         /// <summary>
-        /// (2026-12-04: "make sure no issues like the ones I noted above on ANY of the weapons") What moves when it's pushed: plunger 8448546, cap 9349084, pawl 8448543
-        /// and detent 8448544, all steel on their sheets, their meshes on the export 8.19 + 8.76 + 2.55 + 0.21 g, the pins and pawl spring 0.29 g, and a third of the
-        /// return spring's 1.15 g: 20.4 g. Was 25 g, estimated.
+        /// Masse en mouvement quand on pousse : poussoir 8448546, chapeau 9349084, cliquet 8448543 et arrêtoir 8448544, tous en acier
+        /// (meshes : 8,19 + 8,76 + 2,55 + 0,21 g), goupilles et ressort de cliquet 0,29 g, et un tiers des 1,15 g du ressort de
+        /// rappel : 20,4 g.
         /// </summary>
         public const double AssistMass = 0.0204;
-        /// <summary>The return spring's installed length along the plunger's way (in, measured on the export), and its load at a length (sheet 8448540: 4.0 lb at .630,
-        /// 1.13 free).</summary>
+        /// <summary>Longueur montée du ressort de rappel le long du poussoir (in, mesuré sur l'export), et sa charge selon la longueur (plan 8448540 : 4,0 lb à 0,630, 1,13 libre).</summary>
         public const double AssistSeatedIn = 0.691;
         public static double AssistSpringLb(double lengthIn) => 4.0 / (1.13 - 0.630) * (1.13 - lengthIn);
         const double AssistHome = 0.0002;
         /// <summary>
-        /// The pawl against the carrier's serrations, measured on the export (2026-12-04): the carrier set back from battery in 0.1 mm steps and the plunger pushed in in
-        /// 0.05 mm steps until the pawl's mesh meets the carrier's. In battery it meets at 7.1 mm; 2.2 mm back at 5.2; between 2.2 and 2.85 mm back the tooth comes
-        /// down on the land between two notches and stops there; further back it falls in the next notch, 3.175 mm on (.125 in pitch, rig json). As pairs: the plunger's
-        /// travel and the farthest back the carrier can be there (mm); past 7.1 the plunger is stopped on a carrier home.
+        /// Cliquet contre les crans de la porte-culasse, mesuré sur l'export (porte-culasse reculée par pas de 0,1 mm, poussoir enfoncé
+        /// par pas de 0,05 mm jusqu'au contact). En batterie, contact à 7,1 mm ; à 2,2 mm de recul, à 5,2 ; entre 2,2 et 2,85 mm, la
+        /// dent tombe sur le plat entre deux crans et s'y arrête ; plus loin, elle tombe dans le cran suivant, 3,175 mm plus loin (pas
+        /// de 0,125 in). Par paires : course du poussoir et recul maximal de la porte-culasse à ce point (mm) ; au-delà de 7,1, le
+        /// poussoir bute sur une porte-culasse en place.
         /// </summary>
         public static readonly double[] AssistPlungerMm = { 0, 5.0, 5.15, 5.2, 5.3, 5.65, 6.15, 6.6, 7.1, 7.22 }, AssistCarrierMm = { 50, 50, 2.85, 2.2, 2.0, 1.5, 1.0, 0.5, 0, -0.115 };
         public static readonly double SerrationPitch = 0.125 * In;
         int _assistTooth = -1;
-        /// <summary>
-        /// The tooth is steel on steel: a hand pressing the plunger against a carrier that can't go further (home, or held) doesn't creep it in (the solver lets a hand
-        /// that fights a contact gain a little every step). The plunger is put back where its tooth meets the serration.
-        /// </summary>
+        // Dent acier contre acier : une main qui pousse contre une porte-culasse bloquée (en place ou retenue) ne doit pas enfoncer
+        // le poussoir petit à petit (le solveur laisse une main qui force un contact gagner un peu à chaque pas). On ramène donc le
+        // poussoir au contact de la dent.
         void HoldPawl()
         {
             if (_assistTooth < 0 || Carrier.V >= 0.5 || Pawl.Gap > -1e-7) return;
@@ -563,27 +562,27 @@ namespace Lockwork.M16A3
         static int ToothUnder(double carrier)
         {
             int k = (int)Math.Floor((carrier / Mm + 0.325) / (SerrationPitch / Mm));
-            return k >= 0 && k <= 7 ? k : -1;      // eight notches (measured: z -143.75 to -121.25 mm on the carrier's right side)
+            return k >= 0 && k <= 7 ? k : -1;      // huit crans (mesuré : z -143,75 à -121,25 mm sur le flanc droit de la porte-culasse)
         }
-        /// <summary>The hand on the plunger: pushing it in to Target (m), or not.</summary>
+        /// <summary>Main sur le poussoir : l'enfonce jusqu'à Target (m), ou non.</summary>
         public HandDrive AssistHand => _assistHand;
-        /// <summary>The pawl's tooth on the carrier's serrations.</summary>
         public readonly Contact Pawl;
         /// <summary>
-        /// (2026-12-04) The carrier eased home by hand with a round going in stops short of battery: the round's shoulder seating and the lugs camming home take more
-        /// than the action spring's 5.6 lb once it has no speed left (a carrier let go runs through on its speed: 36 N over these 0.43 mm is 0.015 J of its 4).
-        /// From the cam's dwell to 1.5 mm back, the part of the stroke the forward assist reaches (AssistCarrierMm). 36 N (estimated).
+        /// Porte-culasse ramenée doucement à la main avec une cartouche : elle s'arrête avant la batterie, car l'épaulement de la
+        /// cartouche qui se loge et les tenons qui se verrouillent demandent plus que les 5,6 lb du ressort une fois sa vitesse
+        /// épuisée (lâchée, elle passe sur son élan : 36 N sur 0,43 mm, c'est 0,015 J de ses 4). Agit de la fin de la partie droite
+        /// de la came à 1,5 mm de recul, la zone que l'assistance atteint. 36 N (estimé).
         /// </summary>
         public const double SeatDrag = 36, CarrierFriction = 3;
         public static readonly double SeatDragTo = 0.0015;
-        /// <summary>Locked: the carrier inside the cam's straight dwell, the hammer can fire it.</summary>
+        /// <summary>Verrouillée : porte-culasse dans la partie droite de la came, le chien peut faire partir le coup.</summary>
         public bool InBattery => Carrier.X < LockedBelow;
-        /// <summary>A replay's frame (M16Instruments.Show): the free parts where they were, the chamber, the round on its way and the magazine's count.</summary>
+        /// <summary>Image de replay (M16Instruments.Show) : pièces libres à leur position, chambre, cartouche en cours d'alimentation et nombre de cartouches.</summary>
         public void ShowFrame(double carrier, double carrierV, double handle, double hammer, double trigger, double cover, Chamber chamber, bool feeding, double feedT, bool caseOnBolt, bool caseLive, int magRounds, bool magSeated)
         {
             ShowBodies(b => b == Carrier ? carrier : b == ChargingHandle ? handle : b == Hammer ? hammer : b == TriggerShoe ? trigger : b == Cover ? cover : b.X, b => b == Carrier ? carrierV : 0, chamber);
             var br = Breech; br.Feeding = feeding; br.FeedT = feedT; br.CaseOnBolt = caseOnBolt; br.CaseLive = caseLive;
-            // (2026-12-04) the case on the face as the ejector holds it: against the walls (a replay keeps no spin)
+            // Douille telle que l'éjecteur la tient, contre les parois (un replay ne garde pas la rotation).
             CaseTurn = caseOnBolt ? Math.Min(CaseLeavesAt, deg(Interp(CaseWallMm, CaseWallDeg, FaceBack / Mm))) : 0; CaseSpin = 0;
             StepSearAndCam();
             if (Mag.Count != magRounds) Mag.Set(magRounds, null, Mag.Fault);
@@ -591,67 +590,65 @@ namespace Lockwork.M16A3
         }
 
         /// <summary>
-        /// Gravity in the rifle's frame (X right, Y up, Z to the muzzle), m/s2: the rig sets it every frame from how the rifle is held. Level, it is straight down. The
-        /// loose charging handle and the open cover feel it.
+        /// Gravité dans le repère du fusil (X à droite, Y en haut, Z vers la bouche), m/s2 : le rig la met à jour à chaque image selon
+        /// la tenue de l'arme. Le levier d'armement libre et le couvre-culasse ouvert y sont sensibles.
         /// </summary>
         public double GravX, GravY = -9.81, GravZ;
 
-        // ---- the port cover
-        /// <summary>The cover's open stop: on the lower receiver's side (measured), 0.5 degree short of where its mesh first meets it. (2026-12-06, the new export: the cover
-        /// on its pin moved to 9349063 DETAIL H meets it at 185.0, so 184.5; was 178.5)</summary>
+        // Couvre-culasse
+        /// <summary>Butée d'ouverture du couvre-culasse contre le flanc de la carcasse inférieure, 0,5° avant le contact des meshes (185,0, mesuré).</summary>
         public const double CoverOpenDeg = 184.5;
-        /// <summary>Where the carrier meets the cover's latch housing going back, m (measured).</summary>
+        /// <summary>Course à laquelle la porte-culasse rencontre le logement du verrou du couvre-culasse en reculant, m (mesuré).</summary>
         public const double CoverKickAt = 0.0136;
-        /// <summary>The cover: 8448785, 3.130 x .790 in of .025 in steel (DIMENSIONS.md 2.3) is 8 g; with its hinge roll, latch and housing 10 g (estimated), about its pin as a
-        /// plate 20 mm wide: m w^2 / 3.</summary>
-        public const double CoverMass = 0.010, CoverInertia = CoverMass * 0.020 * 0.020 / 3;
-        /// <summary>The cover spring's rate, N m/rad: E d^4 / (64 D n), E 207 GPa, d .022 in, D .157 in (ID .135 + d), n 29.75.</summary>
-        public static readonly double CoverSpringRate = 207e9 * Math.Pow(0.022 * In, 4) / (64 * 0.157 * In * 29.75);
-        /// <summary>The cover's middle from its hinge, shut, in the rifle's frame (X, Y), m: the cover at x 12.60, y 1.57 mm, its pin at x 16.711, y -6.825 (measured on the
-        /// 2026-12-06 export; was x 14.8, y 2.1 on a pin at 16.18, -6.71).</summary>
-        public const double CoverArmX = -0.004108, CoverArmY = 0.008394;
         /// <summary>
-        /// The cover's weight about its pin as it turns: its middle swings out and down (turning about -Z, the rig's axis), so gravity's push along that swing times the arm.
+        /// Couvre-culasse 8448785 : 3,130 x 0,790 in en tôle d'acier de 0,025 in, soit 8 g ; 10 g avec charnière, verrou et logement
+        /// (estimé). Inertie d'une plaque de 20 mm de large autour de son axe : m w^2 / 3.
         /// </summary>
+        public const double CoverMass = 0.010, CoverInertia = CoverMass * 0.020 * 0.020 / 3;
+        /// <summary>Raideur du ressort de couvre-culasse, N m/rad : E d^4 / (64 D n), E 207 GPa, d 0,022 in, D 0,157 in (DI 0,135 + d), n 29,75.</summary>
+        public static readonly double CoverSpringRate = 207e9 * Math.Pow(0.022 * In, 4) / (64 * 0.157 * In * 29.75);
+        /// <summary>Milieu du couvre-culasse depuis sa charnière, fermé, repère du fusil (X, Y), m : volet à x 12,60, y 1,57 mm, axe à x 16,711, y -6,825 (mesuré).</summary>
+        public const double CoverArmX = -0.004108, CoverArmY = 0.008394;
+        // Couple du poids du couvre-culasse autour de son axe : son milieu part vers l'extérieur et le bas (rotation autour de -Z,
+        // l'axe du rig), d'où la gravité projetée sur ce mouvement, fois le bras.
         double CoverWeight()
         {
             double c = Math.Cos(Cover.X), s = Math.Sin(Cover.X);
             double dx = -CoverArmX * s + CoverArmY * c, dy = -CoverArmX * c - CoverArmY * s;      // d(arm)/d(angle)
             return CoverMass * (GravX * dx + GravY * dy);
         }
-        /// <summary>The cover's angle open, deg.</summary>
+        /// <summary>Ouverture du couvre-culasse, degrés.</summary>
         public double CoverDeg => ToDeg(Cover.X);
-        /// <summary>A hand on the charging handle has its latch pressed.</summary>
+        /// <summary>Une main sur le levier d'armement presse son verrou.</summary>
         public bool HandleLatchPressed => _handleHand.Holding;
 
-        /// <summary>The hammer's angle in the model's frame, deg (cocked 0, + forward): what the rig turns the hammer by.</summary>
+        /// <summary>Angle du chien dans le repère du modèle, degrés (armé 0, + vers l'avant) : la rotation appliquée par le rig.</summary>
         public double HammerModelDeg => ToDeg(Hammer.X) + Lower.HammerOnPinDeg;
-        /// <summary>The trigger's turn in the model's frame, deg (+ nose up).</summary>
+        /// <summary>Rotation de la détente dans le repère du modèle, degrés (+ bec vers le haut).</summary>
         public double TriggerModelDeg => ToDeg(TriggerShoe.X / TriggerArm);
-        /// <summary>How far the bolt has come back with the carrier, m (0 while the carrier only turns it).</summary>
+        /// <summary>Recul de la culasse avec la porte-culasse, m (0 tant que la porte-culasse ne fait que la tourner).</summary>
         public double BoltBack => Math.Max(0, Carrier.X - BoltPickUp);
-        /// <summary>The bolt catch is up (it holds, or rides under the carrier ready to).</summary>
+        /// <summary>Arrêtoir de culasse levé (il retient la porte-culasse, ou glisse dessous prêt à le faire).</summary>
         public bool CatchUp => BoltCatch.Armed;
-        /// <summary>The auto sear is set to take the hammer (AUTO, or BURST on the A2).</summary>
+        /// <summary>Gâchette auto en position de prendre le chien (AUTO, ou BURST sur le A2).</summary>
         public bool AutoSearSet => FullOn();
 
         bool FullOn() => CurrentMode.Kind == FireModeKind.Auto || CurrentMode.Kind == FireModeKind.Burst;
-        /// <summary>SEMI: the disconnector always takes the hammer. BURST (A2): only on the cam's deep notch. AUTO (A3): never.</summary>
+        // SEMI : le disconnecteur prend toujours le chien. BURST (A2) : seulement sur le cran profond de la came. AUTO (A3) : jamais.
         bool DisconnectorOn() => CurrentMode.Kind == FireModeKind.Semi || (CurrentMode.Kind == FireModeKind.Burst && Cam == 0);
         protected override double RestAt(Body b) => b == Hammer ? OnSear : base.RestAt(b);
         protected override object SaveExtra() => Cam;
         protected override void LoadExtra(object extra) { if (extra is int c) Cam = c; }
         /// <summary>
-        /// On SAFE only with the hammer cocked (DIMENSIONS.md 11.4 and 6.5, TM 23&P p 206 step 16: "with the hammer down the selector will not go to SAFE"): the selector's cam meets the
-        /// trigger's tail, which a fallen hammer leaves up.
+        /// SAFE seulement chien armé (TM 23&P p. 206, étape 16 : « with the hammer down the selector will not go to SAFE ») : la came
+        /// du sélecteur rencontre la queue de détente, qu'un chien abattu laisse relevée.
         /// </summary>
         public override int Mode
         {
             get => base.Mode;
             set { if (value >= 0 && value < FireModes.Length && FireModes[value].Kind == FireModeKind.Safe && (Hammer != null && Hammer.X > OnSear + deg(3) || !Has("selector"))) return; base.Mode = value; }
         }
-        /// <summary>(2026-11-30: "can you shoot while weapon incomplete and have it behave realistically ?") On SAFE only with the selector there: its flat is what
-        /// stands under the trigger's tail.</summary>
+        /// <summary>SAFE seulement avec le sélecteur en place : c'est son méplat qui bloque la queue de détente.</summary>
         public override bool Safe => base.Safe && Has("selector");
     }
 }

@@ -43,8 +43,8 @@ namespace RackAndRun.UI
         private static readonly Texture2D[] HeartTextures = new Texture2D[5];
 
         /// <summary>
-        /// Remplit <paramref name="buffer"/> (agrandi si besoin) avec un cœur pour 2 PV et renvoie le nombre de cœurs.
-        /// La vie max est arrondie à l'entier ; tant que le joueur est vivant, au moins un demi-cœur reste affiché.
+        /// Remplit buffer (agrandi si besoin) avec un cœur pour 2 PV et renvoie le nombre de cœurs.
+        /// Tant que le joueur est vivant, au moins un demi-cœur reste affiché.
         /// </summary>
         public static int ComputeHearts(float current, float max, ref HeartFill[] buffer)
         {
@@ -132,7 +132,7 @@ namespace RackAndRun.UI
             return MakeTexture(HeartWidth, HeartHeight, pixels);
         }
 
-        /// <summary>Crée une texture pixel art à partir de pixels rangés du haut vers le bas.</summary>
+        // Pixels rangés du haut vers le bas.
         private static Texture2D MakeTexture(int w, int h, Color32[] topDown)
         {
             var flipped = new Color32[w * h];

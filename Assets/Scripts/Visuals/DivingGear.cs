@@ -5,13 +5,10 @@ using UnityEngine;
 namespace RackAndRun.Visuals
 {
     /// <summary>
-    /// Équipe tous les ennemis de la scène d'un masque de plongée et d'un tuba, en cubes. À poser une fois dans
-    /// une scène de niveau aquatique : les ennemis des autres niveaux n'en ont pas. Purement visuel.
+    /// Équipe tous les ennemis de la scène d'un masque de plongée et d'un tuba, en cubes. Purement visuel, une fois
+    /// par niveau aquatique. Les pièces vont sous l'os « Head », des deux côtés car les ennemis se retournent par
+    /// un demi-tour. Cotes en pixels du jeu (16 par unité).
     /// </summary>
-    /// <remarks>
-    /// Les pièces sont ajoutées sous l'os « Head » de chaque ennemi, aux deux côtés de la tête car les ennemis
-    /// se retournent par un demi-tour. Cotes en pixels du jeu (16 par unité), dans le repère des prefabs d'ennemis.
-    /// </remarks>
     public class DivingGear : MonoBehaviour
     {
         private const float Px = 1f / 16f;

@@ -1,10 +1,10 @@
 using System;
 using UnityEngine;
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     /// <summary>
-    /// High-level weapon state exposed to HUD and enemy AI (matches AGENTS.md: Ready, Firing, Reloading, Malfunction, Manipulating).
+    /// État général de l'arme, lu par le HUD et l'IA ennemie : Prête, Tir, Rechargement, Incident, Manipulation.
     /// </summary>
     public enum WeaponState
     {
@@ -16,18 +16,18 @@ namespace RackRun.Weapons
     }
 
     /// <summary>
-    /// All physically simulated weapon malfunctions across the Rack &amp; Run arsenal.
+    /// Incidents simulés physiquement sur les trois armes. En commentaire : armes concernées, cause, résolution.
     /// </summary>
     public enum MalfunctionType
     {
         None = 0,
-        UnseatedMag = 1,     // M16 / G17: magazine stopped short on closed bolt or shaken loose by recoil -> Tap-Rack
-        OutOfBattery = 2,    // M16 / G17: bolt/slide short of lockup -> Forward Assist (M16) or tap Slide (G17)
-        Dud = 3,             // All: dead primer -> Rack / Pump to eject live dud
-        Stovepipe = 4,       // All: spent brass/hull pinched in ejection port -> Rack / Pump or drag brass out
-        DoubleFeed = 5,      // M16 / G17: two rounds wedged in breech -> Lock open, drop mag, drag jammed round out
-        ShortStroke = 6,     // M590: incomplete pump stroke -> closed on empty chamber -> Full pump stroke
-        TubeDoubleFeed = 7   // M590: second shell slipped under elevator -> Drag wedged shell out/back into tube
+        UnseatedMag = 1,     // M16, G17 : chargeur mal engagé (bloqué sur culasse fermée ou délogé par le recul). Tap-rack.
+        OutOfBattery = 2,    // M16, G17 : culasse ou glissière pas tout à fait verrouillée. Assistance (M16), tape sur la glissière (G17).
+        Dud = 3,             // Toutes : amorce morte. Réarmer ou pomper pour éjecter la cartouche.
+        Stovepipe = 4,       // Toutes : douille coincée en cheminée dans la fenêtre d'éjection. Réarmer, pomper ou la retirer.
+        DoubleFeed = 5,      // M16, G17 : double alimentation. Bloquer ouvert, retirer le chargeur, extraire la cartouche coincée.
+        ShortStroke = 6,     // M590 : course de pompe incomplète, fermeture sur chambre vide. Pomper à fond.
+        TubeDoubleFeed = 7   // M590 : deuxième cartouche passée sous l'élévateur. La sortir ou la repousser dans le tube.
     }
 
     public enum DynamicMalfunctionPreset
@@ -38,7 +38,7 @@ namespace RackRun.Weapons
     }
 
     /// <summary>
-    /// All malfunction probabilities, buildup rates, and post-malfunction relief factors exposed via Inspector.
+    /// Réglages des incidents dynamiques : probabilités, montée du risque et baisse après un incident.
     /// </summary>
     [Serializable]
     public struct MalfunctionSettings
@@ -55,7 +55,7 @@ namespace RackRun.Weapons
         [Range(0.05f, 0.95f), Tooltip("Plafond maximal de probabilité dynamique d'incident.")]
         public float MaxRisk;
 
-        [Range(0f, 1f), Tooltip("Facteur appliqué à la probabilité juste après un incident (réduit le risque une fois qu'il survient).")]
+        [Range(0f, 1f), Tooltip("Part du risque conservée juste après un incident (0 = retour au risque de base, 1 = inchangé).")]
         public float RiskRetentionAfterMalfunction;
 
         [Range(0f, 0.15f), Tooltip("M16 uniquement : augmentation passive du risque par seconde tant que le cache-poussière est ouvert.")]
@@ -78,7 +78,8 @@ namespace RackRun.Weapons
         /// <summary>
         /// Réglages de départ propres à une arme. Le risque monte à chaque tir : une arme qui tire peu de coups par
         /// rechargement (fusil à pompe) a besoin d'un risque par tir plus élevé pour s'enrayer aussi souvent qu'une autre.
-        /// Repère, incident par chargeur plein : M16 (30 coups) environ 1 sur 2, Glock (17) environ 1 sur 3, M590 (8) environ 1 sur 3.
+        /// Repère, incident par chargeur plein : M16 (30 coups) environ 1 sur 2, Glock (17) environ 1 sur 3, M590 (8)
+        /// environ 1 sur 3.
         /// </summary>
         public static MalfunctionSettings WithRisk(float riskPerShot, float maxRisk)
         {

@@ -30,18 +30,16 @@ namespace RackAndRun.UI
         [Tooltip("Caméra de l'arme (zone de l'arme, à droite).")]
         [SerializeField] private Camera _weaponCamera;
 
-        [Tooltip("Rend la zone de jeu dans une texture à la taille de la zone, affichée à gauche de l'écran. " +
-                 "Nécessaire quand la caméra du niveau porte un PixelPerfectCamera : il impose un rendu plein écran, " +
-                 "que le cadre de l'arme viendrait recouvrir.")]
+        [Tooltip("Rend la zone de jeu dans une texture affichée à gauche de l'écran. Nécessaire avec un " +
+                 "PixelPerfectCamera, qui impose un rendu plein écran que la zone de l'arme recouvrirait.")]
         [SerializeField] private bool _gameViewThroughTexture;
 
-        [Tooltip("Format de référence de l'écran. Sur un écran plus large (ultra-wide), la zone de l'arme garde la largeur " +
-                 "qu'elle aurait dans ce format et tout le surplus va à la zone de jeu : l'arme n'est pas étirée.")]
+        [Tooltip("Format de référence. Sur un écran plus large, la zone de l'arme garde sa largeur dans ce format " +
+                 "et le surplus va à la zone de jeu.")]
         [SerializeField, Min(1f)] private float _referenceAspect = 16f / 9f;
 
-        [Tooltip("Hauteur de la vue du niveau, en pixels d'art. 0 = celle du PixelPerfectCamera de la caméra du niveau. " +
-                 "Le grossissement est toujours entier (pixels nets, sans bande vide au bord) : la hauteur réelle s'en " +
-                 "approche au plus près selon la résolution, sans la dépasser de plus que la marge ci-dessous.")]
+        [Tooltip("Hauteur de la vue du niveau, en pixels d'art. 0 = celle du PixelPerfectCamera. Le grossissement " +
+                 "restant entier, la hauteur réelle s'en approche sans la dépasser de plus que la marge ci-dessous.")]
         [SerializeField, Min(0)] private int _viewHeightPixels;
 
         [Tooltip("Dépassement toléré de la hauteur de vue (0,08 = 8 %) avant de passer au grossissement supérieur.")]
@@ -127,7 +125,6 @@ namespace RackAndRun.UI
             _graphicsDirty = true;
         }
 
-        /// <summary>Anticrénelage, ombres et effets de la vue 3D de l'arme, d'après les options du joueur.</summary>
         void ApplyWeaponGraphics()
         {
             if (!_weaponCamera)
@@ -167,17 +164,9 @@ namespace RackAndRun.UI
             }
         }
 
-        /// <summary>
-        /// La caméra de jeu rend dans une texture affichée dans le coin bas gauche de l'écran : un pixel de la texture =
-        /// un pixel de l'écran, donc la position de la souris reste directement utilisable avec cette caméra (visée, viseur).
-        /// </summary>
-        /// <remarks>
-        /// Le PixelPerfectCamera divise la texture par un grossissement entier et centre le résultat : si la taille n'est
-        /// pas un multiple exact, il reste une bande non dessinée sur les bords (ligne parasite), et la hauteur de vue
-        /// varie fortement selon la résolution (on voyait au-delà du niveau en 16:10). La texture est donc arrondie au
-        /// multiple supérieur du grossissement choisi ici, sa résolution de référence calée dessus, et le surplus (moins
-        /// d'un pixel d'art) est rogné à l'affichage, en haut et à droite.
-        /// </remarks>
+        // Texture affichée pixel pour pixel en bas à gauche : la position de la souris reste valable pour cette caméra.
+        // Sa taille est arrondie au multiple supérieur du grossissement, sinon le PixelPerfectCamera laisse une bande
+        // non dessinée au bord ; le surplus (moins d'un pixel d'art) est rogné en haut et à droite.
         void UpdateGameTexture()
         {
             int zoneWidth = Mathf.Max(1, Mathf.RoundToInt(SplitPixelX));
@@ -282,7 +271,7 @@ namespace RackAndRun.UI
 
         static void SetRect(Camera cam, Rect rect)
         {
-            // Ne réécrit que si nécessaire : en mode édition, évite de marquer la scène comme modifiée à chaque frame
+            // En mode édition, réécrire à chaque frame marquerait la scène comme modifiée.
             if (cam && cam.rect != rect) cam.rect = rect;
         }
     }

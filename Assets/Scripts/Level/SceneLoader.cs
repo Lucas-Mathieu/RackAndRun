@@ -37,7 +37,7 @@ namespace RackAndRun.Level
             return !string.IsNullOrWhiteSpace(sceneName) && Application.CanStreamedLevelBeLoaded(sceneName);
         }
 
-        /// <summary>Charge la scène <paramref name="sceneName"/> (déclarée dans les Build Settings). Faux si elle est introuvable.</summary>
+        /// <summary>Charge une scène déclarée dans les Build Settings. Faux si elle est introuvable.</summary>
         public static bool Load(string sceneName)
         {
             if (!CanLoad(sceneName))

@@ -4,12 +4,9 @@ using UnityEngine;
 namespace RackAndRun.Combat
 {
     /// <summary>
-    /// PLACEHOLDER : balle très simple en attendant le vrai système d'armes (autre branche).
-    ///
-    /// Avance en ligne droite et teste la collision par raycast entre deux positions,
-    /// ce qui évite qu'une balle rapide traverse un ennemi fin entre deux frames.
-    /// Pas de Rigidbody2D ni de collider : rien ne peut la pousser ou la bloquer par erreur.
-    /// Les plateformes one-way sont traversées (seuls les sols solides arrêtent la balle).
+    /// Balle du joueur, en ligne droite. La collision est testée par raycast entre deux positions, pour qu'une balle
+    /// rapide ne traverse pas un ennemi fin entre deux frames. Sans Rigidbody2D ni collider, rien ne peut la pousser.
+    /// Les plateformes one-way sont traversées.
     /// </summary>
     public class PlaceholderProjectile : MonoBehaviour
     {
@@ -29,19 +26,17 @@ namespace RackAndRun.Combat
         private ContactFilter2D _filter;
         private readonly List<RaycastHit2D> _hits = new List<RaycastHit2D>(8);
 
-        /// <summary>Lance la balle dans une direction (normalisée ici).</summary>
         public void Launch(Vector2 direction)
         {
             _direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector2.right;
 
-            // Oriente le sprite dans le sens du tir.
             float angle = Mathf.Atan2(_direction.y, _direction.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
         }
 
         /// <summary>
-        /// Lance la balle avec des dégâts imposés par l'arme (profil balistique) à la place de ceux du prefab,
-        /// et une vitesse modulée (plombs d'une même gerbe).
+        /// Dégâts du profil balistique de l'arme à la place de ceux du prefab, vitesse modulée pour varier les plombs
+        /// d'une même gerbe.
         /// </summary>
         public void Launch(Vector2 direction, float damage, float speedMultiplier = 1f)
         {
@@ -57,7 +52,7 @@ namespace RackAndRun.Combat
             _sweepFrom = origin;
         }
 
-        /// <summary>Durée de vie recalculée pour que la balle parcoure cette distance, quelle que soit sa vitesse.</summary>
+        /// <summary>Durée de vie recalculée pour parcourir cette distance, quelle que soit la vitesse.</summary>
         public void SetMaxRange(float range)
         {
             _lifetime = range / Mathf.Max(0.1f, _speed);
@@ -98,7 +93,7 @@ namespace RackAndRun.Combat
             transform.position = position + _direction * _speed * Time.deltaTime;
         }
 
-        /// <summary>Premier obstacle valable sur le trajet de cette frame (one-way et morts ignorés).</summary>
+        // Premier obstacle valable sur le trajet de cette frame (one-way et morts ignorés).
         private bool TryFindHit(Vector2 start, float distance, out RaycastHit2D closest)
         {
             closest = default;

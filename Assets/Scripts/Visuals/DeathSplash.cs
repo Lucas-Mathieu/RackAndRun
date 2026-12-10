@@ -3,14 +3,10 @@ using UnityEngine;
 namespace RackAndRun.Visuals
 {
     /// <summary>
-    /// Éclaboussure d'eau : une gerbe de gouttelettes qui jaillissent de la surface en éventail et retombent.
-    /// Se détruit seule.
+    /// Éclaboussure d'eau : des gouttelettes jaillissent de la surface en éventail, retombent, puis l'objet se détruit.
+    /// Les gouttelettes sont les étincelles de BulletFx aux couleurs de l'eau. Evaluate est partagé avec la preview
+    /// des morts dans l'éditeur.
     /// </summary>
-    /// <remarks>
-    /// Pas d'asset dédié : les gouttelettes sont les étincelles pixel art de <see cref="BulletFx"/>
-    /// (<see cref="PixelSprites"/>, générées en mémoire), aux couleurs de l'eau.
-    /// <see cref="Evaluate"/> est partagé avec la preview des morts (éditeur) pour un rendu identique.
-    /// </remarks>
     public class DeathSplash : MonoBehaviour
     {
         // Gravité des gouttelettes (unités/s²), multipliée par la taille de l'éclaboussure.
@@ -22,7 +18,7 @@ namespace RackAndRun.Visuals
         private float _duration;
         private float _age;
 
-        /// <summary>Crée une éclaboussure de <paramref name="count"/> gouttelettes sur la surface en <paramref name="surface"/>.</summary>
+        /// <summary>Crée une éclaboussure de count gouttelettes au point surface.</summary>
         public static void Spawn(Sprite[] frames, Vector3 surface, float size, float duration, int count, int sortingOrder)
         {
             if (frames == null || frames.Length == 0 || duration <= 0f || count <= 0)
@@ -49,9 +45,8 @@ namespace RackAndRun.Visuals
         }
 
         /// <summary>
-        /// Position (par rapport au point d'impact sur la surface) et image de la gouttelette <paramref name="index"/>
-        /// sur <paramref name="count"/>, <paramref name="time"/> secondes après l'impact. Faux si elle n'est plus visible
-        /// (retombée dans l'eau ou fin de l'éclaboussure).
+        /// Position (par rapport au point d'impact) et image d'une gouttelette, time secondes après l'impact.
+        /// Faux si elle n'est plus visible.
         /// </summary>
         public static bool Evaluate(int index, int count, float time, float size, float duration, int frameCount,
             out Vector2 offset, out int frame)
@@ -63,8 +58,8 @@ namespace RackAndRun.Visuals
                 return false;
             }
 
-            // Éventail de 35° à 145° ; les gouttes du centre montent plus haut. Variation fixe par goutte (pas d'aléatoire :
-            // la preview et le jeu donnent la même gerbe).
+            // Éventail de 35° à 145°, les gouttes du centre montent plus haut. Variation fixe par goutte, sans aléatoire,
+            // pour que la preview et le jeu donnent la même gerbe.
             float k = (index + 0.5f) / count;
             float angle = Mathf.Lerp(35f, 145f, k) * Mathf.Deg2Rad;
             float jitter = Mathf.Repeat(Mathf.Sin(index * 12.9898f) * 43758.5453f, 1f);

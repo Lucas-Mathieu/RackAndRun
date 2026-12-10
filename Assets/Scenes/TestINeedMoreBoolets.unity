@@ -1450,7 +1450,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6227b0a14e4795449a0abe611f526299, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RackRun.Weapons.WeaponMouseInteractor
+  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Weapon.WeaponMouseInteractor
 --- !u!1001 &1645266718
 PrefabInstance:
   m_ObjectHideFlags: 0

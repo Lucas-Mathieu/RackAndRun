@@ -6,15 +6,13 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.InputSystem;
 #endif
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     /// <summary>
-    /// 100% mouse-only 2D/orbit weapon interaction controller for Rack &amp; Run Play Mode (zero keyboard bindings, no disassembly).
-    /// - Launches in targeted Half-Cutaway mode (bolt, chamber, FCG &amp; magazine visible; stock, grip, handguard &amp; muzzle solid).
-    /// - Left-click / hold / drag directly on gun parts (Trigger, Selector/Safety, Charging Handle, Slide, Fore-end Pump,
-    ///   Mag Release, Magazine drag-up / TAP, Loading Port, Dust Cover, Forward Assist, Action Lock, click-through Bolt Catch,
-    ///   and hands-in-chamber Jammed Round drag!).
-    /// - Mouse-only Malfunctions testing drawer + live escalating risk meter + prominent Incident Alert banner.
+    /// Vitrine d'armes : caméra orbitale et manipulation des armes à la souris seule, sans démontage.
+    /// Démarre en écorché (culasse, chambre, mécanisme de détente et chargeur visibles ; crosse, poignée, garde-main
+    /// et bouche pleins). Clic gauche : cliquer, maintenir ou glisser sur les pièces. Clic droit : orbite.
+    /// Molette : zoom. Bouton du milieu : déplacement. Le HUD ajoute un panneau de test des incidents.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class WeaponMouseInteractor : MonoBehaviour
@@ -23,7 +21,7 @@ namespace RackRun.Weapons
         RackRunWeapon _active;
         int _activeIndex;
 
-        // Orbit / 2D side-view camera state
+        // Caméra orbitale
         Vector3 _targetCenter;
         float _yawDeg = 0f;
         float _pitchDeg = 3f;
@@ -34,26 +32,24 @@ namespace RackRun.Weapons
         Vector3 _panOffset;
         Vector3 _targetPan;
 
-        // Mouse interaction state
         readonly WeaponPointerInteraction _pointer = new WeaponPointerInteraction();
         bool _orbiting;
         bool _panning;
         Vector2 _lastMouse;
 
-        // Cutaway (defaults to permanent targeted HalfCutaway) & time scale
+        // Vue (écorché par défaut) et vitesse de simulation
         CutawayMode _cutawayMode = CutawayMode.HalfCutaway;
         int _speedIdx;
         static readonly float[] Speeds = { 1.0f, 0.25f, 0.05f };
         static readonly string[] SpeedLabels = { "1.0x", "0.25x", "0.05x" };
 
-        // Studio backdrop (eliminates black void; supports Studio / Blueprint / Clear alpha overlay)
+        // Fond de studio, pour ne pas présenter l'arme sur du noir : Studio, Plan ou transparent.
         enum BackdropMode { Studio = 0, Blueprint = 1, Clear = 2 }
         BackdropMode _bgMode = BackdropMode.Studio;
         Transform _backdropQuad;
         MeshRenderer _backdropRenderer;
         Material _backdropMat;
 
-        // Crisp uGUI HUD (replaces legacy blurry OnGUI)
         WeaponShowcaseHud _hud;
         bool _showMalfunctionPanel = true;
 
@@ -119,7 +115,7 @@ namespace RackRun.Weapons
                 urp.msaaSampleCount = 4;
             }
 
-            // Lift studio ambient light so dark steel, polymer & cutaway interiors never crush to black
+            // Ambiance relevée pour que l'acier sombre, le polymère et l'intérieur de l'écorché ne virent pas au noir.
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.72f, 0.76f, 0.82f, 1f);
             RenderSettings.ambientEquatorColor = new Color(0.50f, 0.54f, 0.59f, 1f);
@@ -141,7 +137,7 @@ namespace RackRun.Weapons
                 ApplyBackdropMode();
             }
 
-            // Clean studio post-processing Global Volume (ACES tonemapping + subtle HDR bloom on muzzle flash, NO dark vignette)
+            // Volume global si la scène n'en a pas : tonemapping ACES, léger bloom pour la flamme de bouche, sans vignette.
             if (!FindFirstObjectByType<Volume>())
             {
                 var vgo = new GameObject("RackRun_PostProcessVolume");
@@ -298,8 +294,8 @@ namespace RackRun.Weapons
                 _targetDist = Mathf.Clamp(_targetDist * (1f - scroll * 0.12f), 0.14f, 2.2f);
             }
 
-            // While dragging charging handle / slide, an RMB tap locks it open on the catch (handled by _pointer.Tick):
-            // that tap must not start an orbit.
+            // Pendant qu'on tire la culasse, un clic droit la bloque ouverte (géré par _pointer.Tick) : il ne doit pas
+            // lancer d'orbite.
             if (!(_pointer.IsDraggingSlide && rDown))
             {
                 if (rDown && !overUi) { _orbiting = true; _lastMouse = mousePos; }
@@ -323,7 +319,6 @@ namespace RackRun.Weapons
                 _lastMouse = mousePos;
             }
 
-            // Left-mouse weapon control interactions (hover, click, drag) on the active weapon
             _pointer.Tick(_active, _cam, pointer, !overUi && !_orbiting && !_panning);
 
             UpdateCameraTransform();

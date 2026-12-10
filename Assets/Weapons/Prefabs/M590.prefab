@@ -4164,7 +4164,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f98a4c9405075f642afed47c6ec8edc5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RackRun.Weapons.M590InteractiveWeapon
+  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Weapon.M590InteractiveWeapon
   WeaponDisplayName: Mossberg 590A1
   HotkeySlot: 4
   SimTimeScale: 1

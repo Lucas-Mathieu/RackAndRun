@@ -5,7 +5,7 @@ namespace RackAndRun.Combat
 {
     /// <summary>
     /// Projectile soumis à la gravité : grenade lancée en cloche ou charge larguée d'en haut.
-    /// À l'impact, il peut exploser (dégâts de zone) et/ou laisser une zone au sol (<see cref="HazardZone"/>).
+    /// À l'impact, il peut exploser (dégâts de zone) et/ou laisser une HazardZone au sol.
     /// La gravité se règle sur son Rigidbody2D (Gravity Scale).
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
@@ -21,7 +21,7 @@ namespace RackAndRun.Combat
         [SerializeField] private GameObject _groundSpawnPrefab;
         [Tooltip("Repère affiché au point de chute pendant le vol, pour que le joueur puisse esquiver (facultatif).")]
         [SerializeField] private GameObject _landingMarkerPrefab;
-        [Tooltip("Délai après le lancer pendant lequel le projectile ne peut pas encore percuter (s) : il ne doit pas éclater sur son lanceur.")]
+        [Tooltip("Délai avant que le projectile puisse percuter (s), pour ne pas éclater sur son lanceur.")]
         [SerializeField, Min(0f)] private float _armDelay = 0.1f;
         [Tooltip("Durée de vie maximale (s) : il éclate en l'air s'il n'a rien touché.")]
         [SerializeField, Min(0.1f)] private float _maxLifetime = 6f;
@@ -42,7 +42,7 @@ namespace RackAndRun.Combat
         private bool _launched;
         private bool _done;
 
-        /// <summary>Gravité subie, lue par les lanceurs pour estimer le temps de chute.</summary>
+        /// <summary>Gravité subie (m/s², positive), lue par les lanceurs pour estimer le temps de chute.</summary>
         public float Gravity => Mathf.Abs(Physics2D.gravity.y) * GetComponent<Rigidbody2D>().gravityScale;
 
         private void Awake()
@@ -54,7 +54,7 @@ namespace RackAndRun.Combat
             }
         }
 
-        /// <summary>Lancer en cloche : le projectile atteint <paramref name="target"/> au bout de <paramref name="flightTime"/> secondes.</summary>
+        /// <summary>Lancer en cloche : le projectile atteint target au bout de flightTime secondes.</summary>
         public void Launch(Vector2 target, float flightTime, float damage, GameObject owner)
         {
             flightTime = Mathf.Max(0.05f, flightTime);
@@ -66,12 +66,11 @@ namespace RackAndRun.Combat
             ShowMarker(target);
         }
 
-        /// <summary>Largage : le projectile part avec la vitesse donnée et tombe.</summary>
         public void Drop(Vector2 initialVelocity, float damage, GameObject owner)
         {
             Begin(initialVelocity, damage, owner);
 
-            // Repère au sol à la verticale (largage sans vitesse horizontale notable).
+            // Repère à la verticale : un largage n'a pas de vitesse horizontale notable.
             RaycastHit2D ground = Physics2D.Raycast(transform.position, Vector2.down, 50f, _groundLayer);
             if (ground.collider != null)
             {
@@ -128,7 +127,6 @@ namespace RackAndRun.Combat
                 return;
             }
 
-            // Même camp que le lanceur : le projectile traverse.
             Health health = other.GetComponentInParent<Health>();
             if (health != null && health.CompareTag(_ownerTag))
             {
@@ -202,11 +200,8 @@ namespace RackAndRun.Combat
                    && effector.useOneWay;
         }
 
-        /// <summary>
-        /// Le souffle n'atteint que ce qu'il voit : un mur ou un sol entre l'explosion et la cible la protège
-        /// (une grenade éclatée sur le plancher du dessus ne tue pas le joueur en dessous).
-        /// Cible exposée si son centre ou le haut de son corps est à découvert.
-        /// </summary>
+        // Un mur ou un sol entre l'explosion et la cible la protège : une grenade éclatée sur le plancher du dessus
+        // ne tue pas le joueur en dessous. Exposée si son centre ou le haut de son corps est à découvert.
         private bool IsExposedToBlast(Vector2 eye, Collider2D target)
         {
             Bounds bounds = target.bounds;

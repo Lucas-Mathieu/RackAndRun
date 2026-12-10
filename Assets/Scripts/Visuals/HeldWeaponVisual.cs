@@ -1,6 +1,5 @@
 using RackAndRun.Player;
 using RackAndRun.Weapon;
-using RackRun.Weapons;
 using UnityEngine;
 
 namespace RackAndRun.Visuals
@@ -9,9 +8,8 @@ namespace RackAndRun.Visuals
     /// Met dans les mains du soldat le modèle de l'arme active de la zone d'arme (M16, Glock 17 ou M590),
     /// orienté vers le viseur, et place les bras pour la tenir. Purement visuel : lit l'arme et la visée
     /// sans rien modifier. Les modèles sont rangés sous « WeaponPivot » dans le prefab Soldier.
+    /// Passe après SoldierAnimator, pour que les bras qui tiennent l'arme ne balancent plus, et avant PixelArtStyle.
     /// </summary>
-    /// <remarks>Passe après <see cref="SoldierAnimator"/> (les bras qui tiennent l'arme ne balancent plus)
-    /// et avant <see cref="PixelArtStyle"/>.</remarks>
     [DefaultExecutionOrder(-40)]
     public class HeldWeaponVisual : MonoBehaviour
     {
@@ -19,7 +17,7 @@ namespace RackAndRun.Visuals
         [SerializeField] private WeaponZoneController _weaponZone;
         [Tooltip("Angle de l'arme au repos quand il n'y a pas de visée (souris hors de la vue du jeu), en degrés.")]
         [SerializeField] private float _restAngle = -10f;
-        [Tooltip("Pose des bras qui tiennent l'arme : bras dirigé vers l'arme moins cet angle, coude plié de l'angle suivant.")]
+        [Tooltip("Bras dirigé vers l'arme moins cet angle (degrés). Le coude est plié de l'angle suivant.")]
         [SerializeField] private float _armDrop = 35f;
         [SerializeField] private float _elbowBend = 60f;
 

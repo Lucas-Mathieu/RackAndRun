@@ -137,7 +137,7 @@ namespace RackAndRun.Level
             GUI.EndGroup();
         }
 
-        /// <summary>Nom de la touche Haut au clavier, selon la disposition réelle et les touches redéfinies.</summary>
+        // Nom de la touche Haut au clavier, selon la disposition réelle et les touches redéfinies.
         private string UpKeyName()
         {
             if (_move != null)

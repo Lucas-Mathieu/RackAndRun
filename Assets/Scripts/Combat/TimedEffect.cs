@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RackAndRun.Combat
 {
-    /// <summary>PLACEHOLDER : effet visuel bref (explosion) qui grossit puis se détruit.</summary>
+    /// <summary>Effet visuel provisoire et bref (explosion) qui grossit puis se détruit.</summary>
     public class TimedEffect : MonoBehaviour
     {
         [SerializeField, Min(0.02f)] private float _duration = 0.25f;

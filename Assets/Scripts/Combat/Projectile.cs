@@ -14,7 +14,7 @@ namespace RackAndRun.Combat
         private float _damage;
         private string _ownerTag;
 
-        /// <summary>Vitesse de vol, lue par les tireurs pour anticiper le déplacement de leur cible.</summary>
+        /// <summary>Lue par les tireurs pour anticiper le déplacement de leur cible.</summary>
         public float Speed => _speed;
 
         public void Launch(Vector2 direction, float damage, GameObject owner)
@@ -36,7 +36,7 @@ namespace RackAndRun.Combat
             Health health = other.GetComponentInParent<Health>();
             if (health != null)
             {
-                // Même tag que le tireur = même camp : le projectile traverse.
+                // Même tag que le tireur : même camp, le projectile traverse.
                 if (health.CompareTag(_ownerTag))
                 {
                     return;

@@ -3,8 +3,8 @@ using UnityEngine;
 namespace RackAndRun.Level
 {
     /// <summary>
-    /// Point de reprise : quand le joueur le touche, il devient le point de départ de ses prochaines vies
-    /// (voir <see cref="LevelSession"/>). Il s'allume (totem de la jungle, coquillage qui s'ouvre…) et le reste.
+    /// Point de reprise : quand le joueur le touche, il devient le point de départ de ses prochaines vies.
+    /// Il s'allume (totem de la jungle, coquillage qui s'ouvre…) et le reste.
     /// Pivot au ras du sol : le joueur y réapparaît, pieds posés.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
@@ -49,7 +49,6 @@ namespace RackAndRun.Level
             }
         }
 
-        /// <summary>Allume (ou éteint) le checkpoint.</summary>
         public void SetLit(bool lit)
         {
             _lit = lit;

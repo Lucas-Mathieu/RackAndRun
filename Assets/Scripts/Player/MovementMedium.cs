@@ -4,7 +4,7 @@ using UnityEngine;
 namespace RackAndRun.Player
 {
     /// <summary>
-    /// Milieu dans lequel le joueur se déplace (eau…), appliqué par le niveau via <see cref="PlayerController.SetMedium"/>.
+    /// Milieu dans lequel le joueur se déplace (eau…), appliqué par le niveau via PlayerController.SetMedium.
     /// Il change le rythme du mouvement, jamais sa portée : la hauteur des sauts, des rebonds et des geysers est
     /// conservée (seul le temps pour l'atteindre s'allonge), et la longueur d'un saut ne fait que grandir tant que
     /// vitesse × temps en l'air ne baisse pas. Tout saut faisable hors du milieu l'est donc aussi dedans.

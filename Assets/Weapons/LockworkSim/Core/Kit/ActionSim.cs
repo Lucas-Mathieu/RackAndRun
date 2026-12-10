@@ -5,21 +5,18 @@ using System.Text;
 namespace Lockwork.Sim.Kit
 {
     /// <summary>
-    /// A weapon's action built from the kit's parts and run as one mechanism: bodies with mass, springs and limits; followers on cams and links; contacts where
-    /// one part bears on another; catches that hold; gates that act at a place; strikers; a breech that feeds, extracts and ejects; the shot's drives (gas,
-    /// blowback, recoil). No clips and no scripted animation: a cycle, its rate, a hand's slow rack and slow motion all come out of the parts, as with the AKM.
-    /// <para>
-    /// A weapon subclasses it, builds its parts in its constructor (Add, Contact, Catch, Gate, Strike, Breech...) and ends with Build(). It overrides only what is
-    /// truly its own: the selector's logic, a burst cam's count, a revolver's index. docs/ACTION_MODEL.md shows each family of weapon built this way.
-    /// </para>
-    /// How it steps: each body's forces (and its followers', through their curves' slopes) give its acceleration; the contacts and catches that touch, the limits
-    /// and the stops are then met as one-way constraints on the speeds (a few rounds of projected Gauss-Seidel), so touching parts move together and feel each
-    /// other's mass; then the bodies move, followers take their places, and every gate, striker and the breech look at what was crossed. Steps are 20 us while
-    /// anything is fast or a shot is on, 200 us otherwise (the AKM's Mechanism does the same).
+    /// Mécanisme d'arme assemblé à partir des pièces du kit et simulé d'un bloc : corps avec masse, ressorts et butées, suiveurs sur cames,
+    /// contacts, arrêts, déclencheurs de position, percuteurs, culasse qui alimente, extrait et éjecte, et forces du tir (gaz, culasse
+    /// non calée, recul). Aucune animation scriptée : le cycle, sa cadence et une manœuvre lente à la main découlent des pièces.
+    /// Une arme en hérite, crée ses pièces dans son constructeur (Add, Contact, Catch, Gate, Strike, Breech...) puis appelle Build().
+    /// Elle ne surcharge que ce qui lui est propre : logique du sélecteur, compteur de rafale, indexation d'un barillet.
+    /// À chaque pas, les forces donnent les accélérations ; butées, contacts et arrêts sont ensuite résolus comme contraintes unilatérales
+    /// sur les vitesses (Gauss-Seidel projeté), pour que les pièces en contact bougent ensemble ; puis les corps avancent et l'on regarde
+    /// ce qui a été franchi. Pas de 20 µs quand une pièce va vite ou qu'un tir est en cours, 200 µs sinon.
     /// </summary>
     public abstract class ActionSim : IMechanism
     {
-        // ======================================================================== the parts
+        // Pièces
         readonly List<Body> _bodies = new List<Body>();
         readonly List<Contact> _contacts = new List<Contact>();
         readonly List<Catch> _catches = new List<Catch>();
@@ -35,19 +32,19 @@ namespace Lockwork.Sim.Kit
         public IReadOnlyList<Body> Bodies => _bodies;
         public IReadOnlyList<Catch> Catches => _catches;
         public IReadOnlyList<Contact> Contacts => _contacts;
-        /// <summary>What strikes the primer (a hammer at its firing pin, a striker): OnStrike names one of these, not a body.</summary>
+        /// <summary>Ce qui frappe l'amorce (chien, percuteur) : OnStrike désigne l'un d'eux, pas un corps.</summary>
         public IReadOnlyList<Striker> Strikers => _strikers;
         public IReadOnlyList<Barrel> Barrels => _barrels;
         public BreechFeed Breech { get; private set; }
         public Feed Feed { get; protected set; }
-        /// <summary>The body whose travel is S (the carrier, slide, bolt, fore-end); null on a revolver or a break action.</summary>
+        /// <summary>Corps dont la course donne S (porte-culasse, glissière, pompe) ; null sur un revolver ou une arme à bascule.</summary>
         public Body Main { get; protected set; }
-        /// <summary>The trigger: a body a finger drives (Pull), with its own spring and whatever bears on it (a DA revolver's hammer, a striker's bar).</summary>
+        /// <summary>Détente : corps mené par le doigt, avec son propre ressort et ce qui appuie dessus.</summary>
         public Body Trigger { get; private set; }
 
         public abstract ActionTraits Traits { get; }
 
-        // ---- building
+        // Construction
         protected Body Add(Body b)
         {
             if (_built) throw new InvalidOperationException("add parts before Build()");
@@ -65,20 +62,20 @@ namespace Lockwork.Sim.Kit
         protected BreechFeed AddBreech(BreechFeed f) { Breech = f; return f; }
         protected void Chambers(int n) { _chambers = new ChamberSlot[Math.Max(1, n)]; }
         /// <summary>
-        /// Makes a body the trigger, pulled toward Min + TriggerInput (Max - Min) by a finger as strong as fingerForce (N at the shoe, or N m). A finger only pulls:
-        /// the trigger's own spring (or whatever bears on it) brings it forward.
+        /// Fait d'un corps la détente, tirée vers Min + TriggerInput (Max - Min) par un doigt de force fingerForce (N sur la queue de détente,
+        /// ou N m). Le doigt ne fait que tirer : c'est le ressort de détente qui la ramène.
         /// </summary>
         protected Body TriggerOn(Body t, double fingerForce)
         {
             Trigger = t; _finger = new HandDrive(0, fingerForce) { TearSpeed = 1e9, Rate = 300, MaxSpeed = 0.5 }; t.Hand = _finger; return t;
         }
         HandDrive _finger;
-        /// <summary>A hand that can work this body (the charging handle, the slide, the pump, the lever, the bolt handle, the hammer's spur, the hinge).</summary>
+        /// <summary>Main capable de manœuvrer ce corps (levier d'armement, glissière, pompe, chien...).</summary>
         protected HandDrive Handle(Body b, double pushMax, double pullMax) { var h = new HandDrive(pushMax, pullMax); b.Hand = h; h.Knocked += () => HandsKnocked++; return h; }
-        /// <summary>Names a removable part (in the weapon's own words) so Missing() lists it in this order.</summary>
+        // Déclare une pièce amovible (nom côté arme) pour que Missing() la liste dans cet ordre.
         protected void Part(string key) { if (!_partOrder.Contains(key)) _partOrder.Add(key); }
 
-        /// <summary>Ends the building: checks the parts and readies the solver.</summary>
+        /// <summary>Termine la construction : vérifie les pièces et prépare le solveur.</summary>
         protected void Build()
         {
             if (_barrels.Count == 0) throw new InvalidOperationException(GetType().Name + ": no barrel");
@@ -101,7 +98,7 @@ namespace Lockwork.Sim.Kit
         static Body Top(Body b) { while (b.Driver != null) b = b.Driver; return b; }
         void Order(Body b, HashSet<Body> done) { if (done.Contains(b)) return; if (b.Driver != null) Order(b.Driver, done); done.Add(b); _order.Add(b); }
 
-        // ======================================================================== state the game reads
+        // État lu par le jeu
         public double Time { get; private set; }
         double IMechanism.Time => Time;
         public double S => Main != null && Main.Kind == MemberKind.Linear ? Main.X : 0;
@@ -118,13 +115,15 @@ namespace Lockwork.Sim.Kit
         IReadOnlyList<FireMode> IMechanism.Modes => FireModes;
         public virtual int Mode { get; set; }
         public FireMode CurrentMode => FireModes[Math.Max(0, Math.Min(FireModes.Length - 1, Mode))];
-        /// <summary>Nothing can fire: by default the selector on SAFE. A weapon with a thumb, grip or tang safety adds its own.</summary>
+        /// <summary>
+        /// Aucun tir possible : par défaut, sélecteur sur SAFE. Une arme avec une sûreté manuelle ou de poignée ajoute la sienne.
+        /// </summary>
         public virtual bool Safe => CurrentMode.Kind == FireModeKind.Safe;
 
-        // ---- ammunition
-        /// <summary>The chamber the firing pin serves now (a revolver's under the hammer); 0 by default.</summary>
+        // Munitions
+        /// <summary>Chambre servie par le percuteur (celle sous le chien d'un revolver) ; 0 par défaut.</summary>
         public virtual int FiringChamber => 0;
-        /// <summary>The barrel a chamber fires through.</summary>
+        /// <summary>Canon par lequel tire une chambre.</summary>
         public virtual int BarrelOf(int chamber) => Math.Min(chamber, _barrels.Count - 1);
         public Chamber Chamber => _chambers[Clamp(FiringChamber, 0, _chambers.Length - 1)].State;
         public int ChamberCount => _chambers.Length;
@@ -133,9 +132,12 @@ namespace Lockwork.Sim.Kit
         public ChamberSlot Slot(int i) => _chambers[i];
         internal ref ChamberSlot ChamberRef(int i) => ref _chambers[i];
         public void DebugChamber(RoundKind kind = RoundKind.Good) { ref var c = ref _chambers[Clamp(FiringChamber, 0, _chambers.Length - 1)]; c.State = Chamber.Live; c.Kind = kind; c.Stuck = false; }
-        /// <summary>A round put straight into a chamber by hand (a revolver's, a break action's, a single-shot's); false if it's taken.</summary>
+        /// <summary>Cartouche mise à la main dans une chambre (revolver, bascule, arme à un coup) ; false si elle est occupée.</summary>
         public bool LoadChamber(int i, RoundKind kind = RoundKind.Good) { if (!_chambers[i].Empty) return false; _chambers[i] = new ChamberSlot { State = Chamber.Live, Kind = kind }; return true; }
-        /// <summary>A chamber emptied out (a star or rod pushing the case out, a hand plucking it): true if anything came out.</summary>
+        /// <summary>
+        /// Vide une chambre (étoile, baguette ou main) ; true si quelque chose est sorti.
+        /// Une douille gonflée ne sort pas avec de la vitesse.
+        /// </summary>
         public bool EjectChamber(int i, double speed = 0)
         {
             var c = _chambers[i]; if (c.Empty) return false;
@@ -157,20 +159,20 @@ namespace Lockwork.Sim.Kit
             return Feed.Count;
         }
         public List<RoundKind> KindsNow() => Feed != null ? new List<RoundKind>(Feed.Rounds) : new List<RoundKind>();
-        /// <summary>Whether the feed may give a round to the breech now (a weak spring's slow rise, a belt not yet advanced): true by default.</summary>
+        // L'alimentation peut-elle donner une cartouche maintenant (bande pas encore avancée...) : vrai par défaut.
         protected internal virtual bool FeedMayGive() => true;
 
-        // ---- the shot
+        // Tir
         public int ShotsFired { get; protected set; }
         public int DryFires, LightStrikes, OutOfBatteryClicks, Ejections, ChamberedCount, FedFromMag, HandsKnocked, RoundsDropped, CasesStuck, Duds, Hangfires;
-        /// <summary>(2026-11-30: "make sure both the 1911 and m16 are completely done") the stoppages of a bad magazine, a slow stroke, a slow primer opened, a worn claw.</summary>
+        // Incidents : ressort de chargeur faible, double alimentation, cheminée, long feu ouvert, douille chassée, griffe d'extracteur qui glisse.
         public int SpringMisses, DoubleFeeds, Stovepipes, HangsOpened, CasesPushedOut, ExtractorSlips;
         /// <summary>
-        /// The worn parts DIAGNOSE puts in (WeaponDef.Wear): a weapon reads the scales in its own springs and gas (Body.Spring's scale, GasDrive's) and the
-        /// disconnector in its own trigger group; the extractor is the breech's (BreechFeed). 1 and false: as new.
+        /// Usure des pièces (WeaponDef.Wear) : l'arme applique ces facteurs à ses ressorts et à ses gaz, et le déconnecteur à son
+        /// mécanisme de détente ; l'extracteur est géré par BreechFeed. 1 et false : état neuf.
         /// </summary>
         public double WearSpring = 1, WearGas = 1, WearHammer = 1; public bool WearDisconnector, WearExtractor;
-        /// <summary>A slow primer struck and not yet gone off.</summary>
+        /// <summary>Amorce lente frappée, coup pas encore parti.</summary>
         public bool Hanging => _hanging;
         public int LastBarrel { get; private set; }
         Barrel Last => _barrels[Clamp(LastBarrel, 0, _barrels.Count - 1)];
@@ -180,11 +182,11 @@ namespace Lockwork.Sim.Kit
         public double ChamberPressure => Last.Pressure;
         public double MuzzleVelocity => _barrels[0].Round.MuzzleVelocity;
         public Cartridge Round => _barrels[0].Round;
-        /// <summary>A light charge gives this share of the gas; a slow primer fires this long after the strike, s.</summary>
+        /// <summary>Part des gaz d'une charge faible ; délai de départ d'une amorce lente après la frappe, s.</summary>
         public double WeakGas = 0.42, HangDelay = 1.5;
         bool _hanging; double _hangAt; int _hangChamber;
 
-        // ---- parts out
+        // Pièces retirées
         public bool Has(string key) => key == null || !_missing.Contains(key);
         public void SetPartPresent(string key, bool present) { if (key == null) return; if (present) _missing.Remove(key); else { _missing.Add(key); if (!_partOrder.Contains(key)) _partOrder.Add(key); } }
         public bool PartPresent(string key) => Has(key);
@@ -195,21 +197,23 @@ namespace Lockwork.Sim.Kit
             return sb.ToString();
         }
 
-        // ---- events
+        // Événements
         public event Action OnShot, OnBulletExit, OnDry, OnFeedStart, OnChambered;
         public event Action<bool> OnEject;
         public event Action<string, double, MemberEnd> OnImpact;
         public event Action<string> OnCaught;
-        /// <summary>A strike: the striker's id and speed (whether or not anything fired).</summary>
+        /// <summary>Frappe : id du percuteur et vitesse (qu'un coup parte ou non).</summary>
         public event Action<string, double> OnStrike;
-        /// <summary>A round dropped out through an empty well; a case left in the chamber with its rim torn off.</summary>
+        /// <summary>Cartouche tombée par un puits vide ; douille restée en chambre, bourrelet arraché ; long feu parti.</summary>
         public event Action OnRoundDropped, OnCaseStuck, OnHangFire;
-        /// <summary>A weak magazine spring's round missed; a double feed; a case stood up in the port, and fallen free; a slow primer's round drawn out before it went; a
-        /// case pushed out of the chamber from the muzzle.</summary>
+        /// <summary>
+        /// Cartouche ratée par un ressort faible ; double alimentation ; cheminée, puis dégagée ; cartouche à amorce lente extraite avant
+        /// le départ ; douille chassée de la chambre par la bouche.
+        /// </summary>
         public event Action OnMisfeed, OnDoubleFeed, OnStovepipe, OnStovepipeCleared, OnHangOpened, OnCasePushedOut;
         /// <summary>
-        /// (2026-11-30: "have the A3 lower by default and the A2 one on the kit tray") An action built to take another's place (a weapon whose action changes with a part
-        /// fitted to it: the M16's lowers): whoever listens to that one listens to this one from now on (the rifle, the sounds, MEASURE, the replay).
+        /// Mécanisme qui en remplace un autre (arme dont le mécanisme change avec une pièce, comme les carcasses inférieures du M16) :
+        /// reprend tous les abonnés de l'ancien.
         /// </summary>
         public virtual void TakeListeners(ActionSim from)
         {
@@ -219,22 +223,26 @@ namespace Lockwork.Sim.Kit
             ContactHit = from.ContactHit;
         }
 
-        // the breech's calls back
+        // Rappels de la culasse
         internal void Extracted(bool live) { if (_hanging && live) { _hanging = false; HangsOpened++; OnHangOpened?.Invoke(); } }
         internal void Misfed() { SpringMisses++; OnMisfeed?.Invoke(); }
         internal void DoubleFed() { DoubleFeeds++; OnDoubleFeed?.Invoke(); }
         internal void Stovepiped() { Stovepipes++; OnStovepipe?.Invoke(); }
         internal void StoveCleared(RoundKind kind, double speed) { OnStovepipeCleared?.Invoke(); Ejected(false, kind, speed); }
-        /// <summary>A fired case pushed out of the chamber from the muzzle (a rod down the bore with the breech open, or the barrel out and the case tapped out of it: open).
-        /// True if one went.</summary>
+        /// <summary>
+        /// Chasse une douille tirée de la chambre par la bouche (baguette dans l'âme culasse ouverte, ou canon démonté : open).
+        /// True si elle est sortie.
+        /// </summary>
         public bool PushOutCase(int i = 0, bool open = false)
         {
             if (i < 0 || i >= _chambers.Length || _chambers[i].State != Chamber.Spent || (!open && Breech != null && Breech.Chamber == i && Breech.Bolt.X < Breech.ExtractAt)) return false;
             _chambers[i] = default; CasesPushedOut++; OnCasePushedOut?.Invoke(); return true;
         }
-        /// <summary>A chamber emptied without a throw (a lesson's start: the round taken out by hand).</summary>
+        /// <summary>Vide une chambre sans éjection (cartouche retirée à la main).</summary>
         public void ClearChamber(int i = 0) { if (i >= 0 && i < _chambers.Length) _chambers[i] = default; if (Breech != null) Breech.Clear(); }
-        /// <summary>(a clearing drill's start) A fired case stood up in the port and the breech stopped on it, as a slow stroke leaves it.</summary>
+        /// <summary>
+        /// Met en place une cheminée : douille dressée dans la fenêtre, culasse arrêtée dessus, comme après une course trop lente.
+        /// </summary>
         public void SetStovepipe()
         {
             if (Breech == null || double.IsNaN(Breech.StovepipeAt)) return;
@@ -248,7 +256,7 @@ namespace Lockwork.Sim.Kit
         internal void CaseTorn() { CasesStuck++; OnCaseStuck?.Invoke(); }
         public double LastEjectSpeed;
 
-        // ======================================================================== running
+        // Simulation
         public void Advance(double dt)
         {
             if (!_built) throw new InvalidOperationException(GetType().Name + ": Build() wasn't called");
@@ -260,7 +268,7 @@ namespace Lockwork.Sim.Kit
             }
         }
         public double FastStep = 2e-5, SlowStep = 2e-4;
-        /// <summary>Above these a body is "fast" and the step is short: m/s, rad/s.</summary>
+        /// <summary>Au-delà de ces vitesses (m/s, rad/s), un corps est « rapide » et le pas devient court.</summary>
         public double FastLinear = 0.8, FastAngular = 20;
         bool Fast()
         {
@@ -269,9 +277,11 @@ namespace Lockwork.Sim.Kit
             return false;
         }
 
-        /// <summary>The weapon's own logic before the parts move (a selector's effect, a burst cam's count, a trigger blocked by a safety): runs every step.</summary>
+        /// <summary>
+        /// Logique propre à l'arme avant le mouvement des pièces (sélecteur, rafale, détente bloquée par une sûreté), à chaque pas.
+        /// </summary>
         protected virtual void BeforeStep(double h) { }
-        /// <summary>After the parts have moved and every crossing was seen.</summary>
+        /// <summary>Après le mouvement des pièces et le traitement des franchissements.</summary>
         protected virtual void AfterStep(double h) { }
 
         void Step(double h)
@@ -292,10 +302,10 @@ namespace Lockwork.Sim.Kit
             AfterStep(h);
         }
 
-        /// <summary>Whether a chamber is shut and locked for firing: true by default (a revolver's crane closed, a bolt turned down is the weapon's to say).</summary>
+        /// <summary>Chambre fermée et verrouillée pour le tir : vrai par défaut, c'est à l'arme de préciser.</summary>
         protected virtual bool Locked(int chamber) => true;
 
-        // ======================================================================== the solver
+        // Solveur
         List<Body> _roots, _order; double[] _m, _f, _v0, _fr; Row[] _rows; int _nRows;
         sealed class Row
         {
@@ -303,7 +313,7 @@ namespace Lockwork.Sim.Kit
         }
         public int SolverRounds = 12;
 
-        /// <summary>Puts followers where their drivers' places say, and works out every body's ratio to its root.</summary>
+        // Place les suiveurs selon leur entraîneur et calcule le rapport de chaque corps à sa racine.
         void Pose()
         {
             foreach (var b in _order)
@@ -326,18 +336,18 @@ namespace Lockwork.Sim.Kit
                 _m[i] += b.Mass * r * r; _fr[i] += b.Friction * Math.Abs(r);
             }
             foreach (var b in _bodies) { if (b.Gone) continue; double f = b.SumForces(); _f[b.Root] += f * b.Ratio; }
-            // ---- speeds from the forces, dry friction
+            // Vitesses à partir des forces, avec frottement sec
             for (int i = 0; i < n; i++)
             {
                 var root = _roots[i]; if (root.Gone || _m[i] <= 0) { root.V = 0; _v0[i] = 0; continue; }
                 double v = root.V, f = _f[i], fr = _fr[i];
-                if (Math.Abs(v) < 1e-7 && Math.Abs(f) <= fr) { root.V = 0; _v0[i] = 0; continue; }       // it stays: friction holds it
+                if (Math.Abs(v) < 1e-7 && Math.Abs(f) <= fr) { root.V = 0; _v0[i] = 0; continue; }       // le frottement le retient
                 double vn = v + f / _m[i] * h;
                 if (fr > 0) { double dv = fr / _m[i] * h; double sgn = Math.Abs(v) > 1e-7 ? Math.Sign(v) : Math.Sign(vn); vn -= sgn * dv; if (Math.Sign(vn) != sgn && Math.Abs(v) > 1e-7) vn = 0; }
                 root.V = vn; _v0[i] = vn;
             }
             foreach (var b in _bodies) b.VIn = b.Ratio * _v0[b.Root];
-            // ---- what touches: limits, contacts, catches, as one-way constraints on the speeds
+            // Butées, contacts et arrêts, comme contraintes unilatérales sur les vitesses
             _nRows = 0;
             foreach (var b in _bodies)
             {
@@ -345,7 +355,7 @@ namespace Lockwork.Sim.Kit
                 double r = b.Ratio; if (Math.Abs(r) < 1e-12) continue;
                 if (b.IsFollower)
                 {
-                    // a follower's own limits only bite where its curve would take it past them (a bolt handle's stop); a curve that stays inside them is left alone
+                    // Les butées d'un suiveur n'agissent que si sa courbe l'emmènerait au-delà ; sinon on le laisse faire.
                     double next = b.Map.At(b.Driver.X + b.Driver.V * h * 2);
                     if (next < b.Min - 1e-9) Limit(b, b.X - b.Min, r, MemberEnd.Min, b.BounceMin, h);
                     if (next > b.Max + 1e-9) Limit(b, b.Max - b.X, -r, MemberEnd.Max, b.BounceMax, h);
@@ -358,17 +368,17 @@ namespace Lockwork.Sim.Kit
             {
                 if (c.A.Gone || c.B.Gone || (c.When != null && !c.When())) { c.Touching = false; continue; }
                 double gap = c.Gap, sl = c.Map.Slope(c.A.X), sd = (int)c.Side;
-                // g = side * (B - f(A)) for Above, side * (f(A) - B) for Below: dg/dA = -sd f'(A) rA, dg/dB = sd rB
+                // g = side * (B - f(A)) pour Above, side * (f(A) - B) pour Below : dg/dA = -sd f'(A) rA, dg/dB = sd rB
                 AddRow(c.A.Root, -sd * sl * c.A.Ratio, c.B.Root, sd * c.B.Ratio, gap, c.Bounce, h, c, MemberEnd.Min);
             }
             foreach (var k in _catches)
             {
                 if (k.Body.Gone || k.Engaged == null || !k.Engaged()) { k.Armed = false; k.Holding = false; continue; }
-                if (!k.Armed && k.Gap >= -k.Slack) k.Armed = true;       // the nose up in front of it (or as good as): it will hold
+                if (!k.Armed && k.Gap >= -k.Slack) k.Armed = true;       // bec levé devant le corps (ou presque) : il retiendra
                 if (!k.Armed) { k.Holding = false; continue; }
                 AddRow(k.Body.Root, -k.Holds * k.Body.Ratio, -1, 0, k.Gap, 0, h, k, MemberEnd.Max);
             }
-            // hands, as motors with a force limit
+            // Mains, vues comme des moteurs à force limitée
             int hands0 = _nRows;
             foreach (var b in _bodies)
             {
@@ -377,7 +387,7 @@ namespace Lockwork.Sim.Kit
                 var w = _rows[_nRows++]; w.A = b.Root; w.Ja = b.Ratio; w.B = -1; w.Jb = 0; w.Den = den; w.Lambda = 0; w.Src = hd; w.Gap = 0; w.Impact = false;
                 w.Target = hd.WantSpeed(b); w.Lo = -hd.PushMax * h; w.Hi = hd.PullMax * h; w.Vin = 0;
             }
-            // ---- projected Gauss-Seidel on the speeds
+            // Gauss-Seidel projeté sur les vitesses
             for (int it = 0; it < SolverRounds; it++)
                 for (int j = 0; j < _nRows; j++)
                 {
@@ -386,16 +396,16 @@ namespace Lockwork.Sim.Kit
                     if (w.A >= 0) _roots[w.A].V += w.Ja * dl / _m[w.A];
                     if (w.B >= 0) _roots[w.B].V += w.Jb * dl / _m[w.B];
                 }
-            // ---- move
+            // Déplacement
             for (int i = 0; i < n; i++) { var root = _roots[i]; if (!root.Gone) root.X += root.V * h; }
             Pose();
-            // ---- what was struck or caught this step; and drift pushed back
+            // Chocs et retenues du pas, puis correction de la dérive
             for (int j = 0; j < _nRows; j++)
             {
                 var w = _rows[j];
                 if (w.Src is Body lb)
                 {
-                    // one impact per arrival: the step after it lands, it's still closing on what it hit at what's left of its speed
+                    // Un seul choc par arrivée : au pas suivant, le corps appuie encore avec ce qui lui reste de vitesse.
                     if (w.Impact && w.Lambda > 0 && (Time - lb.HitAt[(int)w.End] > 0.001)) OnImpact?.Invoke(lb.Id, w.Vin, w.End);
                     if (w.Lambda > 0) lb.HitAt[(int)w.End] = Time;
                 }
@@ -406,7 +416,7 @@ namespace Lockwork.Sim.Kit
             Unpierce();
         }
         Body HandBody(HandDrive hd) { foreach (var b in _bodies) if (b.Hand == hd) return b; return null; }
-        /// <summary>Two bodies met through a contact (its id, the closing speed).</summary>
+        /// <summary>Deux corps se sont heurtés via un contact (son id, la vitesse de rapprochement).</summary>
         public event Action<string, double> ContactHit;
 
         void Limit(Body b, double gap, double j, MemberEnd end, double bounce, double h)
@@ -421,15 +431,15 @@ namespace Lockwork.Sim.Kit
             if (den <= 1e-18) return;
             var w = _rows[_nRows++]; w.A = a; w.Ja = ja; w.B = bb; w.Jb = jb; w.Gap = gap; w.Den = den; w.Lambda = 0; w.Src = src; w.End = end; w.Bounce = bounce; w.Lo = 0; w.Hi = double.MaxValue;
             double vrel = Rel(w); w.Vin = -vrel;
-            // closing on it: it may close the gap this step but not pass it. Reaching it this step and closing fast is an impact, at the speed it came in with:
-            // it stops there, or bounces off with its share of that speed
+            // En approche, le corps peut combler l'écart pendant le pas mais pas le dépasser. L'atteindre vite pendant ce pas est un choc,
+            // à sa vitesse d'arrivée : il s'arrête, ou rebondit avec sa part de cette vitesse.
             w.Impact = vrel < -0.05 && gap + vrel * h <= 1e-7;
-            if (gap < -1e-7) w.Target = Math.Min(-gap / h * 0.2, 0.05);     // already past it (a part put back, a catch armed late): eased out
+            if (gap < -1e-7) w.Target = Math.Min(-gap / h * 0.2, 0.05);     // déjà au-delà (pièce remise, arrêt armé en retard) : ressorti en douceur
             else if (w.Impact && bounce > 0) w.Target = -bounce * vrel;
             else w.Target = gap > 1e-7 ? -gap / h : 0;
         }
         double Rel(Row w) => (w.A >= 0 ? w.Ja * _roots[w.A].V : 0) + (w.B >= 0 ? w.Jb * _roots[w.B].V : 0);
-        /// <summary>Clamps what the speeds left past its limits (round-off) back onto them.</summary>
+        // Ramène sur leurs butées les corps qui les ont dépassées par arrondi.
         void Unpierce()
         {
             foreach (var b in _roots)
@@ -440,7 +450,7 @@ namespace Lockwork.Sim.Kit
             Pose();
         }
 
-        // ======================================================================== crossings: gates, strikers, the breech
+        // Franchissements : gates, percuteurs, culasse
         double _mainWas = double.NaN;
         void Crossings(double h)
         {
@@ -455,7 +465,7 @@ namespace Lockwork.Sim.Kit
             {
                 double a = s.Was, b = s.Body.X; s.Was = b;
                 if (s.Body.Gone || !Has(s.Needs)) continue;
-                // (a body stopped on a limit at its striking place comes to rest within the solver's 1e-7 of it)
+                // Un corps arrêté sur une butée à sa position de frappe s'immobilise à 1e-7 près (tolérance du solveur).
                 const double tol = 1e-6;
                 bool crossed = s.Dir > 0 ? a < s.At - tol && b >= s.At - tol : a > s.At + tol && b <= s.At + tol;
                 if (!crossed) continue;
@@ -469,10 +479,8 @@ namespace Lockwork.Sim.Kit
                 Breech.Cross(this, a, b, Speed(Breech.Bolt, a, b, h));
             }
         }
-        /// <summary>
-        /// How fast a body crossed a place this step: the speed it came into the step with, if it was going that way (a striker stopped on its limit at the very
-        /// place it strikes covers only part of a step's way, and its distance over the step would make it slow), else its way over the step.
-        /// </summary>
+        // Vitesse de franchissement : celle d'entrée dans le pas si le corps allait dans ce sens, sinon la distance parcourue sur le pas.
+        // Un percuteur arrêté sur sa butée pile à sa position de frappe ne parcourt qu'une partie du pas et paraîtrait lent.
         static double Speed(Body body, double a, double b, double h)
         {
             double moved = Math.Abs(b - a) / h;
@@ -494,7 +502,7 @@ namespace Lockwork.Sim.Kit
             else if (speed > s.ClickSpeed) { if (c.State == Chamber.Live) LightStrikes++; else DryFires++; OnDry?.Invoke(); }
         }
 
-        /// <summary>The round in a chamber goes off: through its barrel, with its kind's gas.</summary>
+        /// <summary>La cartouche d'une chambre part : par son canon, avec les gaz correspondant à son type.</summary>
         protected void Fire(int chamber)
         {
             ref var c = ref _chambers[chamber];
@@ -505,11 +513,11 @@ namespace Lockwork.Sim.Kit
             ShotsFired++; OnShot?.Invoke();
         }
 
-        // ======================================================================== the shot's drives
+        // Forces du tir
         /// <summary>
-        /// Gas on a piston or carrier, N, a fast sin2 rise over rise and an exponential fall over fall, integrating to impulse (N s), starting delay after the bullet
-        /// passes the port (the AKM's GasForce, for any gas gun). Only while present() (the gas tube, the piston, the regulator open); scale() for a regulator setting
-        /// or worn rings.
+        /// Poussée des gaz sur un piston ou un porte-culasse, N : montée rapide en sin² sur rise, décroissance exponentielle sur fall,
+        /// d'intégrale impulse (N s), débutant delay après le passage de la balle devant l'évent. Active seulement si present()
+        /// (tube, piston, régulateur ouvert) ; scale() pour un réglage de régulateur ou des segments usés.
         /// </summary>
         protected Func<double> GasDrive(Barrel barrel, double impulse, double rise, double fall, double delay = 0.0009, Func<bool> present = null, Func<double> scale = null)
         {
@@ -524,13 +532,14 @@ namespace Lockwork.Sim.Kit
         }
 
         /// <summary>
-        /// What the shot pushes back on the breech, N (Barrel.BreechForce), times share(): 1 for a straight blowback bolt; for a locked breech, what reaches the part
-        /// the drive is on (0 while locked to the frame, 1 once free). Put on a recoiling barrel it is short and long recoil's drive; on a bolt, blowback's.
+        /// Poussée du coup sur la culasse, N (Barrel.BreechForce), multipliée par share() : 1 pour une culasse non calée ; pour une culasse
+        /// verrouillée, la part qui atteint la pièce (0 tant qu'elle est verrouillée à la carcasse, 1 une fois libre). Sur un canon
+        /// qui recule, c'est la force du court ou long recul ; sur une culasse, celle de la culasse non calée.
         /// </summary>
         protected Func<double> BreechDrive(Barrel barrel, Func<double> share = null) =>
             () => { double f = barrel.BreechForce(barrel.SinceShot); return f == 0 ? 0 : f * (share != null ? share() : 1); };
 
-        // ======================================================================== whole state
+        // État complet
         sealed class State
         {
             public double Time, Input; public int Mode, Shots, LastBarrel; public double[] X, V, Target; public bool[] Holding, Armed, Touch; public ChamberSlot[] Chambers;
@@ -569,11 +578,13 @@ namespace Lockwork.Sim.Kit
             _hanging = s.Hanging; _hangAt = s.HangAt; _hangChamber = s.HangChamber; LoadExtra(s.Extra);
             Pose(); foreach (var g in _gates) g.Was = g.Body.X; foreach (var k in _strikers) k.Was = k.Body.X; _mainWas = Breech != null ? Breech.Bolt.X : double.NaN;
         }
-        /// <summary>The weapon's own state beyond the parts (a burst cam's count): saved and put back with the rest.</summary>
+        /// <summary>État propre à l'arme en plus des pièces (compteur de rafale), sauvegardé et restauré avec le reste.</summary>
         protected virtual object SaveExtra() => null;
         protected virtual void LoadExtra(object extra) { }
 
-        /// <summary>Home, at rest: every body at its rest place (RestAt, by default its Min), no speeds, the chambers and the breech's round cleared, on the first mode.</summary>
+        /// <summary>
+        /// Repos : chaque corps à sa position de repos (RestAt, Min par défaut), vitesses nulles, chambres et culasse vidées, premier mode.
+        /// </summary>
         public virtual void AtRest()
         {
             foreach (var b in _bodies) { if (!b.IsFollower) b.X = RestAt(b); b.V = 0; if (b.Hand != null && b.Hand != _finger) b.Hand.Holding = false; }
@@ -583,8 +594,8 @@ namespace Lockwork.Sim.Kit
             Pose(); foreach (var g in _gates) g.Was = g.Body.X; foreach (var s in _strikers) s.Was = s.Body.X; _mainWas = Breech != null ? Breech.Bolt.X : double.NaN;
         }
         /// <summary>
-        /// (2026-11-30, for a weapon's replay: ActionInstruments.Show) A recorded frame put on the action without running it: every free body at x's place with v's speed,
-        /// the firing chamber so, and the followers posed from them. Snapshot and Restore put the action back after.
+        /// Applique une image enregistrée sans simuler (replay) : chaque corps libre à la position x et à la vitesse v, la chambre de tir
+        /// dans l'état donné, les suiveurs placés en conséquence. Snapshot et Restore remettent le mécanisme en état ensuite.
         /// </summary>
         protected void ShowBodies(Func<Body, double> x, Func<Body, double> v, Chamber chamber, RoundKind kind = RoundKind.Good)
         {
@@ -592,7 +603,7 @@ namespace Lockwork.Sim.Kit
             ref var c = ref _chambers[Clamp(FiringChamber, 0, _chambers.Length - 1)]; c.State = chamber; c.Kind = kind; c.Stuck = false;
             Pose();
         }
-        /// <summary>Where a free body rests (a cocked hammer rests at its sear, not at its stop).</summary>
+        /// <summary>Position de repos d'un corps libre (un chien armé repose sur sa gâchette, pas sur sa butée).</summary>
         protected virtual double RestAt(Body b) => b.Min;
 
         static int Clamp(int v, int a, int b) => v < a ? a : v > b ? b : v;

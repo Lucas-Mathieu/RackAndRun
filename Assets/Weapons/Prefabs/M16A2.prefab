@@ -6814,7 +6814,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bd8eb8c8e35a9b3489fc0adea5d27a3d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RackRun.Weapons.M16InteractiveWeapon
+  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Weapon.M16InteractiveWeapon
   WeaponDisplayName: M16A2 (Ambi Selector)
   HotkeySlot: 2
   SimTimeScale: 1

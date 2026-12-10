@@ -6,26 +6,14 @@ using UnityEngine.InputSystem;
 namespace RackAndRun.Player
 {
     /// <summary>
-    /// Contrôleur de déplacement du personnage joueur (vue latérale, physique 2D).
-    ///
-    /// Responsabilités : déplacement horizontal, saut (coyote time, jump buffer, hauteur variable),
-    /// accroupissement, détection du sol et descente à travers les plateformes one-way.
-    ///
-    /// Ce script ne gère QUE le mouvement. L'arme, le tir et la visée sont des systèmes
-    /// indépendants (pilier de design n°1) : ils peuvent lire <see cref="FacingDirection"/>,
-    /// <see cref="IsGrounded"/>, <see cref="IsCrouching"/> ou <see cref="Velocity"/>,
-    /// mais ne doivent jamais piloter ce script.
-    ///
-    /// Les entrées sont lues dans Update, la physique est appliquée dans FixedUpdate.
+    /// Déplacement du joueur : course, saut (coyote time, jump buffer, hauteur variable), accroupissement et descente
+    /// des plateformes one-way. Ne gère que le mouvement : l'arme peut lire son état, jamais le piloter (pilier n°1).
+    /// Entrées lues dans Update, physique appliquée dans FixedUpdate.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     [RequireComponent(typeof(BoxCollider2D))]
     public class PlayerController : MonoBehaviour
     {
-        // ------------------------------------------------------------------
-        // Réglages exposés dans l'Inspector
-        // ------------------------------------------------------------------
-
         [Header("Entrées (Input System)")]
         [Tooltip("Action Vector2 de déplacement. Si vide, utilise 'Player/Move' des actions du projet.")]
         [SerializeField] private InputActionReference _moveAction;
@@ -85,13 +73,13 @@ namespace RackAndRun.Player
         [SerializeField, Range(0f, 1f)] private float _crouchSpeedMultiplier = 0.5f;
 
         [Header("Détection du sol")]
-        [Tooltip("Layers considérés comme du sol (sol principal ET plateformes one-way).")]
+        [Tooltip("Layers considérés comme du sol (sol principal et plateformes one-way).")]
         [SerializeField] private LayerMask _groundLayer;
         [Tooltip("Largeur de la zone de détection, en proportion de la largeur du collider.")]
         [SerializeField, Range(0.1f, 1f)] private float _groundCheckWidthRatio = 0.9f;
         [Tooltip("Hauteur de la zone de détection sous les pieds (unités).")]
         [SerializeField] private float _groundCheckDepth = 0.08f;
-        [Tooltip("Tolérance verticale pour considérer qu'on est AU-DESSUS d'une plateforme one-way (unités).")]
+        [Tooltip("Tolérance verticale pour considérer qu'on est au-dessus d'une plateforme one-way (unités).")]
         [SerializeField] private float _oneWayTopTolerance = 0.06f;
 
         [Header("Descente des plateformes (touche S)")]
@@ -109,31 +97,19 @@ namespace RackAndRun.Player
         [Tooltip("Écart horizontal minimal entre le viseur et le personnage pour qu'il se retourne (unités).")]
         [SerializeField, Min(0f)] private float _facingDeadZone = 0.15f;
 
-        // ------------------------------------------------------------------
-        // API publique (lecture seule) pour les autres systèmes
-        // ------------------------------------------------------------------
-
-        /// <summary>Vrai si le joueur est posé sur un sol ou une plateforme.</summary>
         public bool IsGrounded => _isGrounded;
 
-        /// <summary>Vrai si le joueur est accroupi (hitbox réduite).</summary>
         public bool IsCrouching => _isCrouching;
 
-        /// <summary>Direction du regard : 1 = droite, -1 = gauche.</summary>
+        /// <summary>1 = droite, -1 = gauche.</summary>
         public int FacingDirection => _facingDirection;
 
-        /// <summary>Vitesse actuelle du Rigidbody2D.</summary>
         public Vector2 Velocity => _rigidbody.linearVelocity;
 
-        /// <summary>Vrai pendant une descente à travers une plateforme.</summary>
         public bool IsDroppingThrough => _ignoredPlatforms.Count > 0;
 
         /// <summary>Milieu imposé par le niveau (eau…), null à l'air libre.</summary>
         public MovementMedium Medium => _medium;
-
-        // ------------------------------------------------------------------
-        // État interne
-        // ------------------------------------------------------------------
 
         private Rigidbody2D _rigidbody;
         private BoxCollider2D _collider;
@@ -155,29 +131,26 @@ namespace RackAndRun.Player
         private float _jumpPressTime;
         private float _jumpHoldDuration;
 
-        // État du saut en cours.
         private bool _isJumping;
         private bool _jumpHeightDecided;
         private float _riseGravityMultiplier = 1f;
         private bool _shortHop;
 
-        // État physique.
         private bool _isGrounded;
         private Collider2D _groundCollider;
         private float _coyoteCounter;
         private int _facingDirection = 1;
         private bool _isCrouching;
 
-        // Dimensions de référence (debout) du collider et du visuel.
+        // Collider et visuel debout.
         private Vector2 _standingSize;
         private Vector2 _standingOffset;
         private Vector3 _visualBaseScale = Vector3.one;
         private Vector3 _visualBasePosition;
 
-        // Plateformes dont la collision est actuellement ignorée (descente en cours).
+        // Plateformes ignorées pendant une descente.
         private readonly HashSet<Collider2D> _ignoredPlatforms = new HashSet<Collider2D>();
 
-        // Buffers réutilisés pour éviter les allocations à chaque frame physique.
         private readonly List<Collider2D> _overlapHits = new List<Collider2D>(8);
         private ContactFilter2D _groundFilter;
 
@@ -185,19 +158,14 @@ namespace RackAndRun.Player
         private readonly Dictionary<object, float> _speedModifiers = new Dictionary<object, float>();
         private float _externalSpeedMultiplier = 1f;
 
-        // Milieu imposé par le niveau (eau…) : null = réglages de l'Inspector tels quels.
+        // null = réglages de l'Inspector tels quels.
         private MovementMedium _medium;
-
-        // ------------------------------------------------------------------
-        // Cycle de vie Unity
-        // ------------------------------------------------------------------
 
         private void Awake()
         {
             _rigidbody = GetComponent<Rigidbody2D>();
             _collider = GetComponent<BoxCollider2D>();
 
-            // Réglages du Rigidbody2D adaptés à un personnage de plateforme.
             _rigidbody.freezeRotation = true;
             _rigidbody.interpolation = RigidbodyInterpolation2D.Interpolate;
             _rigidbody.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
@@ -246,7 +214,6 @@ namespace RackAndRun.Player
 
         private void OnValidate()
         {
-            // Évite des valeurs absurdes saisies dans l'Inspector.
             _moveSpeed = Mathf.Max(0f, _moveSpeed);
             _groundAcceleration = Mathf.Max(0f, _groundAcceleration);
             _groundDeceleration = Mathf.Max(0f, _groundDeceleration);
@@ -260,7 +227,7 @@ namespace RackAndRun.Player
             _groundCheckDepth = Mathf.Max(0.01f, _groundCheckDepth);
             _dropThroughDuration = Mathf.Max(0f, _dropThroughDuration);
 
-            // Permet d'ajuster le saut en Play mode depuis l'Inspector.
+            // Réglage du saut en Play mode depuis l'Inspector.
             if (Application.isPlaying && _rigidbody != null)
             {
                 RecomputeJumpPhysics();
@@ -285,14 +252,7 @@ namespace RackAndRun.Player
             ApplyGravity();
         }
 
-        // ------------------------------------------------------------------
-        // Entrées (Update)
-        // ------------------------------------------------------------------
-
-        /// <summary>
-        /// Lit les entrées une fois par frame et mémorise les appuis ponctuels
-        /// pour qu'ils ne soient pas perdus si aucune frame physique ne tombe sur cette frame.
-        /// </summary>
+        // Les appuis ponctuels sont mémorisés pour ne pas être perdus si aucune frame physique ne tombe sur cette frame.
         private void ReadInput()
         {
             Vector2 move = _move != null ? _move.ReadValue<Vector2>() : Vector2.zero;
@@ -300,8 +260,7 @@ namespace RackAndRun.Player
 
             _crouchHeld = _crouch != null && _crouch.IsPressed();
 
-            // Saut : on mémorise l'appui (jump buffer) et l'instant de l'appui,
-            // pour mesurer la durée de maintien même si le saut part plus tard (buffer).
+            // L'instant de l'appui sert à mesurer le maintien même si le saut part plus tard (buffer).
             if (_jump != null && _jump.WasPressedThisFrame())
             {
                 _jumpBufferCounter = _jumpBufferTime;
@@ -319,7 +278,7 @@ namespace RackAndRun.Player
                 _jumpHoldDuration = Time.time - _jumpPressTime;
             }
 
-            // Descente : on détecte le front montant de l'appui sur S (bas).
+            // Descente sur le front montant de S.
             bool downHeld = move.y <= -_downInputThreshold;
             if (downHeld && !_downHeldLastFrame)
             {
@@ -328,7 +287,6 @@ namespace RackAndRun.Player
             _downHeldLastFrame = downHeld;
         }
 
-        /// <summary>Retourne le visuel selon la direction et l'écrase quand on est accroupi.</summary>
         private void UpdateVisual()
         {
             if (_faceCrosshair)
@@ -356,19 +314,15 @@ namespace RackAndRun.Player
             scale.y *= heightRatio;
             _visual.localScale = scale;
 
-            // On garde les pieds du visuel au même endroit en le descendant d'autant qu'il rétrécit.
+            // Descendu d'autant qu'il rétrécit, pour garder les pieds au même endroit.
             Vector3 position = _visualBasePosition;
             position.y -= _standingSize.y * (1f - heightRatio) * 0.5f;
             _visual.localPosition = position;
         }
 
-        // ------------------------------------------------------------------
-        // Physique (FixedUpdate)
-        // ------------------------------------------------------------------
-
         /// <summary>
-        /// Propulsion verticale par le décor (champignon) : le joueur monte d'environ <paramref name="height"/> mètres,
-        /// avec la gravité normale du saut. Le contrôle aérien reste entier.
+        /// Propulsion verticale par le décor (champignon) : le joueur monte d'environ height mètres, avec la gravité
+        /// normale du saut. Le contrôle aérien reste entier.
         /// </summary>
         public void Bounce(float height)
         {
@@ -398,7 +352,6 @@ namespace RackAndRun.Player
             RecomputeSpeedMultiplier();
         }
 
-        /// <summary>Retire l'effet posé par <see cref="SetSpeedModifier"/>.</summary>
         public void ClearSpeedModifier(object source)
         {
             if (_speedModifiers.Remove(source))
@@ -408,9 +361,8 @@ namespace RackAndRun.Player
         }
 
         /// <summary>
-        /// Place le joueur dans un milieu (eau…) ou l'en sort (null). Réservé au niveau, comme
-        /// <see cref="SetSpeedModifier"/>. Changer de milieu en plein saut garde la hauteur qu'il restait à monter.
-        /// Rappeler avec le même milieu applique ses réglages modifiés (Inspector en Play mode).
+        /// Place le joueur dans un milieu (eau…) ou l'en sort (null). Réservé au niveau. Changer de milieu en plein saut
+        /// garde la hauteur qu'il restait à monter ; rappeler avec le même milieu applique ses réglages modifiés.
         /// </summary>
         public void SetMedium(MovementMedium medium)
         {
@@ -443,11 +395,8 @@ namespace RackAndRun.Player
             }
         }
 
-        /// <summary>
-        /// Déduit la gravité et la vitesse de saut de la hauteur et du temps jusqu'au sommet :
-        /// g = 2h / t², v = 2h / t. Bien plus simple à régler qu'une « force » et une « gravité ».
-        /// Un milieu (eau) allonge t sans toucher h : le saut est plus lent, pas plus bas.
-        /// </summary>
+        // g = 2h / t², v = 2h / t : plus simple à régler qu'une « force » et une « gravité ».
+        // Un milieu (eau) allonge t sans toucher h : le saut est plus lent, pas plus bas.
         private void RecomputeJumpPhysics()
         {
             float timeToApex = _timeToApex * (_medium != null ? _medium.TimeToApexMultiplier : 1f);
@@ -458,11 +407,8 @@ namespace RackAndRun.Player
             _baseGravityScale = worldGravity > 0.0001f ? gravity / worldGravity : 1f;
         }
 
-        /// <summary>
-        /// Détecte le sol avec un OverlapBox placé juste sous les pieds.
-        /// Une plateforme one-way ne compte comme sol que si les pieds sont au-dessus d'elle
-        /// (sinon on serait « au sol » en la traversant par le dessous).
-        /// </summary>
+        // Une plateforme one-way ne compte comme sol que si les pieds sont au-dessus d'elle, sinon on serait
+        // « au sol » en la traversant par le dessous.
         private void CheckGround()
         {
             _isGrounded = false;
@@ -478,7 +424,6 @@ namespace RackAndRun.Player
             {
                 Collider2D hit = _overlapHits[i];
 
-                // On ignore notre propre collider et les plateformes qu'on est en train de traverser.
                 if (hit == _collider || _ignoredPlatforms.Contains(hit))
                 {
                     continue;
@@ -501,14 +446,13 @@ namespace RackAndRun.Player
                 _isGrounded = true;
                 _groundCollider = hit;
 
-                // On privilégie le sol solide si plusieurs colliders sont touchés.
+                // Le sol solide a la priorité sur une plateforme one-way.
                 if (!IsOneWayPlatform(hit))
                 {
                     break;
                 }
             }
 
-            // Atterrissage : le saut en cours est terminé.
             if (_isGrounded)
             {
                 _isJumping = false;
@@ -516,7 +460,6 @@ namespace RackAndRun.Player
             }
         }
 
-        /// <summary>Recharge le coyote time au sol, le décompte en l'air.</summary>
         private void UpdateCoyoteTime()
         {
             if (_isGrounded)
@@ -529,10 +472,7 @@ namespace RackAndRun.Player
             }
         }
 
-        /// <summary>
-        /// Accroupissement : uniquement au sol et tant que Maj est maintenu.
-        /// On ne se relève que s'il y a la place au-dessus de la tête.
-        /// </summary>
+        // Uniquement au sol ; on ne se relève que s'il y a la place au-dessus de la tête.
         private void HandleCrouch()
         {
             bool wantsToCrouch = _crouchHeld && _isGrounded;
@@ -547,7 +487,7 @@ namespace RackAndRun.Player
             }
         }
 
-        /// <summary>Réduit ou restaure la hitbox en gardant les pieds au même endroit.</summary>
+        // Les pieds restent au même endroit.
         private void SetCrouching(bool crouching)
         {
             _isCrouching = crouching;
@@ -565,10 +505,7 @@ namespace RackAndRun.Player
             }
         }
 
-        /// <summary>
-        /// Vérifie qu'un sol solide ne bloque pas la tête si on se relève.
-        /// Les plateformes one-way sont ignorées : on peut se relever à travers elles.
-        /// </summary>
+        // On peut se relever à travers une plateforme one-way.
         private bool HasHeadroomToStand()
         {
             float feetY = _collider.bounds.min.y;
@@ -589,10 +526,6 @@ namespace RackAndRun.Player
             return true;
         }
 
-        /// <summary>
-        /// Descente à travers une plateforme one-way : uniquement si on est posé dessus
-        /// et que S vient d'être pressé. Le sol principal n'est pas concerné.
-        /// </summary>
         private void HandleDropThrough()
         {
             if (!_dropRequested)
@@ -608,18 +541,13 @@ namespace RackAndRun.Player
 
             StartCoroutine(DropThroughRoutine(_groundCollider));
 
-            // Pas de coyote time ni de saut mémorisé juste après une descente :
-            // on ne doit pas pouvoir resauter sur la plateforme qu'on vient de quitter.
+            // Pas de coyote time ni de saut mémorisé : on ne doit pas resauter sur la plateforme qu'on vient de quitter.
             _isGrounded = false;
             _groundCollider = null;
             _coyoteCounter = 0f;
             _jumpBufferCounter = 0f;
         }
 
-        /// <summary>
-        /// Ignore la collision avec la plateforme le temps de passer à travers,
-        /// puis la réactive une fois le délai écoulé ET le joueur sorti de la plateforme.
-        /// </summary>
         private IEnumerator DropThroughRoutine(Collider2D platform)
         {
             _ignoredPlatforms.Add(platform);
@@ -627,8 +555,8 @@ namespace RackAndRun.Player
 
             yield return new WaitForSeconds(_dropThroughDuration);
 
-            // Si le joueur chevauche encore la plateforme (chute lente), on attend qu'il en sorte
-            // pour éviter qu'il ne soit repoussé vers le haut au moment de la réactivation.
+            // Encore dans la plateforme (chute lente) : on attend qu'il en sorte, sinon la réactivation le repousserait
+            // vers le haut.
             var waitPhysics = new WaitForFixedUpdate();
             while (platform != null && platform.enabled && _collider.Distance(platform).isOverlapped)
             {
@@ -642,10 +570,6 @@ namespace RackAndRun.Player
             _ignoredPlatforms.Remove(platform);
         }
 
-        /// <summary>
-        /// Saut si un appui est mémorisé et qu'on est au sol ou dans le coyote time,
-        /// puis décide de la hauteur du saut selon la durée de maintien d'Espace.
-        /// </summary>
         private void HandleJump()
         {
             bool canJump = _isGrounded || _coyoteCounter > 0f;
@@ -656,7 +580,7 @@ namespace RackAndRun.Player
                 velocity.y = _jumpVelocity;
                 _rigidbody.linearVelocity = velocity;
 
-                // On consomme le saut : ni double saut via le coyote time, ni rejeu du buffer.
+                // Ni double saut via le coyote time, ni rejeu du buffer.
                 _jumpBufferCounter = 0f;
                 _coyoteCounter = 0f;
                 _isGrounded = false;
@@ -670,12 +594,8 @@ namespace RackAndRun.Player
             DecideJumpHeight();
         }
 
-        /// <summary>
-        /// Hauteur variable sans « cassure » de la courbe : au lieu de couper brutalement la vitesse,
-        /// la gravité en montée est renforcée dès qu'Espace est relâché. La hauteur dépend donc de l'instant
-        /// du relâchement (la montée déjà faite compte) ; appui ≥ _fullJumpHoldTime = saut complet.
-        /// La décision est prise une seule fois par saut.
-        /// </summary>
+        // Hauteur variable : au relâchement d'Espace, la gravité de montée est renforcée plutôt que la vitesse
+        // coupée net. Appui ≥ _fullJumpHoldTime = saut complet. Décidé une seule fois par saut.
         private void DecideJumpHeight()
         {
             if (!_isJumping || _jumpHeightDecided)
@@ -694,9 +614,8 @@ namespace RackAndRun.Player
                 return;
             }
 
-            // Relâché avant la durée de saut complet : la montée est freinée tout de suite.
-            // Avant, la gravité était aussi atténuée selon la durée d'appui, en plus de la montée déjà faite :
-            // un appui rapide (~0,08 s) donnait encore les trois quarts du saut complet.
+            // Relâché trop tôt : la montée est freinée tout de suite. Pas d'atténuation selon la durée d'appui, sinon
+            // un appui rapide (~0,08 s) donnerait encore les trois quarts du saut complet.
             _riseGravityMultiplier = _shortJumpGravityMultiplier;
             _shortHop = true;
             Vector2 velocity = _rigidbody.linearVelocity;
@@ -709,17 +628,13 @@ namespace RackAndRun.Player
             _jumpHeightDecided = true;
         }
 
-        /// <summary>Plafond solide juste au-dessus de la tête (ex. accroupi sous un bloc) : pas de saut.</summary>
+        // Accroupi sous un bloc : pas de saut.
         private bool HeadBlocked()
         {
             return _isCrouching && !HasHeadroomToStand();
         }
 
-        /// <summary>
-        /// Accélère vers la vitesse cible (contrôle total au sol comme en l'air).
-        /// On distingue accélération et décélération : relâcher la touche ou faire demi-tour
-        /// freine fort, ce qui évite l'effet « glissade ».
-        /// </summary>
+        // Accélération et freinage séparés : relâcher ou faire demi-tour freine fort, sans effet « glissade ».
         private void HandleHorizontalMovement()
         {
             float maxSpeed = _isCrouching ? _moveSpeed * _crouchSpeedMultiplier : _moveSpeed;
@@ -731,7 +646,6 @@ namespace RackAndRun.Player
             float targetSpeed = _horizontalInput * maxSpeed;
             Vector2 velocity = _rigidbody.linearVelocity;
 
-            // On accélère si on pousse dans le sens du mouvement (ou depuis l'arrêt), sinon on freine.
             bool speedingUp = Mathf.Abs(targetSpeed) > 0.01f
                               && (Mathf.Abs(velocity.x) < 0.01f || Mathf.Sign(targetSpeed) == Mathf.Sign(velocity.x));
 
@@ -747,10 +661,7 @@ namespace RackAndRun.Player
             _rigidbody.linearVelocity = velocity;
         }
 
-        /// <summary>
-        /// Gravité selon la phase : montée d'un saut (normale ou renforcée si saut court),
-        /// chute (renforcée, pour la sensation de poids), et vitesse de chute plafonnée.
-        /// </summary>
+        // Chute renforcée pour la sensation de poids, vitesse de chute plafonnée.
         private void ApplyGravity()
         {
             Vector2 velocity = _rigidbody.linearVelocity;
@@ -777,11 +688,7 @@ namespace RackAndRun.Player
             }
         }
 
-        // ------------------------------------------------------------------
-        // Utilitaires
-        // ------------------------------------------------------------------
-
-        /// <summary>Position horizontale du viseur dans le monde ; faux si la souris est hors de la vue de la caméra.</summary>
+        // Faux si la souris est hors de la vue de la caméra.
         private bool TryGetCrosshairWorldX(out float worldX)
         {
             worldX = 0f;
@@ -802,7 +709,7 @@ namespace RackAndRun.Player
             return true;
         }
 
-        /// <summary>OverlapBox sur les layers de sol, résultats dans _overlapHits.</summary>
+        // Résultats dans _overlapHits.
         private int OverlapGround(Vector2 center, Vector2 size)
         {
             _groundFilter.useTriggers = false;
@@ -810,7 +717,6 @@ namespace RackAndRun.Player
             return Physics2D.OverlapBox(center, size, 0f, _groundFilter, _overlapHits);
         }
 
-        /// <summary>Une plateforme est « traversable » si elle a un PlatformEffector2D one-way actif.</summary>
         private static bool IsOneWayPlatform(Collider2D collider)
         {
             if (!collider.usedByEffector)
@@ -823,7 +729,6 @@ namespace RackAndRun.Player
                    && effector.useOneWay;
         }
 
-        /// <summary>Utilise la référence de l'Inspector, sinon l'action des actions du projet.</summary>
         private static InputAction ResolveAction(InputActionReference reference, string fallbackPath)
         {
             if (reference != null && reference.action != null)
@@ -836,7 +741,6 @@ namespace RackAndRun.Player
 
         private void OnDrawGizmosSelected()
         {
-            // Affiche la zone de détection du sol dans la vue Scene.
             Collider2D col = _collider != null ? _collider : GetComponent<Collider2D>();
             if (col == null)
             {

@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     /// <summary>
-    /// Vertex-level spring deformers adapted directly from Lockwork (M16RigSprings, M16RigFx.StretchMesh, G17Spring, M590RigFx).
-    /// Deforms an instantiated copy of each spring's mesh without scaling its transform, so coil wire pitch compresses
-    /// realistically and never distorts child parts or parent rigs. Requires Read/Write enabled on imported FBX meshes.
+    /// Ressort hélicoïdal comprimé le long d'un axe, une extrémité fixe (repris de Lockwork : M16RigSprings,
+    /// M16RigFx.StretchMesh, G17Spring, M590RigFx). On déforme une copie du mesh au lieu de mettre le transform à
+    /// l'échelle : seul le pas des spires change, et les pièces enfants ne sont pas étirées.
+    /// Les FBX importés doivent avoir Read/Write activé.
     /// </summary>
     public sealed class LinearSpringMesh
     {
@@ -73,7 +74,8 @@ namespace RackRun.Weapons
     }
 
     /// <summary>
-    /// Compression spring with both ends independently movable along one weapon-frame axis (ported from M590RigFx.SpringMesh).
+    /// Ressort de compression dont les deux extrémités bougent indépendamment le long d'un axe de l'arme
+    /// (repris de M590RigFx.SpringMesh).
     /// </summary>
     public sealed class TwoEndSpringMesh
     {
@@ -139,8 +141,8 @@ namespace RackRun.Weapons
     }
 
     /// <summary>
-    /// Torsion spring deformer ported from Lockwork (M16RigSprings &amp; M590RigFx.TorsionMesh):
-    /// holds the fixed leg stationary, rotates the moving leg/loop with the driver part, and winds coils smoothly between.
+    /// Ressort de torsion (repris de M16RigSprings et M590RigFx.TorsionMesh) : la branche fixe ne bouge pas,
+    /// la branche mobile tourne avec la pièce qui l'entraîne, et les spires s'enroulent progressivement entre les deux.
     /// </summary>
     public sealed class TorsionSpringMesh
     {
@@ -387,17 +389,16 @@ namespace RackRun.Weapons
     }
 
     /// <summary>
-    /// Curved USGI 30-round M16 magazine spring deformer:
-    /// Compresses coils smoothly along the curved magazine channel between the slanted floorplate (u=0)
-    /// and the follower's underside (u=1) so zero coils ever protrude through the slanted floorplate or curved spine.
+    /// Ressort du chargeur courbe 30 coups du M16. Les spires se tassent le long du chargeur, entre la semelle
+    /// inclinée (u = 0) et le dessous de l'élévateur (u = 1), sans jamais traverser la semelle ni le dos courbe.
     /// </summary>
     public sealed class CurvedMagSpringMesh
     {
         readonly Mesh _mesh;
         readonly Vector3[] _base;
         readonly Vector3[] _now;
-        readonly float[] _u; // 0 at bottom coil (floorplate), 1 at top coil (follower)
-        readonly Vector3 _arcCenter; // curved mag center of curvature in spring-local space
+        readonly float[] _u; // 0 à la spire du bas (semelle), 1 à celle du haut (élévateur)
+        readonly Vector3 _arcCenter; // centre de courbure du chargeur, dans le repère du ressort
         readonly float _yMin, _yMax;
         float _lastT = float.NaN;
 
@@ -429,13 +430,13 @@ namespace RackRun.Weapons
             if (!spring || !mag) return null;
             var f = spring.GetComponent<MeshFilter>();
             if (!f || !f.sharedMesh || !f.sharedMesh.isReadable) return null;
-            // M16 curved magazine arc center in Magazine-local coords is ~(0, -0.0265, +0.2907)
+            // Centre de courbure du chargeur dans le repère du Magazine : ~(0 ; -0,0265 ; 0,2907).
             Vector3 arcLocal = spring.InverseTransformPoint(mag.TransformPoint(new Vector3(0f, -0.0265f, 0.2907f)));
             return new CurvedMagSpringMesh(f, arcLocal);
         }
 
         /// <summary>
-        /// compression01: 0 = empty magazine (full 169 mm), 1 = 30 rounds loaded (compressed cleanly above slanted floorplate).
+        /// compression01 : 0 = chargeur vide (ressort détendu, 169 mm), 1 = 30 cartouches (ressort tassé sur la semelle).
         /// </summary>
         public void SetCompression(float compression01)
         {
@@ -443,24 +444,25 @@ namespace RackRun.Weapons
             if (!float.IsNaN(_lastT) && Mathf.Abs(_lastT - compression01) < 0.002f) return;
             _lastT = compression01;
 
-            // At compression = 1 (30 rounds), top coil drops by ~132 mm along the curved channel while bottom coil stays fixed on the slanted floorplate.
-            // Because the bottom coil ALREADY sits flush along the slanted floorplate (slope dy/dz ~ +0.29),
-            // each vertex blends from its rest position toward a tightly-stacked coil right above the floorplate plane!
+            // À 30 cartouches, la spire du haut descend d'environ 132 mm et celle du bas reste sur la semelle.
+            // La spire du bas épouse déjà la semelle inclinée (pente dy/dz ~ 0,29) : chaque sommet glisse de sa position
+            // de repos vers une pile serrée juste au-dessus du plan de la semelle.
             float targetScale = Mathf.Lerp(1.0f, 0.16f, compression01);
-            // Slight forward arc shift for upper coils only (proportional to u) so they follow the curved body without pushing bottom coils past the slanted floorplate!
+            // Léger décalage vers l'avant des spires hautes (proportionnel à u) pour suivre la courbure du chargeur
+            // sans pousser celles du bas à travers la semelle.
             float maxArcDeg = -16.5f * compression01;
             for (int i = 0; i < _base.Length; i++)
             {
                 Vector3 v = _base[i];
                 float u = _u[i];
-                // Slanted floorplate height at this vertex's Z (the bottom of the spring mesh at rest slopes upward toward +Z by ~16.5 deg = tan(16.5) ~ 0.296)
+                // Hauteur de la semelle à ce Z : au repos, le bas du ressort monte vers +Z d'environ 16,5° (tan ~ 0,296).
                 float floorY = _yMin + Mathf.Max(0f, (v.z + 0.030f)) * 0.295f;
                 float aboveFloor = Mathf.Max(0f, v.y - floorY);
                 float newY = floorY + aboveFloor * targetScale;
 
-                // Rotate upper coils slightly forward along the magazine curve around the bottom-center so they stay centered in the curved lower body
+                // Les spires hautes avancent un peu avec la courbe pour rester centrées dans le bas du chargeur.
                 float extraZ = u * compression01 * 0.011f;
-                // Keep bottom coils (u < 0.15) strictly on the floorplate with zero downward drift
+                // Le Max ci-dessous garde les spires du bas posées sur la semelle, sans jamais descendre dessous.
                 float tiltShiftY = Mathf.Sin(-maxArcDeg * Mathf.Deg2Rad) * extraZ * 0.25f;
                 _now[i] = new Vector3(v.x, Mathf.Max(floorY + 0.001f, newY + tiltShiftY), v.z + extraZ);
             }

@@ -1,6 +1,5 @@
 using System;
 using RackAndRun.UI;
-using RackRun.Weapons;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -83,7 +82,7 @@ namespace RackAndRun.Weapon
         int _activeIndex = -1;
         System.Action _shotHandler;
 
-        // Zone cadrée dans le repère de la vue latérale : X vers la bouche du canon, Y vers le haut, Z vers l'arme
+        // Zone cadrée dans le repère de la vue latérale : X vers la bouche du canon, Y vers le haut, Z vers l'arme.
         struct FocusData
         {
             public Quaternion ViewRotation;
@@ -91,11 +90,11 @@ namespace RackAndRun.Weapon
             public float Depth;
         }
 
-        // Cadrage de repli si un slot n'a pas de taille : carcasse d'une arme longue
+        // Cadrage de repli si un slot n'a pas de taille : la carcasse d'une arme longue.
         static readonly Vector2 FallbackFocusSize = new Vector2(0.35f, 0.30f);
         const float MinFocusSize = 0.05f;
 
-        // Pose de repos de chaque arme (le recul la fait bouger) : le cadrage ne tremble pas pendant le tir
+        // Pose de repos de chaque arme : le recul la fait bouger, mais le cadrage ne doit pas trembler pendant le tir.
         Matrix4x4[] _restMatrices = Array.Empty<Matrix4x4>();
         Quaternion[] _restRotations = Array.Empty<Quaternion>();
         bool _snapCamera = true;
@@ -194,9 +193,12 @@ namespace RackAndRun.Weapon
                 onTriggerMalfunction: TriggerMalfunction);
         }
 
-        // ------------------------------------------------------------------ API pour le reste du jeu
+        // API pour le reste du jeu
 
-        /// <summary>Change l'arme présentée. En jeu l'arme est imposée par la difficulté : sert au debug et au chargement du niveau.</summary>
+        /// <summary>
+        /// Change l'arme présentée. En jeu, l'arme est imposée par la difficulté : ne sert qu'au debug et au chargement
+        /// du niveau.
+        /// </summary>
         public void SelectWeapon(int index)
         {
             if (_weapons.Length == 0) return;
@@ -239,13 +241,13 @@ namespace RackAndRun.Weapon
             return _layout && _layout.GetZone(screenPos) == ScreenZone.Weapon;
         }
 
-        /// <summary>Vrai si le pointeur est sur un élément d'interface (bouton ou tiroir de debug) : ni tir ni manipulation.</summary>
+        /// <summary>
+        /// Vrai si le pointeur est sur un élément d'interface (bouton ou tiroir de debug) : ni tir ni manipulation.
+        /// </summary>
         public bool IsPointerOverUi(Vector2 screenPos)
         {
             return _hud && _hud.IsPointerOverUi(screenPos);
         }
-
-        // ------------------------------------------------------------------ Boucle
 
         void Update()
         {
@@ -272,13 +274,11 @@ namespace RackAndRun.Weapon
             if (_hud) _hud.Sync(_active, _activeIndex, _cutawayMode, _pointer.GetTooltip(_active));
         }
 
-        // ------------------------------------------------------------------ Cadrage
+        // Cadrage
 
-        /// <summary>
-        /// Zone cadrée de l'arme active : le rectangle du slot, posé dans le plan latéral de l'arme au repos.
-        /// Relu à chaque frame pour rester réglable en jeu. Ainsi le Glock est vu presque entier, le M16 est cadré
-        /// sur sa carcasse et le M590 sur son boîtier et sa pompe.
-        /// </summary>
+        // Zone cadrée de l'arme active : le rectangle du slot, posé dans le plan latéral de l'arme au repos.
+        // Relu à chaque frame pour rester réglable en jeu. Le Glock est ainsi vu presque entier, le M16 cadré
+        // sur sa carcasse et le M590 sur son boîtier et sa pompe.
         bool TryGetFocus(out FocusData focus)
         {
             focus = default;
@@ -289,7 +289,7 @@ namespace RackAndRun.Weapon
             Matrix4x4 rest = _restMatrices[_activeIndex];
             Quaternion restRotation = _restRotations[_activeIndex];
 
-            // Vue du flanc droit, bouche du canon vers la droite de l'écran
+            // Vue du flanc droit, bouche du canon vers la droite de l'écran.
             Quaternion viewRotation = Quaternion.LookRotation(restRotation * Vector3.left, restRotation * Vector3.up);
             Vector3 center = Quaternion.Inverse(viewRotation) * rest.MultiplyPoint3x4(new Vector3(0f, slot.FocusCenter.y, slot.FocusCenter.x));
 
@@ -307,10 +307,8 @@ namespace RackAndRun.Weapon
             return true;
         }
 
-        /// <summary>
-        /// Place la caméra pour que la zone cadrée remplisse la fenêtre du cadre, quelles que soient la résolution
-        /// et la largeur de la zone d'arme. La caméra reste fixe en jeu : elle ne suit jamais le scrolling.
-        /// </summary>
+        // Place la caméra pour que la zone cadrée remplisse la fenêtre du cadre, quelles que soient la résolution
+        // et la largeur de la zone d'arme. La caméra reste fixe en jeu : elle ne suit jamais le scrolling.
         void UpdateCamera()
         {
             if (!TryGetFocus(out var focus)) return;
@@ -322,12 +320,12 @@ namespace RackAndRun.Weapon
             Vector2 size = focus.Max - focus.Min;
             Vector2 center = (focus.Min + focus.Max) * 0.5f;
 
-            // Mètres par pixel pour que la zone cadrée tienne dans la fenêtre (dimension la plus contraignante)
+            // Mètres par pixel pour que la zone cadrée tienne dans la fenêtre, selon la dimension la plus contraignante.
             float metersPerPixel = Mathf.Max(size.x / window.width, size.y / window.height);
             float halfFov = _fieldOfView * 0.5f * Mathf.Deg2Rad;
             float distance = metersPerPixel * zone.height * 0.5f / Mathf.Tan(halfFov);
 
-            // La fenêtre n'est pas centrée dans la zone (plaque de nom en haut, indications en bas) : on décale la caméra
+            // La fenêtre n'est pas centrée dans la zone (plaque de nom en haut, indications en bas) : on décale la caméra.
             Vector2 offsetPx = window.center - zone.center;
             Vector3 viewPos = new Vector3(
                 center.x - offsetPx.x * metersPerPixel,
@@ -354,28 +352,25 @@ namespace RackAndRun.Weapon
             PushViewArea(zone, window, metersPerPixel);
         }
 
-        /// <summary>
-        /// Indique à l'arme ce qui est visible, dans son propre plan latéral : elle y fait tomber le chargeur éjecté
-        /// hors de l'écran et présente le chargeur de rechange / les cartouches libres dans le coin bas gauche.
-        /// </summary>
+        // Indique à l'arme ce qui est visible, dans son propre plan latéral : elle s'en sert pour faire tomber le
+        // chargeur éjecté hors de l'écran et présenter le chargeur de rechange ou les cartouches dans le coin bas gauche.
         void PushViewArea(Rect zone, Rect window, float metersPerPixel)
         {
             Vector3 scale = _restMatrices[_activeIndex].lossyScale;
             float perPixelZ = metersPerPixel / Mathf.Max(1e-5f, Mathf.Abs(scale.z));
             float perPixelY = metersPerPixel / Mathf.Max(1e-5f, Mathf.Abs(scale.y));
 
-            // Le centre de la fenêtre est le centre du cadrage
             Vector2 center = _weapons[_activeIndex].FocusCenter;
             float width = window.width * perPixelZ;
             float height = window.height * perPixelY;
             var area = new Rect(center.x - width * 0.5f, center.y - height * 0.5f, width, height);
 
-            // Le bas de l'écran est sous la fenêtre : le bloc d'état recouvre le bas de la zone
+            // Le bas de l'écran est plus bas que la fenêtre : le bloc d'état recouvre le bas de la zone.
             float screenBottom = area.yMin - Mathf.Max(0f, window.yMin - zone.yMin) * perPixelY;
             _active.SetViewArea(area, screenBottom);
         }
 
-        // ------------------------------------------------------------------ Fond et rendu
+        // Fond et rendu
 
         void CreateBackdrop()
         {
@@ -416,7 +411,7 @@ namespace RackAndRun.Weapon
             if (!_backdropQuad) return;
             float depth = weaponDistance + 4f;
             float h = 2f * depth * Mathf.Tan(_fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.06f;
-            // Le shader trace sa grille pour un quad 16:9 : on garde ce format (la zone, étroite, n'en voit que le centre)
+            // Le shader trace sa grille pour un quad 16:9 : on garde ce format, la zone étroite n'en voit que le centre.
             float w = h * Mathf.Max(16f / 9f, _cam.aspect);
             _backdropQuad.localPosition = new Vector3(0f, 0f, depth);
             _backdropQuad.localScale = new Vector3(w, h, 1f);
@@ -451,7 +446,7 @@ namespace RackAndRun.Weapon
 
         void OnDrawGizmosSelected()
         {
-            // Rectangle cadré (en jeu uniquement) : aide à régler le cadrage des slots
+            // Rectangle cadré, visible en Play mode seulement : aide à régler le cadrage des slots.
             if (!TryGetFocus(out var focus)) return;
             Gizmos.color = new Color(1f, 0.8f, 0.2f, 0.9f);
             Vector3 a = focus.ViewRotation * new Vector3(focus.Min.x, focus.Min.y, focus.Depth);

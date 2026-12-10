@@ -48,14 +48,16 @@ namespace RackAndRun.Enemies
         [SerializeField] private float _moveSpeed = 3f;
         [Tooltip("Accélération horizontale (m/s²). Élevée = départs et arrêts secs.")]
         [SerializeField, Min(0.1f)] private float _acceleration = 40f;
-        [Tooltip("Traverse le joueur et les autres ennemis au lieu de les pousser. Sans ça, un groupe serré au bord d'une fosse y pousse celui de devant.")]
+        [Tooltip("Traverse le joueur et les autres ennemis au lieu de les pousser. Sinon, un groupe serré au bord "
+                 + "d'une fosse y pousse celui de devant.")]
         [SerializeField] private bool _passThroughCharacters = true;
         [Tooltip("Distance devant le collider où l'on cherche un mur (m).")]
         [SerializeField, Min(0.01f)] private float _wallLookAhead = 0.25f;
-        [Tooltip("Plus haute marche que l'ennemi enjambe d'un petit bond (m). Ce n'est pas un saut : il ne franchit jamais un trou. 0 = bloqué par toute marche.")]
+        [Tooltip("Plus haute marche que l'ennemi enjambe d'un petit bond (m). Il ne franchit jamais un trou. "
+                 + "0 = bloqué par toute marche.")]
         [SerializeField, Min(0f)] private float _maxStepUp = 1.1f;
         [Tooltip("Rayon des coins arrondis du collider (m), à taille extérieure égale. Des coins vifs accrochent l'arête "
-                 + "entre deux sols posés bout à bout (pont de pierre, planches sur le terrain) et l'ennemi y reste bloqué.")]
+                 + "entre deux sols posés bout à bout (pont, planches sur le terrain).")]
         [SerializeField, Min(0f)] private float _colliderCornerRadius = 0.06f;
         [Tooltip("Temps à pousser sans avancer, sans mur ni bord en vue, avant un petit bond pour se décoincer (s).")]
         [SerializeField, Min(0.02f)] private float _unstickDelay = 0.2f;
@@ -72,7 +74,8 @@ namespace RackAndRun.Enemies
         [SerializeField, Min(0.1f)] private float _lookAroundPeriod = 0.8f;
 
         [Header("Distance de combat")]
-        [Tooltip("Distance à laquelle l'ennemi s'arrête et attaque. Tireur : distance au joueur. Corps à corps : écart entre les deux hitbox.")]
+        [Tooltip("Distance à laquelle l'ennemi s'arrête et attaque (m). Tireur : distance au joueur. "
+                 + "Corps à corps : écart entre les deux hitbox.")]
         [SerializeField] private float _attackRange = 1f;
         [Tooltip("En dessous de cette distance, un tireur recule pour garder le joueur à distance. 0 = ne recule jamais.")]
         [SerializeField, Min(0f)] private float _preferredMinRange;
@@ -138,7 +141,8 @@ namespace RackAndRun.Enemies
         [SerializeField] private bool _lobWhilePlayerBusy = true;
 
         [Header("Réaction aux tirs")]
-        [Tooltip("Durée pendant laquelle un tir encaissé fige l'ennemi et annule son attaque en préparation (s). 0 = imperturbable.")]
+        [Tooltip("Durée pendant laquelle un tir encaissé fige l'ennemi et annule son attaque en préparation (s). "
+                 + "0 = imperturbable.")]
         [SerializeField, Min(0f)] private float _flinchTime = 0.25f;
         [Tooltip("Une seule interruption par attaque : sous un tir nourri, l'ennemi finit quand même par riposter.")]
         [SerializeField] private bool _flinchOncePerAttack = true;
@@ -189,9 +193,8 @@ namespace RackAndRun.Enemies
         private bool IsRanged => _projectilePrefab != null;
 
         /// <summary>
-        /// Règle de décision, sans dépendance à Unity pour pouvoir la tester.
-        /// <paramref name="pressing"/> : l'ennemi profite de ce que le joueur manipule son arme ;
-        /// il ne recule plus et s'approche jusqu'à <paramref name="pressRange"/> au lieu de <paramref name="attackRange"/>.
+        /// Règle de décision, sans dépendance à Unity pour pouvoir la tester. pressing : l'ennemi profite de ce que
+        /// le joueur manipule son arme ; il ne recule plus et s'approche jusqu'à pressRange au lieu de attackRange.
         /// </summary>
         public static EnemyState Evaluate(bool dead, bool alerted, bool canSeeTarget, float distance,
             float attackRange, float minRange, float pressRange, bool pressing)
@@ -267,7 +270,7 @@ namespace RackAndRun.Enemies
             float toTargetX = HasTarget ? Target.position.x - transform.position.x : 0f;
             float directionToTarget = toTargetX < 0f ? -1f : 1f;
 
-            // Le joueur non plus ne pousse pas l'ennemi (et n'est pas bloqué par lui).
+            // Le joueur non plus ne pousse pas l'ennemi, et n'est pas bloqué par lui.
             if (_passThroughCharacters && _collider != null && TargetCollider != null && TargetCollider != _ignoredTargetCollider)
             {
                 Physics2D.IgnoreCollision(_collider, TargetCollider, true);
@@ -282,7 +285,7 @@ namespace RackAndRun.Enemies
 
             _wasAlerted = IsAlerted;
 
-            // Une attaque engagée va jusqu'au bout (sauf si un tir encaissé l'interrompt).
+            // Une attaque engagée va jusqu'au bout, sauf si un tir encaissé l'interrompt.
             if (_phase != AttackPhase.None)
             {
                 State = EnemyState.Attack;
@@ -376,9 +379,7 @@ namespace RackAndRun.Enemies
             }
         }
 
-        // ------------------------------------------------------------------
-        // Comportements hors combat
-        // ------------------------------------------------------------------
+        // Hors combat
 
         private void Patrol()
         {
@@ -417,9 +418,7 @@ namespace RackAndRun.Enemies
             Face(Mathf.FloorToInt(Time.time / _lookAroundPeriod) % 2 == 0 ? 1f : -1f);
         }
 
-        // ------------------------------------------------------------------
         // Attaques
-        // ------------------------------------------------------------------
 
         private void StartAttack(float direction)
         {
@@ -608,7 +607,6 @@ namespace RackAndRun.Enemies
             Vector2 muzzle = MuzzlePosition(facing);
             Vector2 aimPoint = TargetCenter;
 
-            // Anticipation : où sera le joueur quand le projectile arrivera.
             float flightTime = Vector2.Distance(muzzle, aimPoint) / Mathf.Max(0.01f, _projectilePrefab.Speed);
             aimPoint += TargetVelocity * (flightTime * _leadFactor);
 
@@ -628,7 +626,7 @@ namespace RackAndRun.Enemies
             return (Vector2)transform.position + new Vector2(_muzzleOffset.x * facing, _muzzleOffset.y);
         }
 
-        /// <summary>Tireur : distance au joueur. Corps à corps : écart entre les deux hitbox.</summary>
+        // Tireur : distance au joueur. Corps à corps : écart entre les deux hitbox.
         private float CombatDistance()
         {
             if (!HasTarget)
@@ -670,14 +668,9 @@ namespace RackAndRun.Enemies
             base.OnDied();
         }
 
-        // ------------------------------------------------------------------
         // Déplacement
-        // ------------------------------------------------------------------
 
-        /// <summary>
-        /// Avance à la vitesse horizontale voulue, sans tomber d'un bord ni pousser contre un mur.
-        /// Renvoie faux si l'ennemi ne peut pas avancer dans cette direction : il freine alors net.
-        /// </summary>
+        // Sans tomber d'un bord ni pousser contre un mur. Faux si l'ennemi ne peut pas avancer : il freine alors net.
         private bool Move(float velocityX, bool instant = false)
         {
             bool canMove = true;
@@ -719,10 +712,8 @@ namespace RackAndRun.Enemies
             return canMove;
         }
 
-        /// <summary>
-        /// Monte une marche d'au plus <see cref="_maxStepUp"/> : rien ne bloque à cette hauteur et un sol attend juste derrière l'arête.
-        /// Vitesse verticale juste suffisante, vitesse horizontale gardée : il se pose sur la marche, pas au-delà.
-        /// </summary>
+        // Marche d'au plus _maxStepUp, avec un sol juste derrière l'arête. Vitesse verticale juste suffisante :
+        // il se pose sur la marche, pas au-delà.
         private bool TryStepUp(float direction, float speed)
         {
             if (_maxStepUp <= 0f || _collider == null || IsWallAhead(direction, _maxStepUp + Skin))
@@ -743,10 +734,8 @@ namespace RackAndRun.Enemies
             return true;
         }
 
-        /// <summary>
-        /// Rien devant (ni mur ni bord) mais l'ennemi n'avance plus : il est accroché à l'arête entre deux colliders
-        /// (pont posé sur le terrain…). Après un court instant, petit bond vers l'avant pour passer.
-        /// </summary>
+        // Ni mur ni bord devant mais l'ennemi n'avance plus : il est accroché à l'arête entre deux colliders (pont posé
+        // sur le terrain…). Après un court instant, petit bond vers l'avant pour passer.
         private bool TryUnstick(float direction, float speed)
         {
             bool pushing = speed > 0.5f;
@@ -769,10 +758,8 @@ namespace RackAndRun.Enemies
             return true;
         }
 
-        /// <summary>
-        /// Coins du BoxCollider2D arrondis sans changer sa taille extérieure : il glisse sur les jointures du sol au lieu
-        /// de s'y accrocher. Les sondes de sol et de mur, qui lisent les bounds, ne changent pas.
-        /// </summary>
+        // Taille extérieure inchangée : il glisse sur les jointures du sol au lieu de s'y accrocher, et les sondes
+        // de sol et de mur, qui lisent les bounds, ne changent pas.
         private void RoundColliderCorners()
         {
             if (!(_collider is BoxCollider2D box) || _colliderCornerRadius <= box.edgeRadius)
@@ -786,7 +773,7 @@ namespace RackAndRun.Enemies
             box.edgeRadius = radius;
         }
 
-        /// <summary>Au sol si le centre ou l'un des deux bords du collider repose sur quelque chose.</summary>
+        // Au sol si le centre ou l'un des deux bords du collider repose sur quelque chose.
         private bool IsGrounded()
         {
             if (_collider == null)
@@ -802,10 +789,8 @@ namespace RackAndRun.Enemies
                    || RaycastGround(new Vector2(bounds.center.x + inset, y), Vector2.down, Skin * 3f, true, out _);
         }
 
-        /// <summary>
-        /// Vrai si avancer dans cette direction ferait tomber l'ennemi. Une marche (<see cref="_safeStepDown"/>) passe toujours ;
-        /// une descente plus grande n'est acceptée qu'en poursuite, vers un joueur lui-même en contrebas.
-        /// </summary>
+        // Une marche (_safeStepDown) passe toujours ; une descente plus grande n'est acceptée qu'en poursuite,
+        // vers un joueur lui-même en contrebas.
         private bool IsLedgeAhead(float direction, float lookAhead)
         {
             if (_collider == null)
@@ -836,7 +821,7 @@ namespace RackAndRun.Enemies
             return targetFeetY > hit.point.y + _dropTargetTolerance;
         }
 
-        /// <summary>Mur devant l'ennemi, à la hauteur donnée au-dessus de ses pieds. Les plateformes one-way ne comptent pas.</summary>
+        // Hauteur comptée depuis les pieds. Les plateformes one-way ne comptent pas.
         private bool IsWallAhead(float direction, float height)
         {
             if (_collider == null)

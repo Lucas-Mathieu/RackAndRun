@@ -7,37 +7,26 @@ namespace RackAndRun.CameraSystem
     /// <summary>Sens de progression du niveau, privilégié par le cadrage de la caméra.</summary>
     public enum ScrollPriority
     {
-        /// <summary>Aucun sens privilégié : zone morte et anticipation symétriques.</summary>
+        // Zone morte et anticipation symétriques.
         None,
-        /// <summary>Niveau qui se parcourt de gauche à droite (cas habituel).</summary>
         Right,
-        /// <summary>Niveau qui se parcourt de droite à gauche.</summary>
         Left,
     }
 
     /// <summary>Sens de progression vertical, pour les niveaux qui se parcourent en montant (puits sous l'eau).</summary>
     public enum VerticalPriority
     {
-        /// <summary>Niveau horizontal : zone morte verticale haute, la caméra bouge peu en hauteur.</summary>
+        // Niveau horizontal : zone morte verticale haute, la caméra bouge peu en hauteur.
         None,
-        /// <summary>Niveau qui se parcourt en montant : la vue dégage le haut, sauf pendant une vraie chute.</summary>
+        // La vue dégage le haut, sauf pendant une vraie chute.
         Up,
     }
 
     /// <summary>
-    /// Caméra de suivi 2D (vue latérale, scrolling bidirectionnel), calibrée sur les proportions de JungleMap :
-    /// - Zone morte horizontale + verticale : la caméra ne bouge pas sur les petits déplacements et les petits sauts.
-    /// - Sens prioritaire : la zone morte s'allonge vers l'arrière et le cadrage reste tourné vers l'avant, là où sont
-    ///   les ennemis. Un recul ne fait donc pas basculer la vue ; le scrolling arrière reste possible au bord de la zone.
-    /// - Anticipation vers l'avant (look-ahead) : le cadrage se décale en proportion de la distance réellement poussée
-    ///   contre un bord de la zone morte. La caméra ne bouge donc jamais quand le joueur est immobile, et un simple
-    ///   aller-retour ne déclenche plus de balayage complet.
-    /// - Bande de confort au sol : se poser sur une autre plateforme ne recadre que si le joueur sort de la bande,
-    ///   et seulement du strict nécessaire (le sol et les étages voisins restent à l'écran).
-    /// - Anticipation sur la chute rapide (fall look-down) : abaisse la caméra pour voir l'atterrissage, uniquement
-    ///   sur une vraie chute (pas en descendant d'une plateforme à la suivante).
-    /// - Bornes de niveau : empêche la caméra de montrer le vide hors de la map, quel que soit le ratio d'écran.
-    /// - Screen shake léger découplé : appliqué par-dessus la position logique sans jamais perturber le suivi ni les zones mortes.
+    /// Caméra de suivi 2D à scrolling bidirectionnel, calibrée sur JungleMap. Zone morte horizontale et verticale,
+    /// allongée vers l'arrière quand le niveau a un sens prioritaire ; anticipation vers l'avant proportionnelle
+    /// à la distance poussée contre la zone morte (immobile quand le joueur l'est) ; vue abaissée sur une vraie chute ;
+    /// bornes de niveau. Le screen shake s'ajoute par-dessus la position logique sans perturber le suivi.
     /// </summary>
     [DefaultExecutionOrder(-50)] // avant les couches de parallaxe (ex. JungleMap)
     [RequireComponent(typeof(Camera))]
@@ -99,10 +88,8 @@ namespace RackAndRun.CameraSystem
         [SerializeField, Min(0f)] private float _groundRecenterSmoothTime = 0.30f;
 
         [Header("Niveau vertical (montée)")]
-        [Tooltip("Up : niveau qui se parcourt en montant. La vue se cale sur le dernier sol touché, décalée vers le haut " +
-                 "pour voir les plateformes au-dessus ; un saut ne la fait pas bouger (le sol reste à l'écran). Elle ne suit " +
-                 "en l'air que si le joueur approche du bord, et ne regarde vers le bas que pendant une vraie chute. " +
-                 "Remplace alors les réglages verticaux ci-dessus.")]
+        [Tooltip("Up : niveau qui se parcourt en montant. La vue se cale, décalée vers le haut, sur le dernier sol " +
+                 "touché ; un saut ne la bouge pas. Remplace alors les réglages verticaux ci-dessus.")]
         [SerializeField] private VerticalPriority _verticalPriority = VerticalPriority.None;
         [Tooltip("Hauteur du centre de la vue au-dessus du sol où se tient le joueur (unités). Plus grand = plus de vue " +
                  "au-dessus mais moins sous ses pieds (la demi-hauteur de la vue vaut 6,75 en 1080p).")]
@@ -206,7 +193,7 @@ namespace RackAndRun.CameraSystem
             }
         }
 
-        /// <summary>Ajoute du trauma (0..1) pour déclencher un screen shake découplé (tir, explosion, impact).</summary>
+        /// <summary>Trauma entre 0 et 1, cumulé avec le trauma en cours (tir, explosion, impact).</summary>
         public void AddTrauma(float amount)
         {
             if (!_shakeEnabled || amount <= 0f)
@@ -217,9 +204,7 @@ namespace RackAndRun.CameraSystem
             _trauma = Mathf.Clamp01(_trauma + amount);
         }
 
-        /// <summary>
-        /// Ajoute un screen shake avec un léger recul directionnel (ex. direction opposée au tir).
-        /// </summary>
+        /// <summary>Screen shake avec un léger recul directionnel (par exemple à l'opposé du tir).</summary>
         public void AddImpulse(Vector2 kickDirection, float trauma, float kickDistance = 0f)
         {
             if (!_shakeEnabled)
@@ -306,12 +291,12 @@ namespace RackAndRun.CameraSystem
                 InitializeFromTarget();
             }
 
-            // On repart toujours de _basePosition (sans shake) pour que le tremblement ne perturbe jamais le suivi.
+            // On repart de la position sans shake pour que le tremblement ne perturbe jamais le suivi.
             Vector3 position = _basePosition;
             Vector3 target = _target.position;
             float dt = Time.deltaTime;
 
-            // --- Horizontal : la zone morte ne se déplace que lorsque le joueur pousse un de ses bords ---
+            // Horizontal : la zone morte ne bouge que si le joueur pousse un de ses bords.
             GetDeadZoneEdges(out float zoneLeft, out float zoneRight);
             float relativeX = target.x - _anchorX;
             float pushX = 0f;
@@ -332,7 +317,7 @@ namespace RackAndRun.CameraSystem
 
             float desiredX = _anchorX + _currentLookAhead;
 
-            // --- Vertical : bande de confort au sol + zone morte en l'air ---
+            // Vertical : bande de confort au sol, zone morte en l'air.
             bool isGrounded = _playerController != null && _playerController.IsGrounded;
             float desiredY;
             if (_verticalPriority == VerticalPriority.Up)
@@ -344,8 +329,8 @@ namespace RackAndRun.CameraSystem
                 float groundCorrection = 0f;
                 if (_recenterOnGround && isGrounded)
                 {
-                    // Au sol, on ne recadre que si le joueur est sorti de la bande, et seulement jusqu'à son bord :
-                    // passer d'une plateforme à sa voisine ne fait plus monter et descendre la caméra.
+                    // On ne recadre que jusqu'au bord de la bande : passer d'une plateforme à sa voisine ne fait pas
+                    // monter et descendre la caméra.
                     float groundDeltaY = target.y - (_anchorY - _verticalOffset);
                     if (groundDeltaY > _groundComfortUp)
                     {
@@ -396,7 +381,7 @@ namespace RackAndRun.CameraSystem
                     }
                 }
 
-                // --- Anticipation sur la chute rapide (uniquement sur une vraie chute sous la zone morte) ---
+                // Vue abaissée seulement sur une vraie chute sous la zone morte.
                 bool fallingFast = !isGrounded
                     && velocityY <= -_fallSpeedThreshold
                     && _airDropDistance >= _fallLookDownMinDrop
@@ -408,7 +393,7 @@ namespace RackAndRun.CameraSystem
                 desiredY = _anchorY + _currentFallOffset;
             }
 
-            // Clamp de la cible avant le lissage : évite d'accumuler de la vitesse contre un mur et amortit l'arrêt en bord de map.
+            // Cible bornée avant le lissage : pas de vitesse accumulée contre un bord, arrêt amorti en bord de map.
             Vector3 clampedTarget = ClampToBounds(new Vector3(desiredX, desiredY, position.z));
             position.x = _horizontalSmoothTime > 0f
                 ? Mathf.SmoothDamp(position.x, clampedTarget.x, ref _horizontalVelocity, _horizontalSmoothTime)
@@ -419,16 +404,13 @@ namespace RackAndRun.CameraSystem
 
             _basePosition = ClampToBounds(position);
 
-            // --- Screen shake découplé : additionné uniquement à l'écriture finale ---
+            // Le shake n'est ajouté qu'à l'écriture finale.
             Vector2 shakeOffset = EvaluateShakeOffset(dt);
             transform.position = _basePosition + new Vector3(shakeOffset.x, shakeOffset.y, 0f);
         }
 
-        /// <summary>
-        /// Suivi vertical d'un niveau qui se parcourt en montant. La vue se cale, décalée vers le haut, sur le dernier sol
-        /// touché : un saut sur place ne la bouge pas. Elle ne suit en l'air que pour garder le joueur dans le cadre, et ne
-        /// bascule vers le bas que pendant une vraie chute (plus bas que le dernier sol touché, et vite).
-        /// </summary>
+        // Niveau qui se parcourt en montant : en l'air, la vue ne suit que pour garder le joueur dans le cadre, et ne
+        // bascule vers le bas que pendant une vraie chute (vite, et plus bas que le dernier sol touché).
         private float FollowUpward(float targetY, bool isGrounded, float dt)
         {
             float velocityY = _playerController != null
@@ -445,7 +427,6 @@ namespace RackAndRun.CameraSystem
             _currentUpOffset = Mathf.SmoothDamp(_currentUpOffset, falling ? _upFallLookOffset : _upLookOffset,
                 ref _upOffsetVelocity, falling ? _upFallEnterSmoothTime : _upFallExitSmoothTime);
 
-            // Cadrage sur le dernier sol touché (le saut ne compte pas), ou sur le joueur pendant une chute.
             float wanted = (falling ? targetY : _lastGroundY) + _currentUpOffset;
             _anchorY = Mathf.SmoothDamp(_anchorY, wanted, ref _groundRecenterVelocity, _upGroundRecenterSmoothTime);
 
@@ -469,7 +450,7 @@ namespace RackAndRun.CameraSystem
             return _anchorY;
         }
 
-        /// <summary>Facteur appliqué aux réglages horizontaux : largeur de la vue rapportée à celle du ratio de référence.</summary>
+        // Largeur de la vue rapportée à celle du ratio de référence.
         private float HorizontalScale
         {
             get
@@ -485,10 +466,8 @@ namespace RackAndRun.CameraSystem
 
         private float LookAheadDistance => _lookAheadDistance * HorizontalScale;
 
-        /// <summary>
-        /// Bords de la zone morte horizontale, relatifs à l'ancre. Avec un sens prioritaire, la zone s'allonge
-        /// vers l'arrière : reculer face aux ennemis ne déplace pas la caméra.
-        /// </summary>
+        // Relatifs à l'ancre. Avec un sens prioritaire, la zone s'allonge vers l'arrière : reculer face aux ennemis
+        // ne déplace pas la caméra.
         private void GetDeadZoneEdges(out float left, out float right)
         {
             float scale = HorizontalScale;
@@ -506,7 +485,7 @@ namespace RackAndRun.CameraSystem
             }
         }
 
-        /// <summary>Plage du décalage d'anticipation (unités monde). Réduite du côté arrière avec un sens prioritaire.</summary>
+        // Réduite du côté arrière avec un sens prioritaire.
         private void GetLookAheadRange(out float min, out float max)
         {
             min = -LookAheadDistance;
@@ -522,7 +501,7 @@ namespace RackAndRun.CameraSystem
             }
         }
 
-        /// <summary>Cadrage de départ : tourné vers le sens prioritaire, sinon vers là où regarde le joueur.</summary>
+        // Tourné vers le sens prioritaire, sinon vers là où regarde le joueur.
         private float GetInitialLookAhead()
         {
             switch (_scrollPriority)
@@ -627,7 +606,7 @@ namespace RackAndRun.CameraSystem
             float ax = live ? _anchorX : transform.position.x - look;
             float ay = live ? _anchorY : transform.position.y;
 
-            // Zone morte réelle (horizontale asymétrique selon le sens prioritaire + verticale en l'air).
+            // Zone morte réelle, asymétrique selon le sens prioritaire.
             GetDeadZoneEdges(out float zoneLeft, out float zoneRight);
             float zoneWidth = Mathf.Max(0.1f, zoneRight - zoneLeft);
             float zoneMidX = ax + (zoneLeft + zoneRight) * 0.5f;
@@ -638,7 +617,7 @@ namespace RackAndRun.CameraSystem
             Gizmos.color = Color.cyan;
             Gizmos.DrawWireCube(new Vector3(zoneMidX, zoneMidY, 0f), new Vector3(zoneWidth, zoneHeight, 0f));
 
-            // Bande de confort au sol : se poser à l'intérieur ne recadre pas la caméra.
+            // Bande de confort au sol.
             if (_recenterOnGround)
             {
                 float comfortHeight = Mathf.Max(0.1f, _groundComfortUp + _groundComfortDown);
@@ -647,7 +626,7 @@ namespace RackAndRun.CameraSystem
                 Gizmos.DrawWireCube(new Vector3(zoneMidX, comfortMidY, 0f), new Vector3(zoneWidth, comfortHeight, 0f));
             }
 
-            // Sens prioritaire : trait partant du bord avant de la zone morte.
+            // Sens prioritaire : flèche partant du bord avant de la zone morte.
             if (_scrollPriority != ScrollPriority.None)
             {
                 bool toRight = _scrollPriority == ScrollPriority.Right;
@@ -660,12 +639,11 @@ namespace RackAndRun.CameraSystem
                 Gizmos.DrawLine(new Vector3(tipX, refY, 0f), new Vector3(backX, refY - 0.3f, 0f));
             }
 
-            // Repère du point visé par la caméra (avec décalage vertical, look-ahead et chute rapide).
+            // Point visé par la caméra.
             Vector3 focus = new Vector3(ax + look, ay + fall, 0f);
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(focus, 0.25f);
 
-            // Bornes visibles du niveau.
             if (TryGetWorldBounds(out Vector2 min, out Vector2 max))
             {
                 Gizmos.color = new Color(1f, 0.85f, 0.15f, 0.85f);

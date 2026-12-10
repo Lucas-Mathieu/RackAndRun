@@ -78,7 +78,6 @@ namespace RackAndRun.UI
             }
         }
 
-        /// <summary>Masque les images laissées vides et répartit la largeur entre les boîtes.</summary>
         private void Apply()
         {
             HideIfEmpty(_logoImage);
@@ -90,10 +89,8 @@ namespace RackAndRun.UI
             EqualizeBoxWidths();
         }
 
-        /// <summary>
-        /// Donne la même largeur à toutes les boîtes, quel que soit leur contenu : sans ça, la rangée élargit celle qui
-        /// a le texte le plus long. Largeurs minimale et préférée à zéro, tout l'espace est partagé à parts égales.
-        /// </summary>
+        // Sans ça, la rangée élargit la boîte qui a le texte le plus long. Largeurs minimale et préférée à zéro :
+        // tout l'espace est partagé à parts égales.
         private void EqualizeBoxWidths()
         {
             for (int i = 0; i < _boxTitles.Length || i < _boxTexts.Length; i++)

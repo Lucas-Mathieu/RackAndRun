@@ -5,12 +5,9 @@ namespace RackAndRun.Visuals
 {
     /// <summary>
     /// Anime le soldat en cubes par rotation de ses articulations : course quand il se déplace au sol,
-    /// position accroupie (un genou en avant, buste penché) quand il s'accroupit. Purement visuel :
-    /// lit l'état du <see cref="PlayerController"/> sans jamais le modifier.
+    /// position accroupie (un genou en avant, buste penché). Purement visuel : lit le PlayerController sans le
+    /// modifier. Passe avant PixelArtStyle, qui cale ainsi la pose finale sur la grille de pixels.
     /// </summary>
-    /// <remarks>
-    /// Passe avant <see cref="PixelArtStyle"/> pour que le calage sur la grille de pixels se fasse sur la pose finale.
-    /// </remarks>
     [DefaultExecutionOrder(-50)]
     [RequireComponent(typeof(PlayerController))]
     public class SoldierAnimator : MonoBehaviour
@@ -147,11 +144,8 @@ namespace RackAndRun.Visuals
             ApplyCrouchHeight(crouch);
         }
 
-        /// <summary>
-        /// Le contrôleur écrase le visuel à la hauteur de la boîte de collision accroupie. La pose accroupie
-        /// fait déjà une partie du chemin : on n'écrase plus que le reste, pour que le visuel garde la hauteur
-        /// de la boîte (les tirs qui passent au-dessus doivent passer au-dessus du dessin aussi).
-        /// </summary>
+        // Le contrôleur écrase le visuel à la hauteur de la boîte accroupie, mais la pose fait déjà une partie du
+        // chemin : on n'écrase que le reste, pour qu'un tir qui passe au-dessus de la boîte passe aussi au-dessus du dessin.
         private void ApplyCrouchHeight(float crouch)
         {
             Vector3 scale = _visual.localScale;

@@ -29,14 +29,16 @@ namespace RackAndRun.Enemies
         [SerializeField] private LayerMask _sightBlockers;
         [Tooltip("Temps pendant lequel l'ennemi reste en alerte après avoir perdu le joueur de vue (s).")]
         [SerializeField, Min(0f)] private float _memoryTime = 4f;
-        [Tooltip("Rayon dans lequel les alliés sont prévenus quand cet ennemi repère le joueur ou se fait toucher (m). 0 = ne prévient personne.")]
+        [Tooltip("Rayon dans lequel les alliés sont prévenus quand cet ennemi repère le joueur ou se fait toucher (m). "
+                 + "0 = ne prévient personne.")]
         [SerializeField, Min(0f)] private float _allyAlertRadius = 8f;
 
         [Header("Écran")]
         [Tooltip("L'ennemi ne repère le joueur et n'attaque que s'il est lui-même visible dans la zone de jeu : " +
                  "rien ne vient frapper le joueur depuis le hors-champ.")]
         [SerializeField] private bool _requireOnScreen = true;
-        [Tooltip("Distance hors du bord de l'écran encore tolérée (m). Négatif = l'ennemi doit être entré d'autant dans l'écran.")]
+        [Tooltip("Distance hors du bord de l'écran encore tolérée (m). Négatif = l'ennemi doit être entré d'autant "
+                 + "dans l'écran.")]
         [SerializeField] private float _screenMargin = -0.3f;
 
         [Header("Visuel")]
@@ -63,18 +65,18 @@ namespace RackAndRun.Enemies
         /// <summary>Vrai tant que l'ennemi sait (ou croit savoir) où est le joueur.</summary>
         public bool IsAlerted { get; private set; }
 
-        /// <summary>Vrai si le joueur est perçu en ce moment (vu ou entendu).</summary>
+        /// <summary>Joueur vu en ce moment, à l'écran et en ligne de vue. L'entendre ne suffit pas.</summary>
         public bool CanSeeTarget { get; private set; }
 
         public bool IsDead => _health != null && _health.IsDead;
 
-        /// <summary>Vrai si l'ennemi est dans le champ de la caméra de jeu (toujours vrai si la contrainte est désactivée).</summary>
+        // Toujours vrai si la contrainte d'écran est désactivée.
         protected bool IsOnScreen { get; private set; } = true;
 
-        /// <summary>Dernière position connue du joueur : là où l'ennemi va le chercher, ou vise à l'aveugle.</summary>
+        // Là où l'ennemi va chercher le joueur, ou vise à l'aveugle.
         protected Vector2 LastKnownTargetPosition { get; private set; }
 
-        /// <summary>Distance entre les yeux et le centre du joueur (infinie sans cible valide).</summary>
+        // Des yeux au centre du joueur, infinie sans cible valide.
         protected float DistanceToTarget { get; private set; } = float.PositiveInfinity;
 
         /// <summary>
@@ -83,12 +85,12 @@ namespace RackAndRun.Enemies
         /// </summary>
         public string SpawnId { get; set; }
 
-        /// <summary>Un ennemi vient de mourir (avant d'être détruit).</summary>
+        /// <summary>Juste avant la destruction de l'ennemi.</summary>
         public static event Action<EnemyBase> AnyDied;
 
         protected bool HasTarget => Target != null && (TargetHealth == null || !TargetHealth.IsDead);
 
-        /// <summary>Le joueur recharge, manipule son arme ou subit un incident.</summary>
+        // Le joueur recharge, manipule son arme ou subit un incident.
         protected bool PlayerBusy => _targetWeapon != null && _targetWeapon.IsBusy;
 
         protected Vector2 EyePosition => (Vector2)transform.position + Vector2.up * _eyeHeight;
@@ -139,7 +141,7 @@ namespace RackAndRun.Enemies
             ActiveEnemies.Remove(this);
         }
 
-        /// <summary>À appeler une fois par FixedUpdate, avant toute décision.</summary>
+        // À appeler une fois par FixedUpdate, avant toute décision.
         protected void UpdatePerception()
         {
             IsOnScreen = !_requireOnScreen || IsInGameView(EyePosition);
@@ -172,7 +174,6 @@ namespace RackAndRun.Enemies
             }
         }
 
-        /// <summary>Le point est-il dans le rectangle du monde affiché par la caméra de jeu (orthographique) ?</summary>
         private bool IsInGameView(Vector2 point)
         {
             if (_gameCamera == null)
@@ -196,7 +197,6 @@ namespace RackAndRun.Enemies
             return Physics2D.Linecast(from, to, _sightBlockers).collider == null;
         }
 
-        /// <summary>Met l'ennemi en alerte sur une position, et prévient éventuellement les alliés proches.</summary>
         public void Alert(Vector2 targetPosition, bool warnAllies)
         {
             if (IsDead)
@@ -226,7 +226,7 @@ namespace RackAndRun.Enemies
             }
         }
 
-        /// <summary>Le joueur vient de tirer : les ennemis à l'écran qui l'entendent se mettent en alerte sur sa position.</summary>
+        /// <summary>Les ennemis à l'écran qui entendent le tir se mettent en alerte sur cette position.</summary>
         public static void ReportGunshot(Vector2 position)
         {
             for (int i = 0; i < ActiveEnemies.Count; i++)
@@ -239,7 +239,7 @@ namespace RackAndRun.Enemies
             }
         }
 
-        /// <summary>Tourne le modèle vers la gauche (-1) ou la droite (+1).</summary>
+        // -1 = gauche, +1 = droite.
         protected void Face(float direction)
         {
             if (_model != null && direction != 0f)
@@ -248,7 +248,7 @@ namespace RackAndRun.Enemies
             }
         }
 
-        /// <summary>Annonce visuelle d'une attaque : 0 = au repos, 1 = sur le point de partir.</summary>
+        // Annonce visuelle d'une attaque : 0 = au repos, 1 = sur le point de partir.
         protected void SetTelegraph(float amount)
         {
             if (_model != null)
@@ -257,7 +257,7 @@ namespace RackAndRun.Enemies
             }
         }
 
-        /// <summary>Un tir encaissé révèle le joueur, même hors de portée de vue.</summary>
+        // Un tir encaissé révèle le joueur, même hors de portée de vue.
         protected virtual void OnDamaged(float amount)
         {
             if (HasTarget)

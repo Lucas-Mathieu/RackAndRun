@@ -6,9 +6,7 @@ using UnityEngine.UI;
 namespace RackAndRun.UI
 {
     /// <summary>
-    /// Contenu du sous-menu Options : relie volumes, affichage (plein écran, résolution, synchro verticale), graphismes
-    /// de la vue 3D de l'arme et remise à zéro des touches à <see cref="GameSettings"/>. Les touches elles-mêmes sont
-    /// gérées par leurs lignes (<see cref="KeyBindingRow"/>).
+    /// Contenu du sous-menu Options : relie les contrôles à GameSettings (les touches sont gérées par KeyBindingRow).
     /// Les changements s'appliquent tout de suite et sont écrits sur le disque à la fermeture du panneau.
     /// </summary>
     public class OptionsPanel : MonoBehaviour

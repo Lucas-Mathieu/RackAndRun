@@ -15,7 +15,7 @@ namespace RackAndRun.UI
         [SerializeField] private Selectable[] _selectables;
         [SerializeField] private Button _backButton;
 
-        /// <summary>Appelé quand le joueur ferme le panneau (Retour ou Échap).</summary>
+        /// <summary>Le joueur a fermé le panneau (Retour ou Échap). Hide ne le déclenche pas.</summary>
         public event Action Closed;
 
         public bool IsOpen => gameObject.activeSelf;
@@ -25,7 +25,6 @@ namespace RackAndRun.UI
             _backButton.onClick.AddListener(Close);
         }
 
-        /// <summary>Affiche le panneau et sélectionne son premier élément.</summary>
         public void Open()
         {
             gameObject.SetActive(true);
@@ -36,7 +35,7 @@ namespace RackAndRun.UI
             }
         }
 
-        /// <summary>Ferme le panneau à la demande du joueur et prévient le menu, qui revient au panneau principal.</summary>
+        /// <summary>Ferme le panneau et déclenche Closed.</summary>
         public void Close()
         {
             if (!IsOpen)

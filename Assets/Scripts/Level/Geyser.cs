@@ -6,10 +6,9 @@ using UnityEngine;
 namespace RackAndRun.Level
 {
     /// <summary>
-    /// Geyser : colonne d'eau qui porte le joueur jusqu'à son sommet tant qu'il reste dedans.
-    /// Peut cracher en continu ou par intermittence (le jet disparaît pendant la pause).
-    /// La zone de poussée est le BoxCollider2D (trigger) de l'objet, du pied de la colonne à son sommet :
-    /// changer « Height » dans l'Inspector met à jour la zone ET la colonne d'eau visible.
+    /// Geyser : colonne d'eau qui porte le joueur jusqu'à son sommet, en continu ou par intermittence.
+    /// La zone de poussée est le BoxCollider2D (trigger) de l'objet : changer « Height » dans l'Inspector
+    /// met à jour la zone et la colonne d'eau visible.
     /// </summary>
     [RequireComponent(typeof(BoxCollider2D))]
     public class Geyser : MonoBehaviour
@@ -58,7 +57,6 @@ namespace RackAndRun.Level
             ApplyHeight();
         }
 
-        /// <summary>Cale la zone de poussée et la colonne visible sur la hauteur réglée.</summary>
         private void ApplyHeight()
         {
             var zone = GetComponent<BoxCollider2D>();
@@ -77,7 +75,7 @@ namespace RackAndRun.Level
 #endif
         }
 
-        /// <summary>Colonne d'eau visible de la hauteur réglée (rendu « Tiled »).</summary>
+        /// <summary>Cale la colonne d'eau visible sur la hauteur réglée. Le sprite doit être en rendu « Tiled ».</summary>
         public void ResizeJet()
         {
             if (this == null || _jet == null || _jet.drawMode == SpriteDrawMode.Simple)

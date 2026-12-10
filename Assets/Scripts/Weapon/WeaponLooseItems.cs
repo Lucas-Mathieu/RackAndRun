@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     /// <summary>
     /// Réglages des objets tenus hors de l'arme : chargeur de rechange et cartouches à la main.
@@ -35,10 +35,9 @@ namespace RackRun.Weapons
         [Tooltip("Vitesse à laquelle le chargeur guidé rejoint sa position dans le puits (1/s). Plus bas = plus souple.")]
         public float WellGuideSharpness;
 
-        /// <summary>Profondeur d'entonnoir utilisable, même si un prefab ancien a désérialisé la valeur à zéro.</summary>
+        // Ces deux valeurs restent utilisables même si un prefab ancien les a désérialisées à zéro.
         public float FunnelDepth => WellFunnelDepth > 0.001f ? WellFunnelDepth : 0.03f;
 
-        /// <summary>Vitesse de guidage utilisable, même si un prefab ancien a désérialisé la valeur à zéro.</summary>
         public float GuideSharpness => WellGuideSharpness > 0.5f ? WellGuideSharpness : 18f;
 
         public static LooseItemSettings Default => new LooseItemSettings
@@ -96,7 +95,7 @@ namespace RackRun.Weapons
     /// </summary>
     public struct ClosedBoltPushTracker
     {
-        const float SpeedSmoothSeconds = 0.045f; // lisse les pics sur une seule frame à haut FPS
+        const float SpeedSmoothSeconds = 0.045f; // lisse les pics d'une seule image à haut FPS
 
         float _prevUp;
         bool _hasPrev;
@@ -133,7 +132,7 @@ namespace RackRun.Weapons
 
             var s = rawSettings.Sanitized();
             float instSpeed = Mathf.Max(0f, delta / dt);
-            // Vitesse lissée sur ~45 ms : évite qu'un simple pic souris sur 1 frame ne suffise
+            // Vitesse lissée sur ~45 ms : un simple pic de la souris sur une image ne suffit pas
             float alpha = 1f - Mathf.Exp(-dt / SpeedSmoothSeconds);
             _smoothSpeedUp = Mathf.Lerp(_smoothSpeedUp, instSpeed, alpha);
 
@@ -142,8 +141,8 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Effort cumulé (0..1+) à partir du dépassement <paramref name="overMeters"/> au-delà de la butée
-        /// et de l'élan accumulé. Atteint 1 en poussant loin, vite, ou en combinant les deux.
+        /// Effort cumulé (0..1+) à partir du dépassement au-delà de la butée (overMeters) et de l'élan accumulé.
+        /// Atteint 1 en poussant loin, vite, ou en combinant les deux.
         /// </summary>
         public float EvaluateEffort(float overMeters, in ClosedBoltInsertSettings rawSettings)
         {
@@ -161,8 +160,8 @@ namespace RackRun.Weapons
     }
 
     /// <summary>
-    /// Emplacements d'un chargeur libre dans la vue, exprimés comme <see cref="LooseMagazine.Offset"/> :
-    /// décalage par rapport à la position « sorti, à l'entrée du puits ».
+    /// Emplacements d'un chargeur libre dans la vue, exprimés comme LooseMagazine.Offset : décalage par rapport à la
+    /// position « sorti, à l'entrée du puits ».
     /// </summary>
     public struct MagazineSpots
     {
@@ -172,16 +171,16 @@ namespace RackRun.Weapons
         /// <summary>Emplacement d'attente, en bas à gauche de la vue.</summary>
         public Vector3 Rest;
 
-        /// <summary>Point de départ hors champ d'un chargeur qui arrive (et point de sortie d'un chargeur qu'on range).</summary>
+        /// <summary>Point de départ hors champ d'un chargeur qui arrive, et de sortie d'un chargeur qu'on range.</summary>
         public Vector3 Entry;
 
         /// <summary>Hauteur sous laquelle le chargeur a entièrement quitté l'écran.</summary>
         public float ExitY;
 
         /// <summary>
-        /// <paramref name="view"/> : rectangle visible dans le plan latéral (x = Z local, y = Y local).
-        /// <paramref name="hiddenBelowY"/> : hauteur sous laquelle plus rien n'est visible (bas de l'écran).
-        /// <paramref name="magazineAtWell"/> : emprise du chargeur à l'entrée du puits, dans le même plan.
+        /// view : rectangle visible dans le plan latéral (x = Z local, y = Y local). hiddenBelowY : hauteur sous
+        /// laquelle plus rien n'est visible (bas de l'écran). magazineAtWell : emprise du chargeur à l'entrée du puits,
+        /// dans le même plan.
         /// </summary>
         public static MagazineSpots Compute(Rect view, float hiddenBelowY, Rect magazineAtWell, LooseItemSettings settings)
         {
@@ -205,8 +204,8 @@ namespace RackRun.Weapons
 
         /// <summary>
         /// Le chargeur porté est-il dans l'axe du puits ? Vrai à n'importe quelle hauteur de la course d'insertion.
-        /// <paramref name="rise"/> : hauteur atteinte sur la course. <paramref name="residual"/> : ce qui dépasse de
-        /// l'axe au moment de la capture, à résorber ensuite en douceur.
+        /// rise : hauteur atteinte sur la course. residual : ce qui dépasse de l'axe au moment de la capture, à
+        /// résorber ensuite en douceur.
         /// </summary>
         public static bool TestCapture(Vector3 offset, Vector3 railAxis, float railLength, float captureRadius, out float rise, out Vector3 residual)
         {
@@ -223,11 +222,10 @@ namespace RackRun.Weapons
 
         /// <summary>
         /// Le chargeur porté entre-t-il dans le puits ? Il n'est capté qu'au moment où son sommet franchit l'ouverture
-        /// du puits (hauteur <paramref name="entryRise"/> sur la course), en venant d'en dessous et à peu près dans
-        /// l'axe. Sous l'ouverture il reste libre ; glissé par le côté au-dessus de l'ouverture, il n'est jamais capté.
-        /// <paramref name="previous"/> : position du chargeur à la frame précédente (même convention que
-        /// <paramref name="offset"/>). <paramref name="residual"/> : écart latéral à l'axe au moment de la capture,
-        /// résorbé ensuite progressivement à mesure que le chargeur s'enfonce.
+        /// (hauteur entryRise sur la course), en venant d'en dessous et à peu près dans l'axe. Sous l'ouverture il reste
+        /// libre ; glissé par le côté au-dessus de l'ouverture, il n'est jamais capté.
+        /// previous : position à l'image précédente (même convention qu'offset). residual : écart latéral à l'axe au
+        /// moment de la capture, résorbé à mesure que le chargeur s'enfonce.
         /// </summary>
         public static bool TestCapture(Vector3 previous, Vector3 offset, Vector3 railAxis, float railLength, float entryRise,
             float captureRadius, out float rise, out Vector3 residual)
@@ -243,7 +241,7 @@ namespace RackRun.Weapons
             float alongPrev = Vector3.Dot(prevPlane, axis);
             float along = Vector3.Dot(curPlane, axis);
 
-            // Il faut franchir l'ouverture de bas en haut pendant cette frame
+            // Il faut franchir l'ouverture de bas en haut pendant cette image
             if (alongPrev >= mouth || along < mouth || along > railLength + radius) return false;
 
             // Position au moment du franchissement : elle doit être dans l'axe du puits (à la tolérance près)
@@ -262,7 +260,7 @@ namespace RackRun.Weapons
     /// <summary>
     /// Chargeur de l'arme quand il est sorti. Un chargeur vide éjecté tombe et sort de l'écran. Un chargeur qui
     /// contient encore des cartouches ne tombe pas : il reste en main sous le puits et peut être remis tel quel.
-    /// Dans les deux cas un chargeur plein est proposé à côté (voir <see cref="SpareMagazine"/>).
+    /// Dans les deux cas un chargeur plein est proposé à côté (SpareMagazine).
     /// Rien n'est automatique : c'est le joueur qui porte le chargeur jusqu'au puits.
     /// </summary>
     public sealed class LooseMagazine
@@ -308,7 +306,7 @@ namespace RackRun.Weapons
         float _t, _lift;
         bool _returnToWell, _grabbedUnderWell;
 
-        /// <summary>À appeler chaque frame tant que le chargeur est sorti (voir <see cref="MagazineSpots.Compute"/>).</summary>
+        /// <summary>À appeler chaque image tant que le chargeur est sorti (paramètres de MagazineSpots.Compute).</summary>
         public void Configure(Rect view, float hiddenBelowY, Rect magazineAtWell, LooseItemSettings settings)
         {
             _settings = settings;
@@ -327,7 +325,6 @@ namespace RackRun.Weapons
             _velocity = new Vector3(0f, -0.35f, -0.04f);
         }
 
-        /// <summary>Le chargeur est de nouveau dans l'arme.</summary>
         public void Seat()
         {
             Current = Phase.None;
@@ -367,7 +364,7 @@ namespace RackRun.Weapons
 
         /// <summary>
         /// Un autre chargeur (le chargeur de rechange) vient d'entrer dans l'axe du puits : celui-ci prend sa place.
-        /// <paramref name="residual"/> : ce qui dépasse encore de l'axe, <paramref name="lift"/> : son écart vers la caméra.
+        /// residual : ce qui dépasse encore de l'axe ; lift : son écart vers la caméra.
         /// </summary>
         public void TakeOver(Vector3 residual, float lift)
         {
@@ -391,10 +388,10 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Déplace le chargeur porté. <paramref name="localDelta"/> : déplacement du pointeur depuis la saisie, dans
-        /// le repère de l'arme. <paramref name="railAxis"/> : sens d'insertion. <paramref name="railLength"/> : course
-        /// entre l'entrée du puits et la position engagée. Renvoie vrai à l'instant où le chargeur entre dans l'axe du
-        /// puits par son ouverture (pas par le côté) ; <paramref name="rise"/> donne alors sa hauteur sur la course.
+        /// Déplace le chargeur porté. localDelta : déplacement du pointeur depuis la saisie, repère de l'arme.
+        /// railAxis : sens d'insertion. railLength : course entre l'entrée du puits et la position engagée.
+        /// Renvoie vrai à l'instant où le chargeur entre dans l'axe du puits par son ouverture (pas par le côté) ;
+        /// rise donne alors sa hauteur sur la course.
         /// </summary>
         public bool Carry(Vector3 localDelta, Vector3 railAxis, float railLength, float entryRise, out float rise)
         {
@@ -421,9 +418,9 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Guidage souple dans le puits : <paramref name="pointerAside"/> est l'écart latéral du pointeur depuis la
-        /// capture, <paramref name="depthIn"/> la profondeur du chargeur au-delà de l'ouverture. À l'ouverture le
-        /// chargeur suit encore le pointeur de côté ; plus il s'enfonce, plus le puits le ramène dans l'axe.
+        /// Guidage souple dans le puits : pointerAside est l'écart latéral du pointeur depuis la capture, depthIn la
+        /// profondeur du chargeur au-delà de l'ouverture. À l'ouverture le chargeur suit encore le pointeur de côté ;
+        /// plus il s'enfonce, plus le puits le ramène dans l'axe.
         /// </summary>
         public void Guide(Vector3 pointerAside, float depthIn)
         {
@@ -438,7 +435,7 @@ namespace RackRun.Weapons
 
         /// <summary>
         /// Le joueur écarte le chargeur du puits : il redevient libre sans à-coup.
-        /// <paramref name="riseOffset"/> : sa position sur la course d'insertion au moment où il quitte l'axe.
+        /// riseOffset : sa position sur la course d'insertion au moment où il quitte l'axe.
         /// </summary>
         public void LeaveWell(Vector3 localDelta, Vector3 riseOffset)
         {
@@ -450,7 +447,7 @@ namespace RackRun.Weapons
 
         /// <summary>
         /// Le joueur lâche le chargeur loin du puits. Il rejoint son emplacement d'attente en bas de la vue, ou
-        /// revient sous le puits si <paramref name="backToWell"/> (l'emplacement est pris par le chargeur de rechange).
+        /// revient sous le puits avec backToWell (l'emplacement est pris par le chargeur de rechange).
         /// </summary>
         public void Release(bool backToWell = false)
         {
@@ -508,9 +505,9 @@ namespace RackRun.Weapons
                 case Phase.OnRail:
                     // Rejoint en douceur la position voulue par le guidage (pas de recalage sec)
                     plane = Vector3.Lerp(plane, _railTarget, 1f - Mathf.Exp(-_settings.GuideSharpness * dt));
-                    // Les parois du puits sont rigides : le lissage ne doit jamais laisser le chargeur plus écarté que le
-                    // jeu permis à sa profondeur. Sinon, poussé vite, il est déjà enfoncé mais encore décalé, et il suit
-                    // les petits écarts du pointeur de gauche à droite à travers les parois.
+                    // Les parois du puits sont rigides : le lissage ne doit jamais laisser le chargeur plus écarté que
+                    // le jeu permis à sa profondeur. Sinon, poussé vite, il est déjà enfoncé mais encore décalé, et il
+                    // suit les petits écarts du pointeur de gauche à droite à travers les parois.
                     plane = Vector3.ClampMagnitude(plane, _railPlay);
                     break;
 
@@ -546,7 +543,7 @@ namespace RackRun.Weapons
 
         public Phase Current { get; private set; } = Phase.Hidden;
 
-        /// <summary>Même convention que <see cref="LooseMagazine.Offset"/>.</summary>
+        /// <summary>Même convention que LooseMagazine.Offset.</summary>
         public Vector3 Offset { get; private set; }
 
         public bool CanGrab => Current == Phase.Arriving || Current == Phase.Waiting || Current == Phase.Returning;
@@ -574,9 +571,9 @@ namespace RackRun.Weapons
         bool _pending, _showsFull = true;
 
         /// <summary>
-        /// Copie <paramref name="source"/> tel qu'il est posé à cet instant : l'appeler quand le chargeur de l'arme
-        /// montre un chargeur plein. <paramref name="deformedParts"/> : pièces dont le maillage est déformé à
-        /// l'exécution (ressort), qui doivent garder leur propre copie du maillage.
+        /// Copie source tel qu'il est posé à cet instant : l'appeler quand le chargeur de l'arme est montré plein.
+        /// deformedParts : pièces dont le maillage est déformé à l'exécution (ressort), qui doivent garder leur propre
+        /// copie du maillage.
         /// </summary>
         public static SpareMagazine Create(Transform source, params Transform[] deformedParts)
         {
@@ -625,7 +622,7 @@ namespace RackRun.Weapons
             return spare;
         }
 
-        /// <summary>Pièce de la copie qui correspond à <paramref name="sourcePart"/> dans le chargeur de l'arme.</summary>
+        /// <summary>Pièce de la copie qui correspond à sourcePart dans le chargeur de l'arme.</summary>
         public Transform Find(Transform sourcePart)
         {
             if (!sourcePart) return null;
@@ -634,7 +631,7 @@ namespace RackRun.Weapons
             return null;
         }
 
-        /// <summary>À appeler chaque frame (voir <see cref="MagazineSpots.Compute"/>).</summary>
+        /// <summary>À appeler chaque image (paramètres de MagazineSpots.Compute).</summary>
         public void Configure(Rect view, float hiddenBelowY, Rect magazineAtWell, LooseItemSettings settings)
         {
             _settings = settings;
@@ -657,7 +654,7 @@ namespace RackRun.Weapons
             _delay = Mathf.Max(0f, delay);
         }
 
-        /// <summary>Le chargeur de l'arme est de nouveau en place : le chargeur de rechange est rangé hors de l'écran.</summary>
+        /// <summary>Le chargeur de l'arme est de nouveau en place : le rechange est rangé hors de l'écran.</summary>
         public void Dismiss()
         {
             _pending = false;
@@ -683,7 +680,7 @@ namespace RackRun.Weapons
 
         /// <summary>
         /// Déplace le chargeur porté. Renvoie vrai quand il entre dans le puits par son ouverture (voir
-        /// <see cref="MagazineSpots.TestCapture"/>) : c'est alors à l'arme de le prendre comme nouveau chargeur.
+        /// MagazineSpots.TestCapture) : c'est alors à l'arme de le prendre comme nouveau chargeur.
         /// </summary>
         public bool Carry(Vector3 localDelta, Vector3 railAxis, float railLength, float entryRise, out float rise, out Vector3 residual)
         {
@@ -706,7 +703,7 @@ namespace RackRun.Weapons
 
         /// <summary>
         /// La copie prend l'apparence actuelle du chargeur de l'arme (l'ancien chargeur, avec ce qu'il lui reste)
-        /// à la position <paramref name="offset"/>, puis tombe hors de l'écran.
+        /// à la position offset, puis tombe hors de l'écran.
         /// </summary>
         public void DiscardAs(Vector3 offset)
         {
@@ -719,8 +716,8 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Avance l'animation et pose la copie. <paramref name="wellMouthInWeapon"/> : position du chargeur sorti,
-        /// à l'entrée du puits ; <paramref name="rotationInWeapon"/> : son orientation (repère de l'arme).
+        /// Avance l'animation et pose la copie. wellMouthInWeapon : position du chargeur sorti, à l'entrée du puits ;
+        /// rotationInWeapon : son orientation (repère de l'arme).
         /// </summary>
         public void Tick(float dt, Transform weapon, Vector3 wellMouthInWeapon, Quaternion rotationInWeapon)
         {
@@ -775,7 +772,6 @@ namespace RackRun.Weapons
             Root.rotation = weapon.rotation * rotationInWeapon;
         }
 
-        /// <summary>Remet la copie dans son apparence de chargeur plein.</summary>
         void ShowFull()
         {
             if (_showsFull) return;
@@ -797,7 +793,7 @@ namespace RackRun.Weapons
             }
         }
 
-        /// <summary>Recopie sur la copie la pose actuelle du contenu du chargeur de l'arme (cartouches, planchette, ressort).</summary>
+        // Reprend la pose actuelle du contenu du chargeur de l'arme (cartouches, élévateur, ressort).
         void CopyLook()
         {
             _showsFull = false;
@@ -842,7 +838,7 @@ namespace RackRun.Weapons
         /// <summary>Position de la cartouche dans le repère de l'arme.</summary>
         public Vector3 Position { get; private set; }
 
-        /// <summary>Orientation de la cartouche dans le repère de l'arme (à plat, culot en arrière, hors insertion).</summary>
+        /// <summary>Orientation dans le repère de l'arme (à plat, culot en arrière, hors insertion).</summary>
         public Quaternion Rotation { get; private set; } = Quaternion.identity;
 
         public bool CanGrab => Current == Phase.Arriving || Current == Phase.Waiting || Current == Phase.Returning;
@@ -899,9 +895,8 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Rend la cartouche tenue au pointeur. <paramref name="localDelta"/> est le déplacement cumulé depuis la
-        /// saisie, comme pour <see cref="Carry"/>. Elle repart de <paramref name="at"/> (là où le pointeur l'aurait
-        /// menée), ou de là où elle est si rien n'est donné.
+        /// Rend la cartouche tenue au pointeur. localDelta est le déplacement cumulé depuis la saisie, comme pour
+        /// Carry. Elle repart de at (là où le pointeur l'aurait menée), ou de là où elle est si rien n'est donné.
         /// </summary>
         public void Regrab(Vector3 localDelta, Vector3? at = null)
         {
@@ -912,7 +907,7 @@ namespace RackRun.Weapons
             Current = Phase.Carried;
         }
 
-        /// <summary><paramref name="rest"/> : emplacement d'attente, <paramref name="entry"/> : point de départ hors champ.</summary>
+        /// <summary>rest : emplacement d'attente ; entry : point de départ hors champ.</summary>
         public void Tick(float dt, Vector3 rest, Vector3 entry, float arriveDuration)
         {
             switch (Current)

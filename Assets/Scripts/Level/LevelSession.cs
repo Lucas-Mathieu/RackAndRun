@@ -9,12 +9,9 @@ namespace RackAndRun.Level
 {
     /// <summary>
     /// Progression dans le niveau en cours : vies du joueur, dernier checkpoint atteint, ennemis déjà tués.
-    /// À la mort, le niveau est rechargé (PlayerHealth) : cette progression, gardée en statique, survit au rechargement.
-    ///  - Il reste des vies : le joueur repart du dernier checkpoint atteint (ou du début). Les ennemis tués avant ce
-    ///    checkpoint restent morts ; ceux tués après sont de nouveau là.
-    ///  - Plus de vie : partie terminée, tout recommence au début avec toutes les vies.
-    /// Changer de scène, ou recommencer depuis le menu de pause, remet tout à zéro.
-    /// À poser une fois par niveau. S'exécute avant les autres scripts : le joueur est replacé avant que la caméra se cale.
+    /// Gardée en statique, elle survit au rechargement du niveau à chaque mort : le joueur repart du dernier checkpoint,
+    /// les ennemis tués avant lui restent morts. Sans vie, tout recommence au début. Changer de scène remet tout à zéro.
+    /// Une par niveau, exécutée avant les autres scripts pour replacer le joueur avant que la caméra se cale.
     /// </summary>
     [DefaultExecutionOrder(-200)]
     public class LevelSession : MonoBehaviour
@@ -241,10 +238,7 @@ namespace RackAndRun.Level
             }
         }
 
-        /// <summary>
-        /// Texte qui s'élève du pied du checkpoint en ralentissant, apparaît puis s'efface. Placé dans le monde :
-        /// projeté à chaque image par la caméra du jeu et découpé à sa vue (jamais sur la zone de l'arme).
-        /// </summary>
+        // Placé dans le monde : projeté à chaque image par la caméra du jeu et découpé à sa vue (jamais sur la zone de l'arme).
         private void DrawCheckpointMessage(float scale)
         {
             if (!_popupActive || string.IsNullOrEmpty(_checkpointText))
@@ -274,7 +268,7 @@ namespace RackAndRun.Level
                 alpha = Mathf.Min(Mathf.Clamp01(t / _checkpointFade), Mathf.Clamp01((1f - t) / _checkpointFade));
             }
 
-            // Coordonnées GUI (origine en haut), relatives à la vue de la caméra du jeu.
+            // Coordonnées GUI : origine en haut.
             Rect view = cam.pixelRect;
             GUI.BeginGroup(new Rect(view.x, Screen.height - view.yMax, view.width, view.height));
             _style.fontSize = Mathf.RoundToInt(_checkpointFontSize * scale);

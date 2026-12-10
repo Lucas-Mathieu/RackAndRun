@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
-    /// <summary>Les bruits d'une arme, repris de Lockwork (Lockwork.Sfx.Id) : tir, manipulations, chargeur, cartouches.</summary>
+    /// <summary>Bruits d'une arme, repris de Lockwork (Lockwork.Sfx.Id) : tir, manipulations, chargeur, cartouches.</summary>
     public enum WeaponSfxId
     {
         Shot,
@@ -82,7 +82,7 @@ namespace RackRun.Weapons
     {
         const string Folder = "Sfx/";
 
-        /// <summary>Le son générique de chaque identifiant (racine du fichier) et ce qui le remplace s'il manque.</summary>
+        // Son générique de chaque identifiant (racine du nom de fichier) et son de repli s'il manque.
         static readonly Dictionary<WeaponSfxId, (string stem, WeaponSfxId back)> Generic = new Dictionary<WeaponSfxId, (string, WeaponSfxId)>
         {
             { WeaponSfxId.Shot,         ("shot",          WeaponSfxId.Shot) },
@@ -115,7 +115,7 @@ namespace RackRun.Weapons
 
         public static string GenericStem(WeaponSfxId id) => Generic.TryGetValue(id, out var g) ? g.stem : null;
 
-        /// <summary>Les prises d'un son par la racine de son nom (« mag_in » : mag_in_1, mag_in_2…), chargées une fois.</summary>
+        /// <summary>Prises d'un son d'après la racine de son nom (« mag_in » : mag_in_1, mag_in_2…), chargées une fois.</summary>
         public static AudioClip[] Takes(string stem)
         {
             if (string.IsNullOrEmpty(stem)) return null;
@@ -178,8 +178,8 @@ namespace RackRun.Weapons
             }
             _pool = new AudioSource[16];
             for (int i = 0; i < _pool.Length; i++) _pool[i] = Make("s" + i);
-            // Les tirs ont leurs sources : à dix coups par seconde avec cinq autres bruits chacun, une réserve partagée
-            // reprenait la source d'un tir dont la pièce résonnait encore
+            // Sources réservées aux tirs : à dix coups par seconde, avec cinq autres bruits par coup, une réserve partagée
+            // reprenait la source d'un tir qui résonnait encore.
             _shots = new AudioSource[5];
             for (int i = 0; i < _shots.Length; i++) _shots[i] = Make("shot" + i);
             _tails = new AudioSource[3];
@@ -199,7 +199,7 @@ namespace RackRun.Weapons
             _railsVol = _springVol = 0f;
         }
 
-        /// <summary>Joue un clip. <paramref name="shot"/> : sur les sources réservées aux tirs, avec la queue de la pièce sous lui.</summary>
+        /// <summary>Joue un clip. Avec shot, utilise les sources des tirs et ajoute la queue de réverbération.</summary>
         public static void Play(AudioClip clip, float volume, float pitchJitter, bool shot = false, float tailVolume = 0f)
         {
             if (!clip || volume <= 0.0001f || !Application.isPlaying) return;
@@ -224,10 +224,10 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Acier glissant sur acier : la pièce principale tirée à la main, à chaque image, selon sa vitesse (m/s). Le volume suit
-        /// la racine de la vitesse pour qu'un geste lent s'entende, la vitesse ouvre le son (passe-bas de 1,8 à 12 kHz) sans
-        /// presque changer sa hauteur, et le ressort récupérateur frotte dessous, plus fort à mesure qu'il se comprime
-        /// (<paramref name="shut"/> : 0 en batterie, 1 en butée arrière). Une seule arme tient la boucle à la fois.
+        /// Frottement acier sur acier de la pièce principale tirée à la main, à appeler à chaque image avec sa vitesse (m/s).
+        /// Le volume suit la racine de la vitesse pour qu'un geste lent s'entende, la vitesse ouvre le son (passe-bas de 1,8
+        /// à 12 kHz) sans presque changer sa hauteur, et le ressort récupérateur frotte dessous, plus fort à mesure qu'il se
+        /// comprime (shut : 0 en batterie, 1 en butée arrière). Une seule arme tient la boucle à la fois.
         /// </summary>
         public static void Rails(object owner, float speed, float shut, float maxVolume)
         {
@@ -258,7 +258,7 @@ namespace RackRun.Weapons
             if (!_spring.isPlaying) _spring.Play();
         }
 
-        /// <summary>Coupe la boucle de frottement si elle appartient à <paramref name="owner"/> (arme désactivée).</summary>
+        /// <summary>Coupe la boucle de frottement si elle appartient à owner (arme désactivée).</summary>
         public static void StopRails(object owner)
         {
             if (_loopOwner != owner) return;

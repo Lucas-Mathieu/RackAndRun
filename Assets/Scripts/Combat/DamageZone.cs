@@ -4,7 +4,7 @@ using UnityEngine;
 namespace RackAndRun.Combat
 {
     /// <summary>
-    /// Zone de danger du décor (eau, épines) : blesse ou tue tout ce qui porte un <see cref="Health"/> et s'y trouve.
+    /// Zone de danger du décor (eau, épines) : blesse ou tue tout ce qui porte un Health et s'y trouve.
     /// À poser sur un collider trigger. Ne gère que les dégâts : la mort et le respawn restent aux autres composants.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
@@ -59,7 +59,7 @@ namespace RackAndRun.Combat
 
             if (_instantKill)
             {
-                // Mort même pendant l'invulnérabilité qui suit un dégât (chute, eau).
+                // Tue même pendant l'invulnérabilité qui suit un dégât.
                 health.Kill(_deathType, _playDeathAnimation);
                 return;
             }

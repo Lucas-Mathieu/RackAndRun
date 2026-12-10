@@ -39,7 +39,7 @@ namespace RackAndRun.UI
             }
         }
 
-        /// <summary>Remplace la liste des valeurs et affiche <paramref name="index"/>, sans prévenir personne.</summary>
+        /// <summary>Remplace la liste des valeurs, sans déclencher ValueChanged.</summary>
         public void SetOptions(string[] options, int index)
         {
             _options = options ?? Array.Empty<string>();

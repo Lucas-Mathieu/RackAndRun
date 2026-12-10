@@ -5,13 +5,8 @@ using UnityEngine;
 namespace RackAndRun.Enemies
 {
     /// <summary>
-    /// PLACEHOLDER : cible mobile très simple pour tester le tir.
-    ///
-    /// Fait des allers-retours horizontaux autour de sa position de départ, clignote quand
-    /// il est touché, disparaît à la mort puis réapparaît après un délai (pratique pour tester).
+    /// Cible de test pour le tir : fait des allers-retours, clignote quand elle est touchée et réapparaît après sa mort.
     /// N'attaque pas et ne bloque pas le joueur (collider en trigger).
-    ///
-    /// Les vrais ennemis (infanterie, assaillants…) remplaceront ce script.
     /// </summary>
     [RequireComponent(typeof(Health))]
     [RequireComponent(typeof(Rigidbody2D))]
@@ -49,7 +44,6 @@ namespace RackAndRun.Enemies
             _rigidbody = GetComponent<Rigidbody2D>();
             _colliders = GetComponentsInChildren<Collider2D>();
 
-            // Corps cinématique : déplacé par script, insensible à la gravité et aux poussées.
             _rigidbody.bodyType = RigidbodyType2D.Kinematic;
             _rigidbody.interpolation = RigidbodyInterpolation2D.Interpolate;
 
@@ -82,7 +76,6 @@ namespace RackAndRun.Enemies
             Vector2 position = _rigidbody.position;
             position.x += _direction * _moveSpeed * Time.fixedDeltaTime;
 
-            // Demi-tour aux extrémités de la zone de patrouille.
             float offset = position.x - _startPosition.x;
             if (Mathf.Abs(offset) >= _patrolDistance)
             {
@@ -131,7 +124,6 @@ namespace RackAndRun.Enemies
             StartCoroutine(RespawnRoutine());
         }
 
-        /// <summary>Cache l'ennemi, attend, puis le remet en place avec toute sa vie.</summary>
         private IEnumerator RespawnRoutine()
         {
             SetVisible(false);
@@ -163,7 +155,6 @@ namespace RackAndRun.Enemies
 
         private void OnDrawGizmosSelected()
         {
-            // Zone de patrouille dans la vue Scene.
             Vector3 center = Application.isPlaying ? (Vector3)_startPosition : transform.position;
             Gizmos.color = Color.red;
             Gizmos.DrawLine(center + Vector3.left * _patrolDistance, center + Vector3.right * _patrolDistance);

@@ -18,7 +18,6 @@ namespace RackAndRun.UI
         private Action _onYes;
         private GameObject _returnSelection;
 
-        /// <summary>Vrai tant que la fenêtre attend une réponse.</summary>
         public bool IsOpen => gameObject.activeSelf;
 
         private void Awake()
@@ -31,8 +30,8 @@ namespace RackAndRun.UI
         }
 
         /// <summary>
-        /// Ouvre la fenêtre avec <paramref name="message"/>. <paramref name="onYes"/> est appelé si le joueur confirme ;
-        /// sinon la sélection revient sur <paramref name="returnSelection"/> (le bouton qui a ouvert la fenêtre).
+        /// onYes est appelé si le joueur confirme ; sinon la sélection revient sur returnSelection, en général le
+        /// bouton qui a ouvert la fenêtre.
         /// </summary>
         public void Show(string message, Action onYes, GameObject returnSelection)
         {

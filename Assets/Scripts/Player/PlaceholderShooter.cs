@@ -5,17 +5,9 @@ using UnityEngine.InputSystem;
 namespace RackAndRun.Player
 {
     /// <summary>
-    /// PLACEHOLDER : tir très simple pour tester déplacements et ennemis,
-    /// en attendant le vrai système d'armes (développé sur une autre branche).
-    ///
-    /// Clic gauche maintenu = tir automatique vers la souris, à cadence fixe.
-    /// Pas de munitions, de rechargement ni d'incident.
-    ///
-    /// Indépendant du <see cref="PlayerController"/> (pilier n°1) : il lit seulement
-    /// <see cref="PlayerController.IsCrouching"/> pour baisser le point de tir, et ne modifie jamais le mouvement.
-    /// La visée suit la souris, indépendamment du sens de déplacement.
-    ///
-    /// À SUPPRIMER quand le système d'armes sera fusionné.
+    /// Tir provisoire pour tester déplacements et ennemis : clic maintenu = tir automatique vers la souris,
+    /// sans munitions, rechargement ni incident. Lit seulement IsCrouching sur le contrôleur, sans toucher au mouvement.
+    /// À supprimer une fois le système d'armes fusionné.
     /// </summary>
     public class PlaceholderShooter : MonoBehaviour
     {
@@ -43,7 +35,7 @@ namespace RackAndRun.Player
         [Tooltip("Contrôleur du joueur (lu pour savoir s'il est accroupi). Si vide, cherché sur le même objet.")]
         [SerializeField] private PlayerController _playerController;
 
-        /// <summary>Direction de visée actuelle (normalisée), utile plus tard pour l'animation du bras.</summary>
+        // Normalisée, utile plus tard pour l'animation du bras.
         public Vector2 AimDirection { get; private set; } = Vector2.right;
 
         private InputAction _attack;
@@ -93,7 +85,6 @@ namespace RackAndRun.Player
             }
         }
 
-        /// <summary>Point d'où partent les balles, plus bas quand le joueur est accroupi.</summary>
         private Vector2 GetMuzzlePosition()
         {
             bool crouching = _playerController != null && _playerController.IsCrouching;
@@ -101,7 +92,6 @@ namespace RackAndRun.Player
             return (Vector2)transform.position + offset;
         }
 
-        /// <summary>Vise la position de la souris dans le monde.</summary>
         private void UpdateAim(Vector2 muzzle)
         {
             Camera cam = _camera != null ? _camera : Camera.main;
@@ -135,7 +125,6 @@ namespace RackAndRun.Player
 
         private void OnDrawGizmosSelected()
         {
-            // Point de tir et direction de visée dans la vue Scene.
             Vector2 muzzle = Application.isPlaying ? GetMuzzlePosition() : (Vector2)transform.position + _standingMuzzleOffset;
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(muzzle, 0.08f);

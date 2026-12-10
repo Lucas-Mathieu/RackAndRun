@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     /// <summary>État de la souris pour une frame, lu une seule fois puis passé à WeaponPointerInteraction.</summary>
     public struct WeaponPointerInput
@@ -29,8 +29,8 @@ namespace RackRun.Weapons
 
     /// <summary>
     /// Survol, sélection et manipulation à la souris des composants d'une arme (zones WeaponControlZone) vus par une caméra.
-    /// Extrait de WeaponMouseInteractor pour servir à la fois à la vitrine (caméra orbitale) et à la zone d'arme
-    /// de l'écran divisé (caméra fixe). Ne déplace jamais la caméra et ne touche à aucun HUD.
+    /// Sert à la vitrine (caméra orbitale) comme à la zone d'arme de l'écran divisé (caméra fixe).
+    /// Ne déplace jamais la caméra et ne touche à aucun HUD.
     /// </summary>
     public sealed class WeaponPointerInteraction
     {
@@ -42,8 +42,8 @@ namespace RackRun.Weapons
         bool _holdingTrigger;
 
         /// <summary>
-        /// Faux : la détente n'est ni survolable ni cliquable sur l'arme. Utilisé par l'écran divisé, où le tir
-        /// se fait dans la zone de jeu (un clic dans la zone de l'arme ne doit jamais déclencher un tir).
+        /// Faux : la détente n'est ni survolable ni cliquable. C'est le cas dans l'écran divisé, où l'on tire depuis
+        /// la zone de jeu : un clic dans la zone de l'arme ne doit jamais déclencher un tir.
         /// </summary>
         public bool TriggerEnabled { get; set; } = true;
 
@@ -53,16 +53,16 @@ namespace RackRun.Weapons
         public bool IsDraggingSlide => _draggingZone != null && _draggingZone.Kind == ControlKind.SlideDrag;
 
         /// <summary>
-        /// À appeler une fois par frame. <paramref name="canHover"/> est faux quand le pointeur ne doit pas
-        /// commencer d'interaction (sur l'UI, hors de la zone de l'arme, caméra en cours de rotation…) ;
-        /// une manipulation déjà commencée continue jusqu'au relâchement du bouton.
+        /// À appeler une fois par frame. canHover est faux quand le pointeur ne doit pas commencer d'interaction
+        /// (sur l'UI, hors de la zone de l'arme, caméra en rotation…). Une manipulation déjà commencée continue
+        /// jusqu'au relâchement du bouton.
         /// </summary>
         public void Tick(RackRunWeapon weapon, Camera cam, in WeaponPointerInput input, bool canHover)
         {
             if (!weapon || !cam) return;
             Vector2 mousePos = input.Position;
 
-            // Pendant qu'on tire le levier d'armement / la culasse : un clic droit la bloque ouverte sur l'arrêtoir
+            // Pendant qu'on tire la culasse (ou le levier d'armement), un clic droit la bloque ouverte sur l'arrêtoir.
             if (IsDraggingSlide && input.SecondaryDown)
                 weapon.ToggleHoldOpenOrRelease();
 
@@ -216,7 +216,7 @@ namespace RackRun.Weapons
 
         WeaponControlZone PickControl(RackRunWeapon weapon, Camera cam, Vector2 mousePos)
         {
-            // Passe 1 : priorité aux commandes cliquables à travers la carcasse (arrêtoir lumineux, cartouche coincée)
+            // D'abord les commandes cliquables à travers la carcasse (arrêtoir en surbrillance, cartouche coincée).
             WeaponControlZone bestThrough = null;
             float bestThroughScore = float.MaxValue;
             for (int i = 0; i < weapon.Controls.Count; i++)
@@ -237,7 +237,7 @@ namespace RackRun.Weapons
             }
             if (bestThrough != null) return bestThrough;
 
-            // Passe 2 : commandes standard
+            // Puis les commandes ordinaires.
             WeaponControlZone best = null;
             float bestScore = float.MaxValue;
             for (int i = 0; i < weapon.Controls.Count; i++)

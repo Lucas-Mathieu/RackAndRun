@@ -4,11 +4,9 @@ using UnityEngine;
 namespace RackAndRun.UI
 {
     /// <summary>
-    /// Vie du joueur en cœurs pixel art. À poser sur le joueur.
-    /// La mort elle-même (animation puis rechargement du niveau) est gérée par <c>PlayerHealth</c>.
+    /// Vie du joueur en cœurs pixel art. À poser sur le joueur ; la mort elle-même est gérée par PlayerHealth.
     /// </summary>
-    // shortcut: dessiné en IMGUI (OnGUI), sans mise en page ;
-    // à remplacer par un vrai HUD (uGUI ou UI Toolkit) quand l'écran 80/20 sera construit.
+    // Dessiné en IMGUI, sans mise en page : à remplacer par un vrai HUD (uGUI ou UI Toolkit).
     [RequireComponent(typeof(Health))]
     public class PlayerHealthUI : MonoBehaviour
     {

@@ -1,14 +1,16 @@
 namespace Lockwork.Sim
 {
-    // The states of a round and a magazine, the same for every weapon (they were in the AKM's Mechanism.cs)
+    // États d'une cartouche et d'un chargeur, communs à toutes les armes.
     public enum Chamber { Empty, Live, Spent }
     /// <summary>
-    /// A round's defect, if it has one. They're put there on purpose (the bench's marked rounds, the clearing drills), never by chance. Dud: a primer that won't fire, struck or not.
-    /// Weak: a light charge, too little gas to work the action. Stuck: a case that swells hard into the chamber when fired, so the extractor tears off its rim. Hang: a slow primer, the shot
-    /// coming late after the hammer falls.
+    /// Défaut d'une cartouche, toujours placé volontairement (cartouches marquées, exercices d'incident), jamais tiré au hasard.
+    /// Dud : amorce qui ne part pas. Weak : charge faible, pas assez de gaz pour actionner la culasse. Stuck : douille qui gonfle
+    /// dans la chambre au tir, l'extracteur en arrache le bourrelet. Hang : amorce lente, le coup part en retard après la chute du chien.
     /// </summary>
     public enum RoundKind : byte { Good, Dud, Weak, Stuck, Hang }
-    /// <summary>A magazine's fault, put there on purpose. BentLips: one lip opened up, so whenever the top round is on that side the next one comes up with it. WeakSpring: past half empty
-    /// the stack can't rise in the time a firing bolt gives it.</summary>
+    /// <summary>
+    /// Défaut d'un chargeur, placé volontairement. BentLips : une lèvre écartée, la cartouche suivante monte avec celle du haut
+    /// quand celle-ci est de ce côté. WeakSpring : passé la moitié, la pile ne remonte pas dans le temps que laisse la culasse au tir.
+    /// </summary>
     public enum MagKind : byte { Good, BentLips, WeakSpring }
 }

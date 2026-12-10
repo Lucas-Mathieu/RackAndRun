@@ -9,7 +9,6 @@ namespace RackAndRun.Visuals
     /// </summary>
     public static class PixelSprites
     {
-        /// <summary>Densité de pixels du niveau.</summary>
         public const float PixelsPerUnit = 16f;
 
         // Couleurs fixes, reprises du décor (contour et fumée).
@@ -70,7 +69,7 @@ namespace RackAndRun.Visuals
 
         private static readonly Dictionary<(int, int, int, int, int), Set> Cache = new Dictionary<(int, int, int, int, int), Set>();
 
-        /// <summary>Renvoie (et génère au premier appel) les sprites de cette palette.</summary>
+        /// <summary>Sprites de cette palette, générés au premier appel.</summary>
         public static Set Get(Color32 core, Color32 flame, Color32 ember, Color32 dark, int tracerLength)
         {
             tracerLength = Mathf.Max(2, tracerLength);
@@ -106,7 +105,7 @@ namespace RackAndRun.Visuals
             return set;
         }
 
-        /// <summary>Trait d'une ligne, braise sombre à la queue, cœur chaud à la tête, pivot sur le bord avant de la tête.</summary>
+        // Braise sombre à la queue, cœur chaud à la tête, pivot sur le bord avant.
         private static Sprite BuildTracer(Color32[] palette, int length)
         {
             int w = length + 2;
@@ -123,7 +122,7 @@ namespace RackAndRun.Visuals
             return ToSprite(px, w, h, new Vector2((w - 1f) / w, 0.5f), "PixelTracer");
         }
 
-        /// <summary>Lignes de texte (haut en premier) vers sprite ; une marge d'un pixel accueille le contour.</summary>
+        // Lignes de texte, haut en premier. Une marge d'un pixel accueille le contour.
         private static Sprite FromRows(string[] rows, Color32[] palette, bool outlined, float pivotX)
         {
             int w = rows[0].Length + 2;
@@ -162,7 +161,7 @@ namespace RackAndRun.Visuals
             }
         }
 
-        /// <summary>Contour 4-voisins, comme celui des sprites du décor.</summary>
+        // Contour 4-voisins, comme celui des sprites du décor.
         private static void AddOutline(Color32[] px, int w, int h)
         {
             var opaque = new bool[px.Length];

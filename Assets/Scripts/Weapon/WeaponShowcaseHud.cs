@@ -2,14 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using static RackRun.Weapons.WeaponHudKit;
+using static RackAndRun.Weapon.WeaponHudKit;
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     /// <summary>
-    /// Crisp, native-resolution uGUI HUD (ScreenSpaceOverlay, post-AA, supersampled OS TrueType font,
-    /// crisp 1px bordered 9-sliced panels) replacing blurry legacy OnGUI.
-    /// 100% mouse-only and fully localized in French.
+    /// HUD uGUI de la vitrine d'armes, en ScreenSpaceOverlay (dessiné après l'anticrénelage) : sélection d'arme,
+    /// réglages de vue, bandeaux d'incident, barre d'état et infobulle. Il se pilote entièrement à la souris.
     /// </summary>
     public sealed class WeaponShowcaseHud : MonoBehaviour
     {
@@ -21,7 +20,7 @@ namespace RackRun.Weapons
         WeaponHudKit _kit;
         MalfunctionDebugPanel _malfPanel;
 
-        // Callbacks into WeaponMouseInteractor
+        // Rappels vers WeaponMouseInteractor
         Action<int> _onSelectWeapon;
         Action _onFlipSide;
         Action _onCycleView;
@@ -33,7 +32,6 @@ namespace RackRun.Weapons
         Action _onResetRisk;
         Action<MalfunctionType> _onTriggerMalfunction;
 
-        // Dynamic UI references
         readonly List<ButtonSlot> _weaponBtns = new List<ButtonSlot>();
         ButtonSlot _btnFlip, _btnView, _btnSpeed, _btnResetView, _btnBg, _btnMalfToggle;
 
@@ -88,9 +86,10 @@ namespace RackRun.Weapons
             _canvas = go.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             _canvas.sortingOrder = 100;
-            _canvas.pixelPerfect = false; // texte rastérisé à sa taille affichée (WeaponHudKit.CreateText) ; panneaux alignés au pixel
+            _canvas.pixelPerfect = false; // le texte est déjà rastérisé à sa taille affichée (WeaponHudKit.CreateText)
 
-            // ConstantPixelSize ensures native 1:1 pixels at 1080p, scales cleanly on 1440p/4K or narrow Editor Game views
+            // ConstantPixelSize : pixels 1:1 en 1080p, facteur d'échelle recalculé à la main pour la 1440p, la 4K
+            // ou une vue Game étroite dans l'éditeur.
             _scaler = go.AddComponent<CanvasScaler>();
             _scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             UpdateCanvasScale();
@@ -117,7 +116,7 @@ namespace RackRun.Weapons
             float resScale = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f);
             float dpiScale = Screen.dpi > 135f ? Mathf.Round(Screen.dpi / 96f * 2f) * 0.5f : 1f;
             float scale = Mathf.Max(1f, resScale, dpiScale);
-            // If Game View is narrower than our top bar (~1090px), scale down gently so zero buttons clip off-screen
+            // Vue Game plus étroite que la barre du haut (~1090 px) : on réduit l'échelle pour garder tous les boutons.
             float fitW = (Screen.width - 24f) / 1110f;
             float fitH = (Screen.height - 24f) / 620f;
             scale = Mathf.Min(scale, Mathf.Min(fitW, fitH));
@@ -143,7 +142,7 @@ namespace RackRun.Weapons
             csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             csf.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
 
-            // Weapon buttons (rebuilt dynamically in SyncWeapons)
+            // Boutons d'arme, libellés mis à jour dans Sync
             _weaponBtns.Clear();
             string[] defaultNames = { "M16A3", "M16A2", "Glock 17", "M590A1" };
             for (int i = 0; i < 4; i++)
@@ -154,7 +153,6 @@ namespace RackRun.Weapons
                 _weaponBtns.Add(slot);
             }
 
-            // Thin divider
             var div = new GameObject("Divider", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             div.transform.SetParent(bar, false);
             div.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.16f);
@@ -174,7 +172,7 @@ namespace RackRun.Weapons
 
         void BuildBanners()
         {
-            // Incident Alert Banner (top-center)
+            // Bandeau d'incident, en haut au centre
             var inc = _kit.CreatePanel("IncidentBanner", _canvas.transform, ColIncidentBg, ColIncidentBdr,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(-60f, -66f), new Vector2(680f, 62f), blocksPointer: false);
@@ -195,7 +193,7 @@ namespace RackRun.Weapons
             _incidentHintTxt = _kit.CreateText("Hint", hRow.transform, "", 13, true, ColTextMain, TextAnchor.MiddleCenter, Vector2.zero, Vector2.zero);
             _incidentBannerGo.SetActive(false);
 
-            // Cleared Notice Banner
+            // Bandeau « incident résolu »
             var clr = _kit.CreatePanel("ClearedBanner", _canvas.transform, ColClearedBg, ColClearedBdr,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(-60f, -66f), new Vector2(390f, 38f), blocksPointer: false);
@@ -265,7 +263,7 @@ namespace RackRun.Weapons
             if (!active || !_canvas) return;
             UpdateCanvasScale();
 
-            // Keep top-center banners clear of the right-side malfunction drawer when it is open
+            // Décale les bandeaux pour qu'ils ne passent pas sous le panneau des incidents quand il est ouvert.
             float bannerX = showMalfunctions ? -72f : 0f;
             var incRt = _incidentBannerGo.GetComponent<RectTransform>();
             if (Mathf.Abs(incRt.anchoredPosition.x - bannerX) > 0.5f)
@@ -274,7 +272,6 @@ namespace RackRun.Weapons
                 _clearedBannerGo.GetComponent<RectTransform>().anchoredPosition = new Vector2(bannerX, -66f);
             }
 
-            // Sync weapon selection buttons
             for (int i = 0; i < _weaponBtns.Count; i++)
             {
                 bool has = i < RackRunWeapon.All.Count;
@@ -296,7 +293,6 @@ namespace RackRun.Weapons
             SetButtonVisual(_btnBg, bgLabel, bgActive, false);
             SetButtonVisual(_btnMalfToggle, showMalfunctions ? "Incidents : ON" : "Incidents", false, showMalfunctions);
 
-            // Incident & Cleared banners
             bool hasIncident = active.ActiveMalfunction != MalfunctionType.None;
             if (_incidentBannerGo.activeSelf != hasIncident) _incidentBannerGo.SetActive(hasIncident);
             if (hasIncident)
@@ -309,15 +305,13 @@ namespace RackRun.Weapons
             if (_clearedBannerGo.activeSelf != showCleared) _clearedBannerGo.SetActive(showCleared);
             if (showCleared) _clearedTxt.text = active.LastClearedNotice;
 
-            // Malfunctions panel
             _malfPanel.SetVisible(showMalfunctions);
             if (showMalfunctions) _malfPanel.Sync(active);
 
-            // Bottom status card
             _statusLine1.text = $"{active.WeaponDisplayName}  |  État : {RackRunWeapon.GetStateLabel(active.State)}  |  Mode : {active.ModeLabel}  |  {active.ActionStateLabel}";
             _statusLine2.text = active.AmmoLabel;
 
-            // Floating crisp tooltip
+            // Infobulle qui suit le curseur, bornée à l'écran
             bool hasTip = !string.IsNullOrEmpty(tooltipText);
             if (_tooltipGo.activeSelf != hasTip) _tooltipGo.SetActive(hasTip);
             if (hasTip)

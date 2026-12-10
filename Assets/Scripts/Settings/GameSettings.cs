@@ -6,14 +6,10 @@ using UnityEngine.InputSystem;
 namespace RackAndRun.Settings
 {
     /// <summary>
-    /// Réglages du joueur (volumes, affichage, graphismes de l'arme, touches), enregistrés dans PlayerPrefs et chargés
-    /// au lancement du jeu.
+    /// Réglages du joueur (volumes, affichage, graphismes de l'arme, touches), enregistrés dans PlayerPrefs.
+    /// Pas d'AudioMixer : chaque système de son applique lui-même son volume. MusicVolume est enregistré mais
+    /// aucun lecteur de musique ne l'utilise encore.
     /// </summary>
-    /// <remarks>
-    /// Pas d'AudioMixer dans le projet : chaque système de son multiplie lui-même ses volumes par le réglage qui le
-    /// concerne. Les bruitages des armes (WeaponSfx) suivent <see cref="SfxVolume"/> ; <see cref="MusicVolume"/> est
-    /// enregistré mais attend un lecteur de musique, qui n'existe pas encore.
-    /// </remarks>
     public static class GameSettings
     {
         private const string MusicKey = "RackAndRun.Settings.MusicVolume";
@@ -26,7 +22,7 @@ namespace RackAndRun.Settings
         private const string WeaponPostProcessingKey = "RackAndRun.Settings.WeaponPostProcessing";
         private const string BindingsKey = "RackAndRun.Settings.Bindings";
 
-        /// <summary>Libellés des niveaux d'anticrénelage de l'arme, dans l'ordre de <see cref="WeaponAntialiasing"/>.</summary>
+        // Libellés des niveaux d'anticrénelage de l'arme, indicés par WeaponAntialiasing.
         public static readonly string[] AntialiasingNames = { "Désactivé", "FXAA", "SMAA", "SMAA + MSAA" };
 
         private const float DefaultMusicVolume = 0.8f;
@@ -41,7 +37,6 @@ namespace RackAndRun.Settings
         private static bool _weaponShadows = true;
         private static bool _weaponPostProcessing = true;
 
-        /// <summary>Appelé à chaque changement de réglage.</summary>
         public static event Action Changed;
 
         /// <summary>Volume de la musique, de 0 à 1.</summary>
@@ -58,10 +53,7 @@ namespace RackAndRun.Settings
             set => Set(ref _sfxVolume, Mathf.Clamp01(value), SfxKey);
         }
 
-        /// <summary>
-        /// Plein écran ou fenêtré. On garde le choix du joueur plutôt que de relire Screen.fullScreen, qui ne change qu'à
-        /// la fin de l'image (et jamais dans l'éditeur, où le Game view n'est pas une fenêtre de jeu).
-        /// </summary>
+        // Choix du joueur gardé à part : Screen.fullScreen ne change qu'à la fin de l'image, et jamais dans l'éditeur.
         public static bool Fullscreen
         {
             get => _fullscreen;
@@ -97,7 +89,6 @@ namespace RackAndRun.Settings
             }
         }
 
-        /// <summary>Synchronisation verticale (pas de déchirure de l'image, images par seconde calées sur l'écran).</summary>
         public static bool VSync
         {
             get => _vSync;
@@ -115,14 +106,13 @@ namespace RackAndRun.Settings
             }
         }
 
-        /// <summary>Anticrénelage de la vue 3D de l'arme, indice dans <see cref="AntialiasingNames"/>.</summary>
+        /// <summary>Anticrénelage de la vue 3D de l'arme, indice dans AntialiasingNames.</summary>
         public static int WeaponAntialiasing
         {
             get => _weaponAntialiasing;
             set => SetInt(ref _weaponAntialiasing, Mathf.Clamp(value, 0, AntialiasingNames.Length - 1), WeaponAntialiasingKey);
         }
 
-        /// <summary>Ombres portées dans la vue 3D de l'arme.</summary>
         public static bool WeaponShadows
         {
             get => _weaponShadows;
@@ -158,7 +148,6 @@ namespace RackAndRun.Settings
             return list;
         }
 
-        /// <summary>Enregistre les touches redéfinies par le joueur (actions du projet).</summary>
         public static void SaveBindings()
         {
             InputActionAsset actions = InputSystem.actions;
@@ -171,7 +160,6 @@ namespace RackAndRun.Settings
             Changed?.Invoke();
         }
 
-        /// <summary>Remet toutes les touches par défaut.</summary>
         public static void ResetBindings()
         {
             InputSystem.actions?.RemoveAllBindingOverrides();

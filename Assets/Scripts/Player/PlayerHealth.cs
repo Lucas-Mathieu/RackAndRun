@@ -7,24 +7,21 @@ using UnityEngine;
 namespace RackAndRun.Player
 {
     /// <summary>
-    /// Mort du joueur : point central <see cref="Die"/>, appelé quand <see cref="Health"/> tombe à zéro
-    /// (avec la cause du dernier coup) ou directement par un script.
-    /// À la mort : contrôles et animations de déplacement coupés, corps figé, animation de mort jouée par l'Animator
-    /// (un trigger par <see cref="DeathType"/>), puis la scène est rechargée une seule fois.
+    /// Mort du joueur, appelée quand Health tombe à zéro ou directement par un script : contrôles coupés, corps figé,
+    /// animation de mort (un trigger par DeathType), puis rechargement de la scène, une seule fois.
     /// </summary>
     /// <remarks>
-    /// La fin de l'animation est signalée par un Animation Event (<see cref="OnDeathAnimationFinished"/>) posé à la fin
-    /// de chaque clip. Par sécurité, si l'événement n'arrive pas, le rechargement part quand même après la durée du clip.
-    /// L'Animator reste désactivé tant que le joueur vit : <c>SoldierAnimator</c> et <c>HeldWeaponVisual</c> posent
-    /// alors les articulations, et l'Animator ne leur dispute jamais la pose.
+    /// Un Animation Event à la fin de chaque clip signale la fin de l'animation ; s'il manque, on recharge quand même
+    /// après la durée du clip. L'Animator reste éteint tant que le joueur vit, pour ne pas disputer la pose
+    /// à SoldierAnimator et HeldWeaponVisual.
     /// </remarks>
     [RequireComponent(typeof(Health))]
     public class PlayerHealth : MonoBehaviour
     {
-        /// <summary>Préfixe des clips de mort dans le contrôleur : « Death_Spikes », « Death_Grenade »…</summary>
+        // Préfixe des clips de mort dans le contrôleur : « Death_Spikes », « Death_Grenade »…
         public const string ClipPrefix = "Death_";
 
-        /// <summary>Avance en z des gouttelettes par rapport au plan normal du soldat (devant ses faces avant).</summary>
+        // Avance en z des gouttelettes par rapport au plan normal du soldat, pour passer devant ses faces avant.
         public const float SplashFrontOffset = 0.4f;
 
         [Tooltip("Animator du soldat, avec le contrôleur des morts. Désactivé tant que le joueur vit.")]
@@ -62,10 +59,9 @@ namespace RackAndRun.Player
         private bool _isDead;
         private bool _reloadRequested;
 
-        /// <summary>Vrai dès que <see cref="Die"/> a été appelé : les autres systèmes peuvent l'ignorer ensuite.</summary>
         public bool IsDead => _isDead;
 
-        /// <summary>Cause de la mort en cours (valide si <see cref="IsDead"/>).</summary>
+        /// <summary>Cause de la mort en cours, valide seulement si IsDead.</summary>
         public DeathType DeathType { get; private set; }
 
         private void Awake()
@@ -109,28 +105,25 @@ namespace RackAndRun.Player
             Die(_health.LastDamageType, _health.LastDamagePlaysAnimation, _health.LastDamagePosition);
         }
 
-        /// <summary>Tue le joueur et joue l'animation de cette cause. Sans effet s'il est déjà mort.</summary>
+        /// <summary>Sans effet si le joueur est déjà mort.</summary>
         public void Die(DeathType type)
         {
             Die(type, true);
         }
 
-        /// <summary>
-        /// Tue le joueur. <paramref name="playAnimation"/> à faux : pas d'animation (chute hors de l'écran),
-        /// le niveau recommence après le seul délai de redémarrage.
-        /// </summary>
+        /// <summary>Sans animation (chute hors de l'écran) : le niveau recommence après le délai de redémarrage.</summary>
         public void Die(DeathType type, bool playAnimation)
         {
             Die(type, playAnimation, null);
         }
 
         /// <summary>
-        /// Tue le joueur. <paramref name="sourcePosition"/> : d'où vient le coup ; les clips projettent le corps vers
-        /// l'arrière, le soldat est donc tourné face à la source pour être projeté loin d'elle.
+        /// sourcePosition : d'où vient le coup. Les clips projettent le corps vers l'arrière, le soldat est donc tourné
+        /// face à la source pour être projeté loin d'elle.
         /// </summary>
         public void Die(DeathType type, bool playAnimation, Vector2? sourcePosition)
         {
-            // Garde contre la double mort : plusieurs dangers peuvent toucher le joueur dans la même frame.
+            // Plusieurs dangers peuvent toucher le joueur dans la même frame.
             if (_isDead)
             {
                 return;
@@ -185,10 +178,7 @@ namespace RackAndRun.Player
             StartCoroutine(ReloadIfEventMissing(clip.length + _animationEventTimeout));
         }
 
-        /// <summary>
-        /// Appelé par l'Animation Event placé à la fin de chaque clip de mort. Ne pas renommer :
-        /// les événements des clips appellent la méthode par son nom.
-        /// </summary>
+        /// <summary>Animation Event de fin des clips de mort. Ne pas renommer : appelé par son nom.</summary>
         public void OnDeathAnimationFinished()
         {
             if (_isDead)
@@ -198,8 +188,8 @@ namespace RackAndRun.Player
         }
 
         /// <summary>
-        /// Appelé par les Animation Events du clip de noyade (entrée dans l'eau, disparition des mains).
-        /// Le paramètre float de l'événement règle la taille. Ne pas renommer : le clip appelle la méthode par son nom.
+        /// Animation Events du clip de noyade (entrée dans l'eau, disparition des mains), le float règle la taille.
+        /// Ne pas renommer : le clip l'appelle par son nom.
         /// </summary>
         public void OnDeathSplash(float size)
         {
@@ -210,12 +200,9 @@ namespace RackAndRun.Player
         }
 
         /// <summary>
-        /// Fait passer le soldat derrière l'eau. L'ordre d'affichage ne suffit pas : ses cubes écrivent la profondeur
-        /// et sont plus près de la caméra que l'eau (sprite à z = 0), qui échoue alors au test de profondeur. On le recule
-        /// donc juste derrière le plan de l'eau. Le décor de fond (ordre plus bas) reste derrière lui car il est dessiné
-        /// avant et n'écrit pas la profondeur ; l'eau, le terrain et le premier plan (ordres plus hauts) passent devant.
-        /// C'est la racine qui recule : les contours pixel art (PixelArtStyle) suivent le corps.
-        /// Public pour la preview des morts.
+        /// Fait passer le soldat derrière l'eau. L'ordre d'affichage ne suffit pas : ses cubes écrivent la profondeur et
+        /// sont plus près de la caméra que l'eau (sprite à z = 0), on recule donc la racine juste derrière son plan.
+        /// Le décor de fond, dessiné avant sans écrire la profondeur, reste derrière. Public pour la preview des morts.
         /// </summary>
         public static void SinkBehindWater(Transform root, Renderer[] parts, int sortingOrder, float depth)
         {
@@ -308,7 +295,7 @@ namespace RackAndRun.Player
             ReloadScene();
         }
 
-        /// <summary>Recharge la scène en cours depuis son état d'origine (temps remis à 1 par SceneLoader).</summary>
+        // SceneLoader remet aussi le temps à 1.
         public static void ReloadScene()
         {
             SceneLoader.Reload();

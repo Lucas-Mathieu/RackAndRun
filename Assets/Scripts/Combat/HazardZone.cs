@@ -69,7 +69,7 @@ namespace RackAndRun.Combat
                 transform.localScale = _baseScale * Mathf.Max(0.05f, remaining / _fadeTime);
             }
 
-            // Recherche directe, sans dépendre des callbacks de trigger (corps endormis, matrice de collision…).
+            // Recherche directe plutôt que les callbacks de trigger (corps endormis, matrice de collision…).
             _inside.Clear();
             Bounds bounds = _collider.bounds;
             int count = Physics2D.OverlapBox(bounds.center, bounds.size, 0f, _filter, _hits);
@@ -78,7 +78,6 @@ namespace RackAndRun.Combat
                 Affect(_hits[i]);
             }
 
-            // Ceux qui sont sortis retrouvent leur vitesse.
             _left.Clear();
             foreach (PlayerController player in _slowed)
             {

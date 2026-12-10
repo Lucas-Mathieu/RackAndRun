@@ -5,14 +5,10 @@ using UnityEngine;
 namespace RackAndRun.Visuals
 {
     /// <summary>
-    /// Anime les ennemis en cubes (infanterie, lourd, cafard, frelon) par rotation de leurs os : marche, préparation
-    /// et attaque, repos. À la mort, laisse un <see cref="EnemyDeathDebris"/> : le corps tombe d'un bloc, clignote et disparaît.
-    /// Purement visuel : lit l'état de l'IA, la vitesse du corps et le gonflement du modèle sans jamais les modifier.
+    /// Anime les ennemis en cubes (infanterie, lourd, cafard, frelon) par rotation de leurs os, et laisse un
+    /// EnemyDeathDebris à leur mort. Purement visuel : lit l'IA et le gonflement de « Model » (géré par EnemyBase)
+    /// sans les modifier. Passe avant PixelArtStyle, qui cale ainsi la pose finale sur la grille de pixels.
     /// </summary>
-    /// <remarks>
-    /// N'anime que les os sous « Model » : EnemyBase tourne et gonfle « Model » lui-même.
-    /// Passe avant <see cref="PixelArtStyle"/> pour que le calage sur la grille de pixels se fasse sur la pose finale.
-    /// </remarks>
     [DefaultExecutionOrder(-50)]
     public class EnemyAnimator : MonoBehaviour
     {
@@ -153,7 +149,6 @@ namespace RackAndRun.Visuals
             _wingL = Find("Wing_L");
             _payload = Find("Payload");
 
-            // Trépied : 0_R, 1_L, 2_R d'un côté, les trois autres en opposition.
             _legs = new Joint[6];
             for (int i = 0; i < 3; i++)
             {
@@ -278,7 +273,7 @@ namespace RackAndRun.Visuals
             _payload.Pose(_payloadAngle + swing);
         }
 
-        /// <summary>Préparation d'attaque en cours, de 0 à 1, lue sur le gonflement du modèle par EnemyBase.</summary>
+        // Préparation d'attaque en cours, de 0 à 1, lue sur le gonflement du modèle par EnemyBase.
         private float Telegraph()
         {
             float baseScale = Mathf.Abs(_modelBaseScale.x);
@@ -291,8 +286,8 @@ namespace RackAndRun.Visuals
         }
 
         /// <summary>
-        /// Descente du bassin quand la cuisse avance de <paramref name="thighAngle"/> et le tibia recule d'autant
-        /// par rapport à la verticale : chaque segment perd (1 - cos a) de sa longueur, la jambe entière aussi.
+        /// Descente du bassin quand la cuisse avance de thighAngle et le tibia recule d'autant : chaque segment
+        /// perd (1 - cos a) de sa longueur, la jambe entière aussi.
         /// </summary>
         public static float BraceDrop(float legLength, float thighAngle)
         {

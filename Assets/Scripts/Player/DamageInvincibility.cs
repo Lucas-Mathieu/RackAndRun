@@ -7,7 +7,7 @@ namespace RackAndRun.Player
     /// <summary>
     /// Après un dégât, le joueur est invulnérable un court instant et son modèle clignote.
     /// Évite qu'une rafale ou plusieurs ennemis au contact vident la barre de vie d'un coup.
-    /// Les zones mortelles (chute, eau) tuent quand même : elles passent par <see cref="Health.Kill"/>.
+    /// Les zones mortelles (chute, eau) tuent quand même : elles passent par Health.Kill.
     /// </summary>
     [RequireComponent(typeof(Health))]
     public class DamageInvincibility : MonoBehaviour

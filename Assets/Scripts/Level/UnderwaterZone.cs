@@ -4,11 +4,9 @@ using UnityEngine;
 namespace RackAndRun.Level
 {
     /// <summary>
-    /// Niveau sous l'eau : le joueur y est plus lent, prend son élan et s'arrête avec un peu d'inertie, saute plus
-    /// lentement et coule au lieu de tomber (voir <see cref="MovementMedium"/>). Les hauteurs de saut, de rebond
-    /// (méduses) et de geyser ne changent pas, et les sauts portent plus loin : tout passage du niveau reste faisable.
-    /// À poser une fois dans la scène. Par défaut tout le niveau est immergé ; avec une surface, seul ce qui est
-    /// en dessous l'est (en sortir en plein saut garde la hauteur prévue).
+    /// Niveau sous l'eau : le joueur est plus lent, a de l'inertie et coule au lieu de tomber. Les hauteurs de saut,
+    /// de rebond et de geyser ne changent pas, pour que tout passage reste faisable. Une par scène : tout le niveau
+    /// est immergé, ou seulement ce qui est sous la surface si elle est activée.
     /// </summary>
     public class UnderwaterZone : MonoBehaviour
     {

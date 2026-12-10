@@ -11,9 +11,7 @@ namespace RackAndRun.Player
     /// Tir du personnage avec l'arme de la zone d'arme. Dans la zone de jeu, la souris vise et le clic gauche
     /// presse la détente de l'arme ; un projectile ne part que si l'arme tire réellement (cartouche chambrée,
     /// pas d'incident, sûreté ôtée…). Un clic dans la zone de l'arme ne presse jamais la détente.
-    ///
-    /// Indépendant du <see cref="PlayerController"/> (pilier n°1) : il lit seulement s'il est accroupi pour
-    /// baisser le point de tir, et ne modifie jamais le mouvement.
+    /// Ne lit du PlayerController que l'accroupissement, pour baisser le point de tir.
     /// </summary>
     public class WeaponShooter : MonoBehaviour
     {
@@ -46,7 +44,7 @@ namespace RackAndRun.Player
         [SerializeField] private Vector2 _standingMuzzleOffset = new Vector2(0f, 0.3f);
         [SerializeField] private Vector2 _crouchingMuzzleOffset = new Vector2(0f, -0.3f);
 
-        /// <summary>Direction de visée actuelle (normalisée). Garde sa dernière valeur quand la souris est sur l'arme.</summary>
+        /// <summary>Normalisée. Garde sa dernière valeur quand la souris est sur l'arme.</summary>
         public Vector2 AimDirection { get; private set; } = Vector2.right;
 
         private InputAction _attack;
@@ -177,7 +175,7 @@ namespace RackAndRun.Player
             }
         }
 
-        /// <summary>Un coup est réellement parti de l'arme : on lance ses projectiles dans la zone de jeu.</summary>
+        // Appelé seulement quand un coup est vraiment parti de l'arme.
         private void OnShotFired()
         {
             EnemyBase.ReportGunshot(transform.position);

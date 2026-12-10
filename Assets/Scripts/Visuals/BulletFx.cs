@@ -8,12 +8,9 @@ namespace RackAndRun.Visuals
     /// <summary>
     /// Habillage pixel art d'une balle, purement visuel : flamme de bouche au départ, traçante en vol,
     /// gerbe d'étincelles à l'impact. À poser sur n'importe quel prefab de balle ; ne touche pas au gameplay.
+    /// Pour distinguer impact et fin de vie, on compare l'âge de la balle au champ _lifetime de son projectile
+    /// (lu par réflexion). Sans ce champ, toute destruction affiche un impact.
     /// </summary>
-    /// <remarks>
-    /// La flamme et les étincelles sont des objets indépendants qui se détruisent seuls : ils survivent à la balle.
-    /// Impact ou fin de vie : la balle ne le dit pas, on compare son âge au champ privé <c>_lifetime</c> de son script
-    /// de projectile (lu une fois par réflexion). Sans ce champ, toute destruction en jeu affiche un impact.
-    /// </remarks>
     public class BulletFx : MonoBehaviour
     {
         [Header("Palette (variante joueur / ennemi)")]
@@ -25,7 +22,7 @@ namespace RackAndRun.Visuals
         [Header("Affichage")]
         [Tooltip("Même ordre que les personnages : devant le terrain, derrière le premier plan.")]
         [SerializeField] private int _sortingOrder = 7;
-        [Tooltip("Optionnel. Vide : matériau de sprite par défaut. Conseillé : Sprite-Unlit-Default, pour que les lumières 2D n'assombrissent pas les flammes.")]
+        [Tooltip("Vide : matériau de sprite par défaut. Conseillé : Sprite-Unlit-Default, pour que les lumières 2D n'assombrissent pas les flammes.")]
         [SerializeField] private Material _spriteMaterial;
         [Tooltip("Cache les renderers existants de la balle (rectangle ou cube placeholder).")]
         [SerializeField] private bool _hideOriginalVisual = true;
@@ -179,7 +176,7 @@ namespace RackAndRun.Visuals
             renderer.sprite = _sprites.Tracer;
         }
 
-        /// <summary>Durée de vie déclarée par le script de projectile de la balle, -1 si aucun n'en expose.</summary>
+        // -1 si aucun script de projectile n'expose de durée de vie.
         private float ReadLifetime()
         {
             GetComponents(Components);
@@ -273,7 +270,7 @@ namespace RackAndRun.Visuals
             Place();
         }
 
-        /// <summary>Position calée sur la grille de 16 px du décor.</summary>
+        // Calée sur la grille de 16 px du décor.
         private void Place()
         {
             const float ppu = PixelSprites.PixelsPerUnit;

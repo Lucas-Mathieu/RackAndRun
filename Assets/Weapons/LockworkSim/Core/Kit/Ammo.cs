@@ -3,27 +3,30 @@ using System;
 namespace Lockwork.Sim
 {
     /// <summary>
-    /// A cartridge, as the action and the bench's panel need it. Figures come from the weapon's own sources (its manual's ammunition table, the C.I.P. or
-    /// SAAMI rating); MuzzleVelocity is out of this weapon's barrel, not a catalogue's test barrel.
+    /// Cartouche, avec ce dont la culasse et le banc ont besoin. Valeurs tirées des sources de l'arme (table de munitions du manuel,
+    /// normes C.I.P. ou SAAMI) ; MuzzleVelocity est mesurée avec le canon de cette arme, pas un canon d'essai de catalogue.
     /// </summary>
     public sealed class Cartridge
     {
         public string Name;
-        /// <summary>Bullet (or shot charge) and powder, kg.</summary>
+        /// <summary>Balle (ou charge de plombs) et poudre, kg.</summary>
         public double BulletMass, PowderMass;
-        /// <summary>m/s from this weapon's barrel.</summary>
+        /// <summary>m/s en sortie du canon de cette arme.</summary>
         public double MuzzleVelocity;
-        /// <summary>The rated maximum chamber pressure, Pa (the curve's peak; its shape is the kit's).</summary>
+        /// <summary>Pression maximale nominale en chambre, Pa (le pic de la courbe ; sa forme est celle de la simulation).</summary>
         public double PeakPressure;
-        /// <summary>Bore diameter, m (for the bore area and the spin's inertia).</summary>
+        /// <summary>Calibre de l'âme, m (section et inertie de rotation).</summary>
         public double Bore;
-        /// <summary>Case length, m; rimmed cases headspace on the rim and can't be pushed past the rim of the one above (the PKM's and SVD's 7.62x54R).</summary>
+        /// <summary>
+        /// Longueur de douille, m. Une douille à bourrelet s'appuie sur son bourrelet et ne passe pas derrière celui de la cartouche
+        /// du dessus (7,62x54R des PKM et SVD).
+        /// </summary>
         public double CaseLength; public bool Rimmed;
-        /// <summary>Pellets in a shotshell (0 for a bullet).</summary>
+        /// <summary>Plombs par cartouche de chasse (0 pour une balle).</summary>
         public int Pellets;
         /// <summary>
-        /// The powder gas's speed as it leaves the muzzle over the bullet's (the recoil formula's factor: about 1.5 for pistols and shotguns, 1.75 for rifles).
-        /// Only the recoil and blowback drives read it.
+        /// Vitesse des gaz en sortie de bouche rapportée à celle de la balle (facteur de la formule de recul : environ 1,5 pour
+        /// pistolets et fusils à pompe, 1,75 pour les fusils). Lu seulement par le recul et la culasse non calée.
         /// </summary>
         public double GasFactor = 1.75;
         public double BoreArea => Math.PI * Bore * Bore / 4;
@@ -33,26 +36,27 @@ namespace Lockwork.Sim
 namespace Lockwork.Sim.Kit
 {
     /// <summary>
-    /// A barrel and the shot in it. The bullet runs at constant acceleration (near enough to show it and time the gas), so it is in the bore for 2L/v and
-    /// passes a port at x after 2L/v times the square root of x/L. The pressure curve has the AKM's shape (Mechanism.BorePressure), scaled to the cartridge.
+    /// Canon et coup en cours. La balle accélère de façon constante (assez juste pour l'afficher et caler les gaz) : elle reste 2L/v
+    /// dans l'âme et passe un évent à x au bout de 2L/v fois racine de x/L.
+    /// La courbe de pression a la forme de celle de l'AKM, mise à l'échelle de la cartouche.
     /// </summary>
     public sealed class Barrel
     {
         public readonly Cartridge Round;
-        /// <summary>From the chamber mouth to the muzzle, m.</summary>
+        /// <summary>De l'entrée de chambre à la bouche, m.</summary>
         public double BoreLength;
-        /// <summary>Distance for one turn of the rifling, m (0: smooth).</summary>
+        /// <summary>Pas des rayures, m pour un tour (0 : canon lisse).</summary>
         public double Twist;
-        /// <summary>Where the gas port is along the bore, m (0: none).</summary>
+        /// <summary>Position de l'évent de gaz le long de l'âme, m (0 : aucun).</summary>
         public double GasPortAt;
         public Barrel(Cartridge round, double boreLength) { Round = round; BoreLength = boreLength; }
 
-        // ---- the last shot
-        /// <summary>Seconds since this barrel last fired; very large before.</summary>
+        // Dernier coup
+        /// <summary>Secondes depuis le dernier tir ; très grand avant le premier.</summary>
         public double SinceShot = 1e9;
-        /// <summary>The bullet's way along the bore, m; -1 when none is in it.</summary>
+        /// <summary>Position de la balle dans l'âme, m ; -1 s'il n'y en a pas.</summary>
         public double BulletX = -1;
-        /// <summary>Share of the gas the last shot gave (a weak charge gives less).</summary>
+        /// <summary>Part des gaz donnée par le dernier coup (moins pour une charge faible).</summary>
         public double ShotGas = 1;
 
         public double TimeInBore => 2 * BoreLength / Round.MuzzleVelocity;
@@ -61,7 +65,7 @@ namespace Lockwork.Sim.Kit
         public double BulletSpeed => BulletX < 0 ? 0 : Round.MuzzleVelocity * Math.Min(1, SinceShot / TimeInBore);
         public double BulletSpin => Twist > 0 ? BulletSpeed / Twist : 0;
 
-        /// <summary>Chamber pressure 0..1: climbs as the powder burns, falls as the bullet runs, and dies away after it leaves.</summary>
+        /// <summary>Pression en chambre 0..1 : monte pendant la combustion, baisse quand la balle avance, s'éteint après sa sortie.</summary>
         public double PressureShare
         {
             get
@@ -76,9 +80,9 @@ namespace Lockwork.Sim.Kit
         public double Pressure => PressureShare * Round.PeakPressure * ShotGas;
 
         /// <summary>
-        /// What the shot pushes back on the breech (and so on whatever holds it), N, t seconds after it: the bullet and half the powder accelerating down the
-        /// bore, then the gas jet leaving the muzzle. Integrates to the recoil impulse m v + m_p v GasFactor. What a blowback bolt, a recoiling barrel and the
-        /// shooter's shoulder feel.
+        /// Poussée du coup sur la culasse, N, t secondes après le départ : la balle et la moitié de la poudre qui accélèrent dans l'âme,
+        /// puis le jet de gaz en bouche. L'intégrale donne l'impulsion de recul m v + m_p v GasFactor. C'est ce que ressentent
+        /// une culasse non calée, un canon à recul et l'épaule du tireur.
         /// </summary>
         public double BreechForce(double t)
         {
@@ -88,11 +92,11 @@ namespace Lockwork.Sim.Kit
             double jet = c.PowderMass * c.MuzzleVelocity * (c.GasFactor - 0.5) * ShotGas, tau = JetTime;
             return jet / tau * Math.Exp(-(t - exit) / tau);
         }
-        /// <summary>How long the muzzle's gas jet lasts (its time constant), s.</summary>
+        /// <summary>Constante de temps du jet de gaz en bouche, s.</summary>
         public double JetTime = 0.0006;
 
         internal void Fire(double gas) { SinceShot = 0; BulletX = 0; ShotGas = gas; }
-        /// <summary>Runs the bullet; true on the step it leaves the muzzle.</summary>
+        // Avance la balle ; true au pas où elle sort de la bouche.
         internal bool Step(double h)
         {
             if (SinceShot < 1e8) SinceShot += h;
@@ -104,11 +108,11 @@ namespace Lockwork.Sim.Kit
         }
     }
 
-    /// <summary>A chamber and what is in it.</summary>
+    /// <summary>Une chambre et son contenu.</summary>
     public struct ChamberSlot
     {
         public Chamber State; public RoundKind Kind;
-        /// <summary>A case swollen into it: the extractor tears off its rim. Set by a Stuck round's shot.</summary>
+        /// <summary>Douille gonflée dans la chambre, l'extracteur en arrachera le bourrelet. Posé par le tir d'une cartouche Stuck.</summary>
         public bool Stuck;
         public bool Empty => State == Chamber.Empty;
     }

@@ -2,64 +2,68 @@ using System;
 
 namespace Lockwork.Sim.Kit
 {
-    /// <summary>Which side of a curve a body has to stay on.</summary>
+    // Côté de la courbe où un corps doit rester.
     public enum Side : sbyte { Below = -1, Above = 1 }
 
     /// <summary>
-    /// One body bearing on another, one way only: B stays Below (or Above) a curve of A's place. A slide riding over a hammer and cocking it, a carrier's tail
-    /// stopping a hammer, a revolver's hand turning the cylinder's ratchet, a trigger's bar pushing a striker back, a follower stopping a bolt that would close on
-    /// an empty magazine. While they touch they move as one and each feels the other's mass and forces (a hammer's spring is what makes cocking it hard);
-    /// apart, each goes its own way. Active only while When (if given) is true and both bodies are there.
+    /// Appui à sens unique d'un corps sur un autre : B reste sous (ou sur) une courbe de la position de A. Glissière qui arme le chien,
+    /// queue de porte-culasse qui l'arrête, élévateur qui retient une culasse sur chargeur vide... Au contact, les deux bougent ensemble
+    /// et chacun ressent la masse et les forces de l'autre (c'est le ressort du chien qui rend l'armement dur) ; séparés, chacun va de son côté.
+    /// Actif seulement si When (quand il est donné) est vrai et que les deux corps sont présents.
     /// </summary>
     public sealed class Contact
     {
         public readonly string Id; public readonly Body A, B; public readonly Curve Map; public readonly Side Side;
         public Func<bool> When;
-        /// <summary>How much of the closing speed comes back as they part on impact (0: they stay together).</summary>
+        // Part de la vitesse de rapprochement rendue au choc (0 : ils restent collés).
         public double Bounce;
         public Contact(string id, Body a, Body b, Curve map, Side side) { Id = id; A = a; B = b; Map = map; Side = side; }
         /// <summary>
-        /// Added to the curve (in B's units), read every step: a revolver's hand that works on whichever ratchet tooth it is on (the cylinder's index times its
-        /// pitch), a feed pawl on the next link.
+        /// Décalage ajouté à la courbe (unités de B), relu à chaque pas : main de revolver sur la dent de rochet courante,
+        /// griffe d'alimentation sur le maillon suivant.
         /// </summary>
         public Func<double> Shift;
         double F => Map.At(A.X) + (Shift != null ? Shift() : 0);
-        /// <summary>How far B is clear of the curve (negative: past it).</summary>
+        /// <summary>Distance de B à la courbe (négative : au-delà).</summary>
         public double Gap => Side == Side.Below ? F - B.X : B.X - F;
         internal bool Touching;
     }
 
     /// <summary>
-    /// A sear, a notch, a latch: it holds a body from going past a place in one direction while its nose is up (Engaged), and only if the body was on the
-    /// holding side when the nose came up, or got there after; a nose that rises against the body's flank rides on it until the body passes and then drops in.
-    /// So the order a hammer meets its trigger's hook, its disconnector and its auto-sear comes out of where they are and when each is up, as on the real parts.
-    /// A slide stop, a bolt catch, an open-bolt sear, a cylinder stop, a pump's action lock, a half-cock notch, a grip safety's block: all the same thing.
+    /// Gâchette, cran, verrou : empêche un corps de dépasser une position dans un sens tant que son bec est levé (Engaged), à condition
+    /// que le corps soit du bon côté quand le bec monte ; sinon le bec frotte sur le flanc puis tombe en place quand le corps passe.
+    /// L'ordre dans lequel le chien rencontre gâchette, déconnecteur et gâchette auto découle donc des positions, comme sur les vraies pièces.
+    /// Arrêtoir de culasse, cran de demi-armé, verrou de pompe, sûreté de poignée : même principe.
     /// </summary>
     public sealed class Catch
     {
         public readonly string Id; public readonly Body Body;
-        /// <summary>Where it holds; a weapon may move it (a cylinder stop on the next notch).</summary>
+        // Position de retenue ; une arme peut la déplacer (arrêtoir de barillet sur le cran suivant).
         public double At;
-        /// <summary>The way it stops the body from going: +1 holds it from moving up past At (the body stays at or below), -1 from moving down past it.</summary>
+        /// <summary>Sens de retenue : +1 empêche de monter au-delà de At (le corps reste dessous), -1 de descendre.</summary>
         public readonly int Holds;
-        /// <summary>Whether its nose is up now.</summary>
         public Func<bool> Engaged;
         public Catch(string id, Body body, double at, int holds, Func<bool> engaged) { Id = id; Body = body; At = at; Holds = holds >= 0 ? 1 : -1; Engaged = engaged; }
-        /// <summary>The nose is up in front of the body: it will be held when it gets there.</summary>
+        /// <summary>Bec levé devant le corps : il sera retenu en arrivant.</summary>
         public bool Armed { get; internal set; }
-        /// <summary>The body is on it now.</summary>
+        /// <summary>Le corps est en appui dessus.</summary>
         public bool Holding { get; internal set; }
         public double Gap => Holds > 0 ? At - Body.X : Body.X - At;
-        /// <summary>How far past its place the body may be and still be taken when the nose comes up (a part left a hair off its seat by friction), m or rad.</summary>
+        /// <summary>
+        /// Dépassement toléré pour que le corps soit pris quand le bec monte (pièce laissée un poil hors de son logement par
+        /// le frottement), en m ou rad.
+        /// </summary>
         public double Slack = 5e-5;
         public int TimesCaught;
     }
 
-    /// <summary>A place on a body's travel that does something when the body crosses it one way (Dir +1: as X rises; -1: as it falls; 0: either).</summary>
+    /// <summary>
+    /// Position sur la course d'un corps qui déclenche une action au passage (Dir +1 : X croissant ; -1 : décroissant ; 0 : les deux).
+    /// </summary>
     public sealed class Gate
     {
         public readonly string Id; public readonly Body Body; public readonly double At; public readonly int Dir;
-        /// <summary>Called with the body's speed at the crossing (always positive).</summary>
+        /// <summary>Appelé avec la vitesse du corps au passage (toujours positive).</summary>
         public readonly Action<double> Crossed;
         public Func<bool> When;
         public Gate(string id, Body body, double at, int dir, Action<double> crossed) { Id = id; Body = body; At = at; Dir = dir; Crossed = crossed; }

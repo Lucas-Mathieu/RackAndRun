@@ -3,26 +3,26 @@ using System.Collections.Generic;
 using Lockwork.Sim;
 using UnityEngine;
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     public enum ControlKind
     {
         Trigger,
-        SlideDrag,       // Charging handle (M16), Slide (G17), Fore-end pump (M590)
-        Selector,        // Firing selector / tang safety
-        BoltCatch,       // Bolt catch (M16, see-through glow + click-through) / Slide stop (G17)
-        MagRelease,      // Mag catch button (M16/G17) / Loading port (M590)
-        MagDrag,         // Magazine body (M16/G17): drag up to insert past closed-bolt resistance, or quick-click to TAP
-        PortCover,       // Ejection port cover (M16)
-        ForwardAssist,   // Forward assist (M16)
-        ActionLock,      // Action lock lever (M590)
-        JammedRoundDrag, // Hands-in-chamber clearing: drag wedged double-feed round, stovepipe brass, or wedged tube shell
+        SlideDrag,       // Poignée d'armement (M16), glissière (G17), pompe (M590)
+        Selector,        // Sélecteur de tir, sûreté de queue de culasse
+        BoltCatch,       // Arrêtoir de culasse (M16, visible et cliquable à travers la carcasse) ou de glissière (G17)
+        MagRelease,      // Bouton d'arrêtoir de chargeur (M16, G17), fenêtre de chargement (M590)
+        MagDrag,         // Chargeur (M16, G17) : glisser vers le haut, même culasse fermée, ou clic court pour le taper
+        PortCover,       // Volet de fenêtre d'éjection (M16)
+        ForwardAssist,   // Assistance à la fermeture (M16)
+        ActionLock,      // Levier de verrou de pompe (M590)
+        JammedRoundDrag, // Dégagement à la main : double alimentation, douille en cheminée, cartouche coincée du tube
         LooseRoundDrag   // Cartouche libre tenue à la main (M590) : la glisser jusqu'à la fenêtre de chargement
     }
 
     /// <summary>
-    /// Describes one mouse-interactable control on a weapon (no disassembly).
-    /// Supports both direct mesh/bounds picking and click-through-receiver priority (e.g. M16 BoltCatch).
+    /// Une commande de l'arme manipulable à la souris (pas de démontage). Sélection par maillage ou emprise, avec une
+    /// priorité possible à travers la carcasse (arrêtoir de culasse du M16).
     /// </summary>
     public sealed class WeaponControlZone
     {
@@ -40,17 +40,16 @@ namespace RackRun.Weapons
     }
 
     /// <summary>
-    /// Base interactive weapon controller for Rack &amp; Run powered directly by Lockwork's pure-C# IMechanism physics simulation.
-    /// Handles sub-stepped action simulation, visual recoil kick, ejected brass/shell physics, targeted cutaway/X-ray,
-    /// escalating dynamic &amp; scripted malfunctions with step-by-step fix highlights,
-    /// and exposes a clean 2D-mouse control interface + WeaponState for Enemy AI.
+    /// Base commune des trois armes interactives, animées par la simulation mécanique de Lockwork (IMechanism).
+    /// Gère le recul visuel, les douilles éjectées, la vue en coupe, les incidents (dynamiques et scénarisés) avec la
+    /// mise en évidence des pièces à manipuler, et expose les commandes souris et l'état de l'arme (HUD, IA ennemie).
     /// </summary>
     [DisallowMultipleComponent]
     public abstract class RackRunWeapon : MonoBehaviour
     {
         protected RackRunWeapon() { }
 
-        /// <summary>Valeurs de départ des incidents propres à l'arme (gardées tant qu'elles ne sont pas changées dans l'Inspector).</summary>
+        // Valeurs de départ des incidents propres à l'arme, gardées tant qu'elles ne sont pas changées dans l'Inspector.
         protected RackRunWeapon(MalfunctionSettings defaults)
         {
             _malfunctionSettings = defaults;
@@ -97,7 +96,7 @@ namespace RackRun.Weapons
             public Vector3 Scale;
         }
 
-        // ---- Readable Weapon State & Malfunction Telemetry (for HUD & Enemy AI) ----
+        // État de l'arme et incident en cours, lus par le HUD et l'IA ennemie
         public WeaponState State { get; private set; } = WeaponState.Ready;
         public MalfunctionType ActiveMalfunction { get; protected set; } = MalfunctionType.None;
         public float CurrentMalfunctionRisk { get; protected set; }
@@ -120,7 +119,7 @@ namespace RackRun.Weapons
         bool _prevMagSeated;
         int _prevTubeRounds;
 
-        // Simulation & stylish recoil feel
+        // Simulation et recul visuel
         public float SimTimeScale = 1.0f;
         Vector3 _baseWorldPos;
         Quaternion _baseWorldRot;
@@ -130,18 +129,18 @@ namespace RackRun.Weapons
         float _recoilPitch, _recoilPitchVel;
         float _recoilRoll, _recoilRollVel;
 
-        // Smooth quick-rack helper
+        // Armement rapide animé
         protected bool QuickRacking;
         protected float QuickRackTimer;
         protected bool QuickRackPushHome;
 
-        // Magazine eject/insert animation
+        // Éjection et insertion du chargeur
         protected bool MagOut;
-        protected float MagSlideT; // 0 = seated, 1 = fully dropped out
+        protected float MagSlideT; // 0 = engagé, 1 = complètement sorti
         protected float MagButtonHold;
         protected bool IsDraggingAnyControl;
 
-        // Live ejected brass/shell pool (rotates around true center of mass)
+        // Douilles et cartouches éjectées en vol (elles tournent autour de leur centre de masse)
         readonly List<EjectedShell> _shells = new List<EjectedShell>();
         sealed class EjectedShell
         {
@@ -196,7 +195,7 @@ namespace RackRun.Weapons
             for (int i = 0; i < node.childCount; i++)
             {
                 var child = node.GetChild(i);
-                // Never cache duplicate round meshes stored inside LoadedRounds or TubeShells
+                // Les copies de cartouches rangées sous LoadedRounds et TubeShells ne sont pas des pièces
                 if (child.name == "LoadedRounds" || child.name == "TubeShells") continue;
                 if (!Parts.ContainsKey(child.name))
                 {
@@ -275,16 +274,17 @@ namespace RackRun.Weapons
         protected virtual float RecoilPitchImpulse => 0.75f;
         protected virtual float RecoilBoltKickScale => 0.0012f;
 
-        // ---- Sons ----
+        // Sons
 
-        /// <summary>Les prises propres à l'arme qui remplacent les génériques (racines de fichiers dans Resources/Sfx).</summary>
+        // Prises propres à l'arme qui remplacent les génériques (racines de fichiers dans Resources/Sfx).
         protected virtual IReadOnlyDictionary<WeaponSfxId, string> WeaponSoundStems => null;
-        /// <summary>Vitesse (m/s) de la pièce principale à laquelle sa butée arrière sonne à plein volume (Lockwork : Recoil.RearLoud).</summary>
+        // Vitesse (m/s) de la pièce principale à laquelle sa butée arrière sonne à plein volume
+        // (Lockwork : Recoil.RearLoud).
         protected virtual float DefaultRearLoudSpeed => 3f;
-        /// <summary>Idem pour le retour en batterie (Lockwork : Recoil.HomeLoud).</summary>
+        // Idem pour le retour en batterie (Lockwork : Recoil.HomeLoud).
         protected virtual float DefaultHomeLoudSpeed => 3.5f;
 
-        /// <summary>Joue un bruit mécanique de l'arme (volume relatif, multiplié par les volumes de l'Inspector).</summary>
+        // Volume relatif, multiplié par les volumes de l'Inspector.
         protected void PlaySfx(WeaponSfxId id, float volume)
         {
             if (_voice == null || volume <= 0f) return;
@@ -299,7 +299,7 @@ namespace RackRun.Weapons
             WeaponSfx.Play(clip, volume * _sounds.MechanicsVolume * _sounds.MasterVolume, _sounds.PitchJitter);
         }
 
-        /// <summary>Trace dans la Console le bruit joué (et l'incident en cours s'il y en a un). Messages en anglais.</summary>
+        // Messages de Console en anglais.
         void LogSound(WeaponSfxId id, AudioClip clip)
         {
             if (!_logSoundsToConsole || !Application.isPlaying) return;
@@ -308,10 +308,8 @@ namespace RackRun.Weapons
             Debug.Log($"[WeaponSfx] {WeaponDisplayName}: playing sound {id} ({clipName}){incident}", this);
         }
 
-        /// <summary>
-        /// Chargeur engagé ou retiré, cartouche entrée dans le tube : lus sur l'état de la simulation à chaque image, quel
-        /// que soit le geste qui les a produits (glisser, clic, raccourci de test).
-        /// </summary>
+        // Chargeur engagé ou retiré, cartouche entrée dans le tube : lus sur l'état de la simulation à chaque image,
+        // quel que soit le geste qui les a produits (glisser, clic, raccourci de test).
         void UpdateStateSounds()
         {
             bool seated = Action.MagSeated;
@@ -328,35 +326,35 @@ namespace RackRun.Weapons
             _prevTubeRounds = tube;
         }
 
-        /// <summary>La pièce principale tirée ou accompagnée à la main : frottement sur ses rails et ressort récupérateur.</summary>
+        // Pièce principale tirée ou accompagnée à la main : frottement sur ses rails et ressort récupérateur.
         void UpdateRailsSound()
         {
             float speed = Mathf.Abs((float)Action.V);
-            // Un cycle de tir dure un vingtième de seconde et a ses deux chocs : seule une main lente fait frotter
+            // Un cycle de tir dure un vingtième de seconde et a ses deux chocs : seule une main lente fait frotter.
             bool byHand = (IsDraggingAnyControl || QuickRacking) && speed < 3f;
             float shut = Action.Stroke > 1e-6 ? Mathf.Clamp01((float)(Action.S / Action.Stroke)) : 0f;
             WeaponSfx.Rails(this, byHand ? speed : 0f, shut, _sounds.RailsVolume * _sounds.MasterVolume);
         }
 
-        // ---- Malfunction Virtual Hooks ----
+        // Incidents
 
-        /// <summary>List of malfunctions supported by this weapon (used by the HUD test drawer).</summary>
+        /// <summary>Incidents que l'arme sait produire (liste des boutons de test du HUD).</summary>
         public virtual MalfunctionType[] SupportedMalfunctions => Array.Empty<MalfunctionType>();
 
-        /// <summary>True while passive risk builds (e.g. M16 ejection port dust cover is open).</summary>
+        /// <summary>Vrai tant que le risque monte tout seul (volet de fenêtre du M16 ouvert, par exemple).</summary>
         public virtual bool IsPassiveRiskActive => false;
         public virtual string PassiveRiskReason => "";
 
-        /// <summary>Triggers a specific malfunction immediately (scripted level event or HUD test button).</summary>
+        /// <summary>Déclenche tout de suite un incident (événement scénarisé ou bouton de test du HUD).</summary>
         public virtual void TriggerMalfunction(MalfunctionType type, bool fromDynamicRoll = false) { }
 
-        /// <summary>Called each frame to refresh active malfunction status, live clearing instructions, and fix-highlight targets.</summary>
+        // Appelé à chaque image : état de l'incident, consigne affichée et pièces à mettre en évidence.
         protected virtual void UpdateMalfunctionState(float dt) { }
 
-        /// <summary>Populates the transforms that should pulse-highlight right now to guide the player's next fix action.</summary>
+        // Pièces qui doivent clignoter maintenant pour guider le prochain geste du joueur.
         protected virtual void CollectFixHighlightParts(List<Transform> targets) { }
 
-        /// <summary>Optional dynamic malfunction roll invoked right after a shot or during cycling.</summary>
+        // Tirage d'un incident dynamique, juste après un coup.
         protected virtual void OnShotForDynamicRisk() { }
 
         public void SetDynamicMode(DynamicMalfunctionPreset preset)
@@ -526,7 +524,7 @@ namespace RackRun.Weapons
             Action.OnCaught += PlayCatchSound;
         }
 
-        /// <summary>Une pièce en butée : la pièce principale à ses deux bouts, le volet de fenêtre, la poignée d'armement.</summary>
+        // Pièce en butée : la pièce principale à ses deux bouts, le volet de fenêtre, la poignée d'armement.
         void PlayImpactSound(string id, float v, MemberEnd end)
         {
             if (id == Action.MainMember)
@@ -536,13 +534,13 @@ namespace RackRun.Weapons
                 if (end == MemberEnd.Max) PlaySfx(WeaponSfxId.CarrierRear, Mathf.Clamp01(v / Mathf.Max(0.01f, rear)));
                 else PlaySfx(WeaponSfxId.CarrierHome, Mathf.Clamp01(v / Mathf.Max(0.01f, home)));
             }
-            // Volet de tôle emboutie claquant sur sa butée, puis repris par son loquet
+            // Volet de tôle emboutie qui claque sur sa butée, puis repris par son loquet
             else if (id == "cover" && end == MemberEnd.Max && v > 0.5f) PlaySfx(WeaponSfxId.SeatSheet, Mathf.Clamp01(v / 40f) * 0.5f);
             else if (id == "cover" && end == MemberEnd.Min && v > 0.2f) PlaySfx(WeaponSfxId.Detent, 0.5f);
             else if (id == "handle" && end == MemberEnd.Min && v > 0.05f) PlaySfx(WeaponSfxId.SeatSmall, Mathf.Clamp01(v / 2f));
         }
 
-        /// <summary>Un cran qui prend une pièce : chien armé ou relâché par le séparateur, culasse prise ouverte, verrou de pompe.</summary>
+        // Cran qui prend une pièce : chien armé ou relâché par le séparateur, culasse prise ouverte, verrou de pompe.
         void PlayCatchSound(string id)
         {
             switch (id)
@@ -597,7 +595,7 @@ namespace RackRun.Weapons
             if (_recentShotTimer > 0f) _recentShotTimer = Mathf.Max(0f, _recentShotTimer - realDt);
             if (LastClearedTimer > 0f) LastClearedTimer = Mathf.Max(0f, LastClearedTimer - realDt);
 
-            // Passive fouling buildup (e.g. M16 dust cover left open in the jungle!)
+            // Encrassement passif (volet de fenêtre du M16 laissé ouvert dans la jungle, par exemple)
             if (IsPassiveRiskActive && DynamicMultiplier > 0f && ActiveMalfunction == MalfunctionType.None)
             {
                 CurrentMalfunctionRisk = Mathf.Min(
@@ -728,7 +726,7 @@ namespace RackRun.Weapons
             }
         }
 
-        // ---- Unified Interactive Control API (100% Mouse-Only) ----
+        // Commandes de l'arme, appelées par l'interaction souris
 
         public virtual void SetTrigger(bool pulled)
         {
@@ -756,19 +754,19 @@ namespace RackRun.Weapons
         public virtual void EndSlideDrag() { IsDraggingAnyControl = false; }
         public virtual void OnSlideQuickClick() { }
 
-        // Physics drag-up + click-tap magazine insertion (Option B)
+        // Chargeur : glissé vers le haut pour l'insérer, ou clic court pour le taper
         public virtual void BeginMagDrag() { IsDraggingAnyControl = true; }
         public virtual void UpdateMagDrag(float metersUp) { }
 
         /// <summary>
-        /// Glisser du chargeur avec le déplacement complet du pointeur depuis la saisie (repère de l'arme) :
-        /// un chargeur libre suit le pointeur dans le plan, un chargeur engagé sous le puits ne garde que
-        /// <paramref name="metersUp"/>, la composante le long de l'axe d'insertion.
+        /// Glisser du chargeur avec le déplacement complet du pointeur depuis la saisie (repère de l'arme) : un chargeur
+        /// libre suit le pointeur dans le plan, un chargeur engagé sous le puits ne garde que metersUp, la composante le
+        /// long de l'axe d'insertion.
         /// </summary>
         public virtual void UpdateMagDrag(float metersUp, Vector3 localDeltaMeters) { UpdateMagDrag(metersUp); }
         public virtual void EndMagDrag(bool wasQuickClick) { IsDraggingAnyControl = false; }
 
-        // Hands-in-chamber clearing drag (Double Feed / Stovepipe / Tube Double Feed)
+        // Dégagement à la main (double alimentation, cheminée, double alimentation du tube)
         public virtual void BeginJammedRoundDrag(WeaponControlZone zone) { IsDraggingAnyControl = true; }
         public virtual void UpdateJammedRoundDrag(WeaponControlZone zone, Vector3 localDeltaMeters) { }
         public virtual void EndJammedRoundDrag(WeaponControlZone zone) { IsDraggingAnyControl = false; }
@@ -793,7 +791,7 @@ namespace RackRun.Weapons
         public virtual void ToggleMagazineOrLoad() { }
         public virtual void ToggleHoldOpenOrRelease() { }
 
-        /// <summary>Weapon-local axis along which the magazine slides UP into the magwell.</summary>
+        /// <summary>Axe local de l'arme le long duquel le chargeur monte dans le puits.</summary>
         public virtual Vector3 MagInsertAxisLocal => Vector3.up;
 
         public Vector2 GetSlideAxisScreenDir(Camera cam)
@@ -834,7 +832,10 @@ namespace RackRun.Weapons
             return (pixels / pxPer10cm) * 0.10f;
         }
 
-        /// <summary>Converts a 2D screen pixel delta into an approximate 3D weapon-local displacement in metres (in the camera plane).</summary>
+        /// <summary>
+        /// Convertit un déplacement en pixels écran en déplacement approché (m) dans le repère de l'arme, dans le plan
+        /// de la caméra.
+        /// </summary>
         public Vector3 ScreenDeltaToWeaponLocal(Camera cam, Vector2 screenDeltaPx)
         {
             if (!cam) return new Vector3(0f, screenDeltaPx.y * 0.0005f, screenDeltaPx.x * 0.0005f);
@@ -847,7 +848,7 @@ namespace RackRun.Weapons
             return transform.InverseTransformDirection(worldDelta);
         }
 
-        // ---- Vue de l'arme et objets libres (chargeur de rechange, cartouches à la main) ----
+        // Vue de l'arme et objets libres (chargeur de rechange, cartouches à la main)
 
         Rect _viewAreaLocal;
         float _viewHiddenBelow;
@@ -856,9 +857,9 @@ namespace RackRun.Weapons
         /// <summary>
         /// Indique à l'arme la partie visible à l'écran, dans son plan latéral (x = Z local vers la bouche du canon,
         /// y = Y local). Elle s'en sert pour faire sortir le chargeur éjecté du champ et présenter les objets libres
-        /// dans le coin bas gauche. À appeler chaque frame par ce qui cadre l'arme.
-        /// <paramref name="hiddenBelowY"/> : hauteur (Y local) sous laquelle plus rien n'est visible, bandeaux d'interface
-        /// compris. C'est le bas de l'écran, plus bas que le bas de la vue quand un bandeau la borde.
+        /// dans le coin bas gauche. À appeler chaque image par ce qui cadre l'arme.
+        /// hiddenBelowY : hauteur (Y local) sous laquelle plus rien n'est visible, bandeaux d'interface compris. C'est le
+        /// bas de l'écran, plus bas que le bas de la vue quand un bandeau la borde.
         /// </summary>
         public void SetViewArea(Rect areaInSidePlane, float hiddenBelowY)
         {
@@ -872,23 +873,21 @@ namespace RackRun.Weapons
             SetViewArea(areaInSidePlane, areaInSidePlane.yMin);
         }
 
-        /// <summary>Hauteur sous laquelle un objet a quitté l'écran, pour la vue fournie ou pour <paramref name="fallback"/>.</summary>
+        // Hauteur sous laquelle un objet a quitté l'écran, pour la vue fournie ou à défaut pour fallback.
         protected float GetViewHiddenBelow(Rect fallback)
         {
             return _hasViewArea ? _viewHiddenBelow : fallback.yMin;
         }
 
-        /// <summary>Vue fournie par le cadrage, ou <paramref name="fallback"/> si personne ne cadre l'arme (caméra libre).</summary>
+        // Vue fournie par le cadrage, ou fallback si personne ne cadre l'arme (caméra libre).
         protected Rect GetViewArea(Rect fallback)
         {
             return _hasViewArea ? _viewAreaLocal : fallback;
         }
 
-        /// <summary>
-        /// Hauteur sur la course d'insertion (m, depuis la position « sorti sous le puits ») à laquelle le haut du
-        /// chargeur atteint l'ouverture du puits : bas de <paramref name="wellBody"/> (carcasse inférieure, carcasse
-        /// du pistolet). <paramref name="magSeatedRect"/> : emprise du chargeur engagé.
-        /// </summary>
+        // Hauteur sur la course d'insertion (m, depuis la position « sorti sous le puits ») à laquelle le haut du
+        // chargeur atteint l'ouverture du puits, c'est-à-dire le bas de wellBody (carcasse inférieure, carcasse du
+        // pistolet). magSeatedRect : emprise du chargeur engagé.
         protected float ComputeMagwellEntryRise(Rect magSeatedRect, Transform wellBody, Vector3 insertAxis, float dropMeters)
         {
             float rise;
@@ -902,7 +901,8 @@ namespace RackRun.Weapons
                 if (well.height <= 0f) well = ComputeSideRect(wellBody, includeChildren: true);
                 if (well.height > 0f)
                 {
-                    // Sorti, le haut du chargeur est à « haut engagé - course » ; il touche l'ouverture en remontant jusqu'au bas du puits
+                    // Sorti, le haut du chargeur est à « haut engagé moins la course » : il touche l'ouverture en
+                    // remontant jusqu'au bas du puits.
                     float axisY = Mathf.Max(0.2f, insertAxis.normalized.y);
                     rise = dropMeters - (magSeatedRect.yMax - well.yMin) / axisY;
                 }
@@ -914,7 +914,8 @@ namespace RackRun.Weapons
             return Mathf.Clamp(rise, 0.005f, dropMeters - 0.02f);
         }
 
-        /// <summary>Emprise des maillages de <paramref name="root"/> (et de ses enfants si demandé) dans le plan latéral de l'arme (x = Z local, y = Y local), pose actuelle.</summary>
+        // Emprise des maillages de root (et de ses enfants si demandé) dans le plan latéral de l'arme
+        // (x = Z local, y = Y local), dans la pose actuelle.
         protected Rect ComputeSideRect(Transform root, bool includeChildren = true)
         {
             if (!root) return new Rect(0f, 0f, 0f, 0f);

@@ -4,13 +4,12 @@ using Lockwork.M16A3;
 using Lockwork.Sim;
 using UnityEngine;
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     /// <summary>
-    /// Interactive M16A3 (SAFE/SEMI/AUTO) and M16A2 (SAFE/SEMI/3-RD BURST) powered directly by Lockwork's M16Action,
-    /// with USGI ambidextrous selector, live vertex-deformed springs, non-self-closing dust cover (passive fouling risk
-    /// while open), through-receiver glowing clickable BoltCatch, targeted cutaway, Option-B closed-bolt magazine
-    /// drag/tap seating, and full hands-in-chamber malfunction clearing.
+    /// M16A3 (sûreté / coup par coup / rafale libre) et M16A2 (rafale de 3) interactifs, pilotés par le M16Action de Lockwork.
+    /// Le cache-poussière ne se referme jamais seul (risque passif tant qu'il est ouvert), le chargeur se pousse ou se tape
+    /// sous culasse fermée et les incidents se dégagent à la main dans la chambre écorchée.
     /// </summary>
     public sealed class M16InteractiveWeapon : RackRunWeapon
     {
@@ -19,9 +18,9 @@ namespace RackRun.Weapons
 
         public bool IsA2;
 
-        // ---- Bande de coupe du cache-poussière ouvert : montre le haut du chargeur sans faire disparaître tout le clapet ----
+        // Bande de coupe du cache-poussière ouvert : montre le haut du chargeur sans faire disparaître tout le clapet.
         [Header("Cache-poussière : bande de coupe")]
-        [Tooltip("Largeur (en millimètres) de la bande invisible verticale ouverte dans le cache-poussière lorsqu'il est rabattu (79 mm = toute la largeur du clapet).")]
+        [Tooltip("Largeur (mm) de la bande invisible verticale découpée dans le cache-poussière ouvert (79 mm = toute la largeur du clapet).")]
         [SerializeField, Range(10f, 64f)] private float _dustCoverSlotWidthMm = 36f;
 
         [Header("Aide au clic : arrêtoir / verrou de chargeur")]
@@ -29,25 +28,24 @@ namespace RackRun.Weapons
         [SerializeField, Range(4f, 28f)] private float _favoredButtonPickRadiusPx = 14f;
         [Tooltip("Rayon de marge (px) de l'autre bouton lorsqu'ils sont tous les deux actifs.")]
         [SerializeField, Range(2f, 24f)] private float _otherButtonPickRadiusPx = 10f;
-        [Tooltip("Avantage subtil (px) donné au bouton favorisé exactement à la jonction entre les deux.")]
+        [Tooltip("Avance (px) donnée au bouton favorisé à la jonction entre les deux.")]
         [SerializeField, Range(0f, 10f)] private float _favoredButtonBiasPx = 3f;
 
-        // ---- Finition du groupe culasse : acier phosphaté, distinct de la carcasse en aluminium anodisé ----
         [Header("Finition du porte-culasse")]
-        [Tooltip("Porte-culasse et culasse en acier phosphaté (parkérisé), comme sur une vraie arme : gris mat, un peu plus clair " +
-                 "et moins réfléchissant que la carcasse en aluminium anodisé noir. Permet de voir d'un coup d'œil si la culasse est ouverte.")]
+        [Tooltip("Porte-culasse et culasse en acier phosphaté : gris mat, plus clair et moins réfléchissant que la carcasse " +
+                 "en aluminium anodisé noir. On voit d'un coup d'œil si la culasse est ouverte.")]
         [SerializeField] private bool _phosphateBoltCarrier = true;
         [Tooltip("Éclaircissement de la couleur de base du groupe culasse (multiplicateur linéaire, 1 = texture d'origine).")]
         [SerializeField, Range(1f, 3f)] private float _phosphateBrightness = 1.7f;
         [Tooltip("Teinte du phosphate (gris légèrement chaud).")]
         [SerializeField] private Color _phosphateHue = new Color(0.98f, 0.97f, 0.93f, 1f);
-        [Tooltip("Part métallique du phosphate : bas = revêtement mat qui renvoie la lumière comme une surface grise, pas comme un miroir.")]
+        [Tooltip("Part métallique du phosphate : bas = revêtement mat, qui renvoie la lumière comme une surface grise et non comme un miroir.")]
         [SerializeField, Range(0f, 1f)] private float _phosphateMetallic = 0.3f;
         [Tooltip("Brillant du phosphate (la carcasse anodisée reste plus satinée).")]
         [SerializeField, Range(0f, 1f)] private float _phosphateSmoothness = 0.42f;
 
         [Header("Cache-poussière : ouverture à la main")]
-        [Tooltip("Vitesse (degrés par seconde) à laquelle le doigt accompagne le clapet jusqu'en position ouverte (184,5°). 600 = environ 0,3 s.")]
+        [Tooltip("Vitesse (°/s) à laquelle le doigt accompagne le clapet jusqu'en position ouverte (184,5°). 600 = environ 0,3 s.")]
         [SerializeField, Range(90f, 3000f)] private float _coverOpenSpeedDeg = 600f;
 
         const float DustCoverSlotCenterZ = -0.044f;
@@ -77,7 +75,7 @@ namespace RackRun.Weapons
         Mesh _caseMesh;
         bool _shownSpent;
 
-        // Second visible cartridge wedged inside cutaway chamber during a Double Feed
+        // Seconde cartouche visible, coincée dans la chambre pendant une double alimentation
         GameObject _jammedRound2;
         MeshRenderer _jammedRound2R;
 
@@ -92,7 +90,7 @@ namespace RackRun.Weapons
         float _buttonTravel;
         float _releaseTimer;
         float _magReleaseGuardTimer; // évite un clic accidentel sur le verrou de chargeur juste après l'arrêtoir de culasse
-        float _boltCatchGuardTimer;  // symétrique : évite un clic accidentel sur l'arrêtoir juste après l'éjection du chargeur
+        float _boltCatchGuardTimer;  // et l'inverse, juste après l'éjection du chargeur
         float _assistHoldTimer;
         bool _closingCover;
         bool _openingCover;
@@ -104,12 +102,12 @@ namespace RackRun.Weapons
         float _stackHold;
         int _droppedMagRounds;
 
-        // ---- Option-B Magazine Drag / Closed-Bolt Resistance / Tap-Rack ----
+        // Glisser du chargeur, résistance sous culasse fermée, tape sur le talon
         bool _magUnseated;
         bool _draggingMag;
         bool _pullingSeatedMag;
         bool _startedPullFromSeated;
-        float _magDropNow;         // Current visual drop distance (0 = seated, 0.007 = unseated on closed bolt, 0.019 = recoil-shaken, 0.135 = out)
+        float _magDropNow;         // descente affichée (m) : 0 engagé, 0,007 bloqué sous culasse fermée, 0,019 délogé par le recul, 0,135 sorti
         float _magDragStartDrop;
         ClosedBoltPushTracker _closedBoltPush;
         bool _hitClosedBoltWall;
@@ -135,7 +133,7 @@ namespace RackRun.Weapons
         const float UnseatedClosedBoltDrop = 0.007f;
         const float UnseatedRecoilDrop = 0.019f;
 
-        // ---- Malfunction States ----
+        // Incidents
         bool _outOfBattery;
         bool _outOfBatterySettled;
         bool _doubleFeedActive;
@@ -143,7 +141,7 @@ namespace RackRun.Weapons
         MalfunctionType _pendingDynamic = MalfunctionType.None;
         bool _pendingDynamicArmed;
 
-        // Hands-in-chamber jammed round drag state
+        // Cartouche coincée tirée à la main hors de la chambre
         bool _draggingJammed;
         Vector3 _jamDragOffset;
         float _nextJamTensionSound;
@@ -166,7 +164,7 @@ namespace RackRun.Weapons
         const float LatchReleasedDeg = 8f;
         const float LatchRideDeg = 4.6f;
         const float LatchRecess = 0.0048f;
-        const double OutOfBatteryStopX = 0.0095; // 9.5 mm short of battery — bolt lugs visibly unlocked in cutaway
+        const double OutOfBatteryStopX = 0.0095; // 9,5 mm avant la fermeture : tenons de culasse visiblement déverrouillés
 
         static readonly float[] FeedT = { 0, 0.05f, 0.10f, 0.15f, 0.20f, 0.25f, 0.30f, 0.35f, 0.40f, 0.45f, 0.50f, 0.525f, 0.55f, 0.575f, 0.60f, 0.625f, 0.65f, 0.675f, 0.70f, 0.725f, 0.75f, 1f };
         static readonly float[] FeedHeadY = { -10.58f, -10.5f, -10.5f, -10.5f, -10.5f, -10.5f, -10.0f, -9.6f, -9.6f, -9.6f, -9.6f, -9.6f, -7.6f, -6.0f, -5.9f, -5.7f, -5.2f, -2.8f, -1.4f, -0.6f, 0f, 0f };
@@ -191,7 +189,7 @@ namespace RackRun.Weapons
         protected override float RecoilPitchImpulse => 0.55f;
         protected override float RecoilBoltKickScale => 0.0012f;
 
-        // Sons propres au M16 (Lockwork, M16Weapon.Sounds) : son coup de 5,56, son porte-culasse et son sélecteur
+        // Sons propres au M16 (Lockwork, M16Weapon.Sounds) : coup de 5,56, porte-culasse et sélecteur
         static readonly Dictionary<WeaponSfxId, string> SoundStems = new Dictionary<WeaponSfxId, string>
         {
             { WeaponSfxId.Shot, "m16_shot" },
@@ -225,10 +223,10 @@ namespace RackRun.Weapons
             _a = new M16Action(_lower);
             Action = _a;
 
-            // Start realistic: 29 in magazine + 1 live in chamber, cocked, selector on SAFE, dust cover CLOSED
+            // État de départ : 29 au chargeur + 1 chambrée, chien armé, sélecteur sur sûreté, cache-poussière fermé
             _a.SetMagazine(29, null, MagKind.Good);
             _a.DebugChamber(RoundKind.Good);
-            _a.Mode = 0; // SAFE
+            _a.Mode = 0; // sûreté
             _selDeg = 90f;
             _heldMagRounds = 29;
 
@@ -270,7 +268,7 @@ namespace RackRun.Weapons
                     _caseMesh = BuildSpentCaseMesh(_roundMesh, 0.0448f);
                 }
 
-                // Create secondary cartridge visual for realistic two-round Double Feed display in cutaway
+                // Seconde cartouche, affichée dans la chambre pendant une double alimentation
                 _jammedRound2 = new GameObject("DoubleFeedRound2");
                 _jammedRound2.transform.SetParent(transform, false);
                 var mf2 = _jammedRound2.AddComponent<MeshFilter>();
@@ -421,23 +419,23 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Targeted CNC-milled Half-Cutaway: ONLY opens rounded machined windows over the bolt, chamber, FCG,
-        /// and magazine! Carry handle, buttstock, handguard, grip, sights, muzzle, and barrel forward of chamber stay 100% solid.
+        /// Écorché ciblé : fenêtres arrondies sur la culasse, la chambre, la mécanique de détente et le chargeur.
+        /// Poignée de transport, crosse, garde-main, poignée, organes de visée et canon devant la chambre restent pleins.
         /// </summary>
         protected override Dictionary<string, CutawayRule> GetCutawayRules()
         {
             float chZ = _round != null ? _round.Pos.z : 0f;
             Color steelRim = new Color(0.84f, 0.88f, 0.93f, 1f);
-            Color chamberRim = new Color(0.92f, 0.82f, 0.64f, 1f); // subtle warm machined highlight around chamber
+            Color chamberRim = new Color(0.92f, 0.82f, 0.64f, 1f); // liseré chaud autour de la chambre
             Color coverRim = new Color(0.68f, 0.73f, 0.79f, 1f);   // liseré gris sobre, comme la fente de la pompe du M590
             return new Dictionary<string, CutawayRule>(StringComparer.Ordinal)
             {
-                // Upper receiver: rounded CNC pocket exposing carrier, bolt head, cam pin & chamber; carry handle stays solid!
+                // Carcasse supérieure : porte-culasse, tête de culasse, tenon de came et chambre ; la poignée de transport reste pleine
                 { "UpperReceiver", CutawayRule.RoundedWindow(chZ - 0.168f, chZ + 0.064f, -0.028f, 0.032f, cornerRadiusMm: 11f, rimMm: 1.8f, rimColor: steelRim) },
-                // Lower receiver: rounded CNC pocket exposing hammer, trigger, sear, disconnector, auto-sear & magwell
+                // Carcasse inférieure : chien, détente, gâchette, déconnecteur, gâchette auto et puits de chargeur
                 { "LowerReceiver", CutawayRule.RoundedWindow(chZ - 0.138f, chZ + 0.048f, -0.115f, 0.012f, cornerRadiusMm: 10f, rimMm: 1.8f, rimColor: steelRim) },
                 { "LowerReceiver_A2", CutawayRule.RoundedWindow(chZ - 0.138f, chZ + 0.048f, -0.115f, 0.012f, cornerRadiusMm: 10f, rimMm: 1.8f, rimColor: steelRim) },
-                // Barrel extension + chamber end of barrel ONLY
+                // Extension de canon et seulement le bout du canon côté chambre
                 { "BarrelExtension", CutawayRule.FullHalf(rimMm: 1.5f, rimColor: chamberRim) },
                 { "Barrel", CutawayRule.RoundedWindow(chZ - 0.016f, chZ + 0.066f, -0.022f, 0.024f, cornerRadiusMm: 6f, rimMm: 1.5f, rimColor: chamberRim) },
                 // Tout ce qui recouvre la chambre côté tireur : écrou de canon, bague delta et début du garde-main.
@@ -450,7 +448,7 @@ namespace RackRun.Weapons
                 { "HandguardBottom", CutawayRule.RoundedWindow(chZ + 0.012f, chZ + 0.074f, -0.024f, 0.024f, cornerRadiusMm: 7f, rimMm: 1.5f, rimColor: steelRim) },
                 { "HandguardLinerTop", CutawayRule.RoundedWindow(chZ + 0.012f, chZ + 0.074f, -0.024f, 0.024f, cornerRadiusMm: 7f, rimMm: 1.2f, rimColor: steelRim) },
                 { "HandguardLinerBottom", CutawayRule.RoundedWindow(chZ + 0.012f, chZ + 0.074f, -0.024f, 0.024f, cornerRadiusMm: 7f, rimMm: 1.2f, rimColor: steelRim) },
-                // Magazine body: full side slice with crisp machined aluminum rim so all 30 rounds & curved spring stay crystal clear
+                // Corps du chargeur ouvert sur tout un flanc : les 30 cartouches et le ressort courbe restent visibles
                 { "Magazine", CutawayRule.FullHalf(rimMm: 1.4f, rimColor: steelRim) },
                 // Cache-poussière : ouvert, une bande verticale invisible traverse le clapet au-dessus du chargeur
                 // sans prendre toute sa largeur (les côtés gauche et droit restent pleins, l'axe de charnière aussi).
@@ -462,11 +460,8 @@ namespace RackRun.Weapons
             };
         }
 
-        /// <summary>
-        /// Bande verticale invisible du cache-poussière ouvert (analogue à la fente horizontale de la pompe du M590).
-        /// La plage Y dépasse le clapet ouvert en haut et en bas pour ne tracer que deux bords verticaux droits,
-        /// sans cadre ni coins arrondis.
-        /// </summary>
+        // Bande verticale invisible du cache-poussière ouvert (comme la fente horizontale de la pompe du M590).
+        // La plage Y dépasse le clapet en haut et en bas : seuls deux bords verticaux droits sont tracés, sans cadre ni coins.
         Vector4 DustCoverBandWindow()
         {
             float halfW = 0.0005f * Mathf.Clamp(_dustCoverSlotWidthMm, 10f, 64f);
@@ -479,7 +474,7 @@ namespace RackRun.Weapons
             return CutawayRule.RoundedWindow(w.x, w.y, w.z, w.w, cornerRadiusMm: 0f, rimMm: rimMm, rimColor: rimColor);
         }
 
-        /// <summary>Applique (ou retire) la finition phosphatée sur les pièces du groupe culasse.</summary>
+        // Applique ou retire la finition phosphatée du groupe culasse.
         void ApplyBoltCarrierFinish()
         {
             if (Cutaway == null) return;
@@ -537,8 +532,8 @@ namespace RackRun.Weapons
             if (_catch != null && _catch.T) _boltCatchZone.Parts.Add(_catch.T);
             Controls.Add(_boltCatchZone);
 
-            // Uniquement le bouton poussoir visible sur le flanc droit (et pas la barre MagCatch sur l'autre flanc,
-            // qui déborde juste à côté de l'arrêtoir de culasse et provoquait des clics accidentels).
+            // Seulement le bouton visible sur le flanc droit : la barre MagCatch de l'autre flanc déborde juste à côté
+            // de l'arrêtoir de culasse et provoquait des clics accidentels.
             _magReleaseZone = new WeaponControlZone { Id = "mag_release", Label = "Verrou de chargeur (Cliquer pour éjecter)", Kind = ControlKind.MagRelease, ScreenPickRadiusPx = 18f };
             var magBtn = GetPart("MagCatchButton");
             if (magBtn != null && magBtn.T) _magReleaseZone.Parts.Add(magBtn.T);
@@ -583,13 +578,13 @@ namespace RackRun.Weapons
             Controls.Add(_jammedRoundZone);
         }
 
-        // ---- Dynamic Risk Roll on Shot ----
+        // Tirage des incidents dynamiques à chaque tir
 
         protected override void OnShotForDynamicRisk()
         {
             if (_a == null) return;
 
-            // Unseated magazine + 1 in chamber: shot fires, recoil shakes unlatched mag visibly lower (~19 mm)!
+            // Chargeur mal engagé avec une cartouche chambrée : le coup part et le recul fait descendre le chargeur (~19 mm)
             if (_magUnseated && !MagOut)
             {
                 _magUnseatedTargetDrop = UnseatedRecoilDrop;
@@ -605,7 +600,7 @@ namespace RackRun.Weapons
             if (ActiveMalfunction != MalfunctionType.None || _pendingDynamic != MalfunctionType.None) return;
             if (!RollDynamicMalfunction()) return;
 
-            // Pick a realistic dynamic malfunction based on current rifle state
+            // L'incident tiré dépend de l'état de l'arme (certains demandent des cartouches au chargeur)
             float r = UnityEngine.Random.value;
             bool hasMagRounds = !MagOut && !_magUnseated && _a.MagRounds > 0;
             // Double alimentation volontairement rare (~8 %) : c'est l'incident le plus long à résoudre.
@@ -636,12 +631,12 @@ namespace RackRun.Weapons
             }
         }
 
-        // ---- Scripted / Test Button Malfunction Injection ----
+        // Incidents scénarisés ou de test
 
         public override void TriggerMalfunction(MalfunctionType type, bool fromDynamicRoll = false)
         {
             if (_a == null) return;
-            // Clear any conflicting previous jam cleanly before injecting a new test malfunction
+            // Efface l'incident précédent s'il est d'un autre type, pour ne pas cumuler deux états contradictoires
             if (type != ActiveMalfunction) ResetJamFlagsForInject();
 
             switch (type)
@@ -652,7 +647,7 @@ namespace RackRun.Weapons
                     _magUnseatedTargetDrop = UnseatedClosedBoltDrop;
                     _magDropNow = UnseatedClosedBoltDrop;
                     _heldMagRounds = Math.Max(1, _a.MagRounds > 0 ? _a.MagRounds : 29);
-                    _a.TakeMagazine(); // Feed.Seated = false so bolt cannot strip!
+                    _a.TakeMagazine(); // Feed.Seated = false : la culasse ne peut plus prendre de cartouche
                     ReportMalfunction(
                         MalfunctionType.UnseatedMag,
                         "CHARGEUR MAL ENGAGÉ",
@@ -753,7 +748,7 @@ namespace RackRun.Weapons
                 lowerRisk: lowerRisk);
         }
 
-        // ---- Control Interactions ----
+        // Levier d'armement
 
         public override void BeginSlideDrag()
         {
@@ -784,7 +779,7 @@ namespace RackRun.Weapons
             if (h != null) h.Holding = false;
         }
 
-        // ---- Option-B Magazine Physics Drag-Up + Closed-Bolt Resistance + Tap ----
+        // Chargeur : glisser vers le haut, résistance sous culasse fermée, tape sur le talon
 
         public override void BeginMagDrag()
         {
@@ -931,7 +926,7 @@ namespace RackRun.Weapons
             _magDropNow = Mathf.Clamp(targetDrop, 0f, MagDropMeters);
             if (targetDrop > UnseatedClosedBoltDrop + 0.004f) _hitClosedBoltWall = false;
 
-            // Live snap-in once pushed all the way past the catch!
+            // Poussé jusqu'au verrou : il s'enclenche pendant le glisser
             if (_magDropNow <= 0.0012f)
             {
                 SeatMagazineHome();
@@ -981,7 +976,7 @@ namespace RackRun.Weapons
             {
                 if (!MagOut && _magUnseated)
                 {
-                    // Quick click on an unseated/dangling mag = decisive TAP on the baseplate!
+                    // Clic rapide sur un chargeur mal engagé : tape franche sur le talon
                     SeatMagazineHome();
                     return;
                 }
@@ -1025,14 +1020,14 @@ namespace RackRun.Weapons
                 return;
             }
 
-            // Player released drag partway
+            // Glisser lâché à mi-course
             if (_magDropNow <= 0.002f || (!boltClosed && _magDropNow <= 0.020f))
             {
                 SeatMagazineHome();
             }
             else if (_magDropNow <= 0.055f)
             {
-                // Stopped against closed bolt — stays unseated!
+                // Arrêté contre la culasse fermée : il reste mal engagé
                 if (MagOut) _heldMagRounds = _droppedMagRounds;
                 MagOut = false;
                 _magUnseated = true;
@@ -1053,7 +1048,7 @@ namespace RackRun.Weapons
             }
         }
 
-        // ---- Chargeur de rechange : porté à la main jusqu'au puits, il devient le chargeur de l'arme ----
+        // Chargeur de rechange : porté à la main jusqu'au puits, il devient le chargeur de l'arme
 
         public override void BeginLooseRoundDrag(WeaponControlZone zone)
         {
@@ -1099,10 +1094,8 @@ namespace RackRun.Weapons
             _spareMag.Release();
         }
 
-        /// <summary>
-        /// Le chargeur plein entre dans l'axe du puits, à la hauteur <paramref name="rise"/> de la course : il devient
-        /// le chargeur de l'arme. L'ancien, s'il était encore là (en main sous le puits), est chassé et tombe.
-        /// </summary>
+        // Le chargeur plein entre dans l'axe du puits à la hauteur rise de la course et devient le chargeur de l'arme.
+        // L'ancien, s'il était encore en main sous le puits, est chassé et tombe.
         void TakeSpareMagazine(float rise, Vector3 residual)
         {
             Vector3 axis = MagInsertAxisLocal.normalized;
@@ -1141,7 +1134,7 @@ namespace RackRun.Weapons
             }
         }
 
-        // ---- Hands-in-Chamber Jammed Round Drag (Double Feed / Stovepipe) ----
+        // Cartouche ou douille coincée, retirée à la main (double alimentation, cheminée)
 
         public override void BeginJammedRoundDrag(WeaponControlZone zone)
         {
@@ -1156,7 +1149,7 @@ namespace RackRun.Weapons
 
             if (_a.Breech.Stovepipe)
             {
-                // Pulling the pinched stovepipe brass directly out of the ejection port!
+                // Cheminée : la douille pincée se tire directement hors de la fenêtre d'éjection
                 _jamDragOffset = Vector3.ClampMagnitude(localDeltaMeters, 0.045f);
                 if (localDeltaMeters.magnitude > 0.022f)
                 {
@@ -1176,7 +1169,7 @@ namespace RackRun.Weapons
                 bool magDropped = MagOut;
                 if (!boltRelieved || !magDropped)
                 {
-                    // Under spring tension — round only twitches slightly and refuses to budge!
+                    // Encore sous la tension du ressort : la cartouche frémit à peine et ne vient pas
                     _jamDragOffset = Vector3.ClampMagnitude(localDeltaMeters * 0.12f, 0.0028f);
                     if (Time.unscaledTime >= _nextJamTensionSound)
                     {
@@ -1186,7 +1179,7 @@ namespace RackRun.Weapons
                     return;
                 }
 
-                // Tension relieved -> smoothly pull the wedged round out of the cutaway chamber!
+                // Culasse bloquée ouverte et chargeur retiré : la cartouche se sort de la chambre
                 _jamDragOffset = Vector3.ClampMagnitude(localDeltaMeters, 0.050f);
                 if (localDeltaMeters.magnitude > 0.026f)
                 {
@@ -1217,7 +1210,7 @@ namespace RackRun.Weapons
                 _a.Breech.ExternalMin = 0;
             }
 
-            // Spawn the pulled-out live 5.56 cartridge tumbling away from the chamber
+            // La cartouche de 5,56 retirée part en tournoyant hors de la chambre
             PlaySfx(WeaponSfxId.RoundClick, 0.5f);
             if (_round != null && _roundMesh)
             {
@@ -1312,7 +1305,8 @@ namespace RackRun.Weapons
                 else _looseMag.Eject();
                 _magUnseated = false;
                 _stackHold = 0f;
-                // Keep Double Feed chamber blockage active even after mag drops so player drags the wedged round out!
+                // La double alimentation bloque toujours la chambre une fois le chargeur sorti : le joueur doit retirer
+                // la cartouche coincée à la main.
                 if (_doubleFeedActive && _a.Breech != null)
                 {
                     _a.Breech.Jammed = true;
@@ -1323,7 +1317,7 @@ namespace RackRun.Weapons
             }
             else
             {
-                // Clicking Mag Release while mag is already out triggers quick-insert (respecting closed bolt!)
+                // Chargeur déjà sorti : insertion rapide, qui respecte la culasse fermée.
                 // Raccourci de test (aucune commande du jeu n'y mène) : le chargeur est placé sous le puits puis poussé.
                 // Si l'ancien est tombé, c'est le chargeur plein qui est pris.
                 if (_spareMag != null && !_spareUsed && !_looseMag.IsVisibleOut)
@@ -1344,7 +1338,7 @@ namespace RackRun.Weapons
             Vector3 g = transform.InverseTransformDirection(Physics.gravity);
             _a.GravX = g.x; _a.GravY = g.y; _a.GravZ = g.z;
 
-            // Apply physical forward stop for Out-of-Battery or Hands-in-Chamber Double Feed
+            // Butée avant de la culasse pendant un défaut de verrouillage ou une double alimentation
             if (_a.Breech != null)
             {
                 double ext = 0.0;
@@ -1353,7 +1347,7 @@ namespace RackRun.Weapons
                 _a.Breech.ExternalMin = ext;
             }
 
-            // Pending dynamic Stovepipe / OutOfBattery triggers at the exact physical point in the bolt cycle
+            // Cheminée et défaut de verrouillage en attente : déclenchés au bon point du cycle de la culasse
             if (_pendingDynamicArmed)
             {
                 if (_pendingDynamic == MalfunctionType.Stovepipe && _a.Carrier.X >= M16Action.EjectAt - 0.004 && _a.Carrier.V < 0.8)
@@ -1373,7 +1367,7 @@ namespace RackRun.Weapons
                 }
             }
 
-            // Bolt catch release pulse
+            // Impulsion de libération de l'arrêtoir
             if (_releaseTimer > 0f)
             {
                 _releaseTimer -= Time.deltaTime;
@@ -1390,7 +1384,7 @@ namespace RackRun.Weapons
                     _a.CatchPressed = false;
             }
 
-            // Realistic dust cover: opens or closes ONLY on explicit mouse click (or bolt kick-open); never self-closes!
+            // Le cache-poussière ne bouge que sur un clic (ou s'ouvre sous le choc de la culasse), il ne se referme jamais seul
             var ch = _a.Hand("cover");
             if (ch != null)
             {
@@ -1405,7 +1399,7 @@ namespace RackRun.Weapons
                     }
                     else
                     {
-                        // Push firmly onto the 0-rad stop so CoverLatch (Slack = 5e-5 rad) reliably engages!
+                        // Poussé au-delà de la butée 0 rad pour que CoverLatch (jeu de 5e-5 rad) s'enclenche à coup sûr
                         ch.Holding = true;
                         ch.Target = -0.02;
                     }
@@ -1433,7 +1427,7 @@ namespace RackRun.Weapons
                 }
             }
 
-            // Forward assist push pulse
+            // Impulsion du poussoir d'aide à la fermeture
             var ah = _a.Hand("assist");
             if (ah != null)
             {
@@ -1449,7 +1443,7 @@ namespace RackRun.Weapons
                 }
             }
 
-            // Update dynamic control labels & states
+            // Libellés et état des commandes
             if (_selectorZone != null)
                 _selectorZone.Label = $"Sélecteur [{ModeLabel}] (Cliquer pour changer)";
 
@@ -1562,8 +1556,8 @@ namespace RackRun.Weapons
         {
             if (_a == null || _a.Breech == null) return;
 
-            // Check automatic clearing conditions for every malfunction
-            // La culasse est d'abord venue buter sur l'arrêt du défaut ; seul un geste du joueur (réarmer) la renvoie
+            // Vérifie si les gestes du joueur ont résolu l'incident en cours.
+            // Défaut de verrouillage : la culasse est d'abord venue buter sur l'arrêt du défaut ; seul un geste du joueur (réarmer) la renvoie
             // plus loin. Sans ça, la culasse encore en course au moment du défaut le résolvait toute seule.
             if (ActiveMalfunction != MalfunctionType.OutOfBattery) _outOfBatterySettled = false;
 
@@ -1890,10 +1884,8 @@ namespace RackRun.Weapons
             PoseMagazineContents(count, count < MagCapacity ? _stackHold : 0f);
         }
 
-        /// <summary>
-        /// Pose l'intérieur du chargeur de l'arme pour <paramref name="count"/> cartouches : pile, planchette, ressort.
-        /// <paramref name="hold"/> : 0..1, pile retenue un cran plus bas pendant qu'une cartouche est chambrée.
-        /// </summary>
+        // Pose l'intérieur du chargeur pour count cartouches : pile, planchette, ressort.
+        // hold (0..1) : pile retenue un cran plus bas pendant qu'une cartouche est chambrée.
         void PoseMagazineContents(int count, float hold)
         {
             count = Mathf.Clamp(count, 0, MagCapacity);
@@ -1945,7 +1937,7 @@ namespace RackRun.Weapons
             bool show = fed || onBolt || stove || ch != Chamber.Empty;
             if (_roundRenderer.enabled != show) _roundRenderer.enabled = show;
 
-            // Pose second wedged round during a Double Feed
+            // Seconde cartouche coincée pendant une double alimentation
             if (_jammedRound2)
             {
                 bool show2 = _doubleFeedActive && !MagOut;

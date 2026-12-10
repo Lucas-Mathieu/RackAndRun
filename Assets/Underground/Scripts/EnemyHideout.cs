@@ -6,16 +6,11 @@ using RackAndRun.Level;
 using UnityEngine;
 
 /// <summary>
-/// Cachette d'ennemis creusée dans le sol ou dans la paroi. Les ennemis y attendent, invisibles et intouchables,
-/// et surgissent quand le joueur approche.
-///  - Trou camouflé (PopAndDuck) : la trappe tremble, l'ennemi sort du sol, tire sans bouger de son trou,
-///    puis replonge et recommence tant que le joueur est à portée. Il n'est touchable que dehors.
+/// Cachette d'ennemis dans le sol ou la paroi, qui surgissent quand le joueur approche.
+///  - Trou camouflé (PopAndDuck) : la trappe tremble, l'ennemi sort, tire sans bouger de son trou, puis replonge.
+///    Un TunnelAmbusher y gère lui-même sa sortie : la trappe suit ses signaux.
 ///  - Tunnel (Ambush) : les ennemis sortent l'un après l'autre de l'obscurité, puis se battent normalement.
-/// Un embusqué de tunnel (TunnelAmbusher) dans un trou camouflé gère lui-même sa sortie, ses tirs et son retour :
-/// la trappe se contente alors de trembler, s'ouvrir et se refermer à ses signaux.
-/// Les ennemis sont créés au lancement à partir des prefabs de la liste (layer Enemy, ordre d'affichage des personnages).
-/// La liste est vide dans la map : c'est à l'équipe d'y mettre les ennemis. Sans ennemi, la trappe du trou s'anime quand
-/// même (elle tremble, s'ouvre puis se referme à l'approche du joueur) et le tunnel ne fait rien.
+/// Sans ennemi dans la liste, la trappe s'anime quand même et le tunnel ne fait rien.
 /// </summary>
 public class EnemyHideout : MonoBehaviour
 {
@@ -23,7 +18,7 @@ public class EnemyHideout : MonoBehaviour
 
     [Tooltip("PopAndDuck : sort, tire et replonge (trou camouflé). Ambush : sortent puis restent dehors (tunnel).")]
     public HideMode mode = HideMode.PopAndDuck;
-    [Tooltip("Ennemis cachés (prefabs de Assets/Art/Characters/Enemies), vide par défaut. Un trou camouflé n'utilise que le premier.")]
+    [Tooltip("Ennemis cachés (prefabs de Assets/Art/Characters/Enemies). Un trou camouflé n'utilise que le premier.")]
     public GameObject[] enemies;
     [Tooltip("Où les ennemis apparaissent (les pieds). Vide = position de la cachette.")]
     public Transform spawnPoint;
@@ -33,7 +28,7 @@ public class EnemyHideout : MonoBehaviour
     public float triggerDistance = 9f;
     [Tooltip("Écart de hauteur toléré entre le joueur et la cachette (cases).")]
     public float triggerHeight = 5f;
-    [Tooltip("Temps pendant lequel la trappe tremble avant que l'ennemi sorte : le joueur est prévenu (s).")]
+    [Tooltip("Temps pendant lequel la trappe tremble avant que l'ennemi sorte (s).")]
     public float warningTime = 0.5f;
 
     [Header("Trou camouflé")]
@@ -72,7 +67,7 @@ public class EnemyHideout : MonoBehaviour
         {
             var prefab = enemies[i];
             if (prefab == null) continue;
-            // Ennemi déjà tué avant le dernier checkpoint : il ne revient pas après une mort du joueur
+            // déjà tué avant le dernier checkpoint : il ne revient pas après une mort du joueur
             string id = LevelSession.MakeId("cachette " + name + " " + i, transform.position);
             if (LevelSession.IsCleared(id)) { anyCleared = true; if (mode == HideMode.PopAndDuck) break; continue; }
             var e = Instantiate(prefab, SpawnPos, Quaternion.identity);
@@ -107,8 +102,9 @@ public class EnemyHideout : MonoBehaviour
         return ai != null && ai.IsDead;
     }
 
-    // ------------------------------------------------------------------ trou camouflé
-    /// <summary>Cycle de la trappe : tremble, s'ouvre (l'ennemi sort s'il y en a un), se referme, attend.</summary>
+    // Trou camouflé
+
+    // tremble, s'ouvre (l'ennemi sort s'il y en a un), se referme, attend
     IEnumerator PopLoop(GameObject e)
     {
         bool withEnemy = e != null;
@@ -127,10 +123,7 @@ public class EnemyHideout : MonoBehaviour
         SetLid(true);   // l'ennemi est mort : le trou reste ouvert, vide
     }
 
-    /// <summary>
-    /// L'embusqué de tunnel sort et replonge tout seul, depuis le trou (pieds à l'ouverture) : la trappe suit ses
-    /// signaux et lui transmet sa zone de déclenchement et ses temps, réglés sur la cachette.
-    /// </summary>
+    // l'embusqué sort et replonge tout seul : la trappe suit ses signaux et lui passe ses réglages de déclenchement
     void HostAmbusher(GameObject e, TunnelAmbusher ambusher)
     {
         e.transform.position = SpawnPos;
@@ -138,7 +131,7 @@ public class EnemyHideout : MonoBehaviour
         ambusher.WarningStarted += () => StartCoroutine(Rattle(ambusher.WarningTime));
         ambusher.EmergeStarted += () => SetLid(true);
         ambusher.Hid += () => SetLid(false);
-        // Mort : le trou reste ouvert, vide
+        // mort : le trou reste ouvert, vide
         if (e.TryGetComponent(out Health health)) health.Died += () => SetLid(true);
         e.SetActive(true);
     }
@@ -154,7 +147,7 @@ public class EnemyHideout : MonoBehaviour
         lid.transform.localPosition = _lidBase;
     }
 
-    /// <summary>Sort du sol (up) ou y replonge, IA et physique coupées pendant le mouvement.</summary>
+    // IA et physique coupées pendant le mouvement
     IEnumerator Rise(GameObject e, bool up)
     {
         var rb = e.GetComponent<Rigidbody2D>();
@@ -187,7 +180,8 @@ public class EnemyHideout : MonoBehaviour
         else e.SetActive(false);
     }
 
-    // ------------------------------------------------------------------ tunnel
+    // Tunnel
+
     IEnumerator AmbushRoutine()
     {
         yield return new WaitUntil(PlayerNear);
@@ -200,7 +194,7 @@ public class EnemyHideout : MonoBehaviour
         }
     }
 
-    /// <summary>L'ennemi sort de l'obscurité du tunnel : il grandit (il vient du fond) puis rejoint le combat.</summary>
+    // il grandit (il vient du fond du tunnel) puis rejoint le combat
     IEnumerator Emerge(GameObject e)
     {
         var rb = e.GetComponent<Rigidbody2D>();
@@ -226,7 +220,6 @@ public class EnemyHideout : MonoBehaviour
         if (ai != null) ai.enabled = true;
     }
 
-    // ------------------------------------------------------------------ outils
     void SetLid(bool open)
     {
         if (lid == null) return;
@@ -241,7 +234,6 @@ public class EnemyHideout : MonoBehaviour
 
     void OnDrawGizmosSelected()
     {
-        // zone de déclenchement
         Gizmos.color = new Color(1f, 0.3f, 0.2f, 0.8f);
         Gizmos.DrawWireCube(SpawnPos + Vector3.up * 1f, new Vector3(triggerDistance * 2f, triggerHeight * 2f, 0f));
         Gizmos.DrawWireSphere(SpawnPos, 0.3f);

@@ -5,13 +5,9 @@ namespace RackAndRun.Visuals
 {
     /// <summary>
     /// Contour pixel art autour de la silhouette d'un personnage en cubes, comme le contour des sprites du décor.
-    /// Purement visuel, à poser sur la racine du personnage ; ne touche ni aux matériaux ni aux pièces.
+    /// À poser sur la racine du personnage. Chaque pièce reçoit une copie un peu plus grande, aplatie juste derrière
+    /// lui : les pièces la recouvrent sauf au bord extérieur, d'où un contour continu sans trait parasite à l'intérieur.
     /// </summary>
-    /// <remarks>
-    /// Chaque pièce reçoit une copie un peu plus grande, aplatie sur un plan juste derrière le personnage :
-    /// les pièces la recouvrent partout sauf sur le bord extérieur, ce qui donne un contour continu
-    /// de la silhouette entière, sans trait parasite à l'intérieur.
-    /// </remarks>
     [ExecuteAlways]
     public class PixelArtStyle : MonoBehaviour
     {
@@ -89,11 +85,8 @@ namespace RackAndRun.Visuals
             }
         }
 
-        /// <summary>
-        /// La caméra du jeu rend à 16 px par unité. Un personnage placé entre deux pixels voit ses pièces fines
-        /// (sangles, contour) gagner ou perdre un pixel d'une frame à l'autre : on cale le visuel sur la grille.
-        /// Seul le visuel bouge, jamais la racine physique.
-        /// </summary>
+        // Entre deux pixels, les pièces fines (sangles, contour) gagneraient ou perdraient un pixel d'une frame à
+        // l'autre : on cale le visuel sur la grille. Seul le visuel bouge, jamais la racine physique.
         private void SnapToPixelGrid()
         {
             if (_snapped.Count == 0)

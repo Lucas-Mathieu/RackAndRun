@@ -2,199 +2,195 @@ using System;
 
 namespace Lockwork.Sim
 {
-    // ---------------------------------------------------------------------------------------------------------------------------------------------
-    // (2026-11-26: "lay the foundation of the implementation of other weapons ... allow for all kind of weapons (manual, self loading, closed bolt,
-    // open bolt, lever action, bolt action, pump action....)") What a weapon's action is, in words the game can read: the wrist menu, the cards, the
-    // tutor and the lore say "open bolt", "short recoil" or "double action" from these, and the tests check every weapon against them.
-    // They only describe the action. How it behaves comes from the parts it is made of (an ActionSim's bodies, links, catches and drives, or a
-    // hand-written mechanism such as the AKM's). docs/ACTION_MODEL.md maps every weapon on the wish list to these words and to the kit's parts.
-    // ---------------------------------------------------------------------------------------------------------------------------------------------
+    // Description du mécanisme d'une arme en termes lisibles par le jeu (« culasse ouverte », « court recul », « double action »),
+    // et vérifiée par les tests de chaque arme. Purement descriptif : le comportement vient des pièces (corps, liaisons, arrêts
+    // d'un ActionSim, ou mécanisme écrit à la main comme celui de l'AKM).
 
-    /// <summary>What works the action between shots.</summary>
+    /// <summary>Ce qui manœuvre la culasse entre deux coups.</summary>
     public enum Operation : byte
     {
-        /// <summary>The shooter's hand: bolt, lever, pump, break, revolver, falling block, trapdoor.</summary>
+        // La main du tireur : verrou, levier, pompe, bascule, revolver, bloc tombant, trappe.
         Manual,
-        /// <summary>The case pushes the breech back, held only by its mass and spring (STEN, Uzi, Makarov, Scorpion EVO).</summary>
+        // La douille repousse la culasse, retenue seulement par sa masse et son ressort (STEN, Uzi, Makarov).
         Blowback,
-        /// <summary>Blowback slowed by a mechanism (Delay says which): rollers (MP5, G3), a lever (FAMAS), a toggle, friction (Thompson's Blish lock), gas (P7, Alien).</summary>
+        // Culasse non calée retardée par un mécanisme (voir Delay) : galets (MP5, G3), levier (FAMAS), genouillère, frottement, gaz (P7).
         DelayedBlowback,
-        /// <summary>Barrel and breech recoil locked together a short way, then part (1911, Glock, Beretta 92, Luger, MG 42).</summary>
+        // Canon et culasse reculent verrouillés sur une courte distance, puis se séparent (1911, Glock, Beretta 92, MG 42).
         ShortRecoil,
-        /// <summary>Barrel and breech recoil locked together the whole stroke; the barrel returns first (Auto-5, Chauchat).</summary>
+        // Canon et culasse reculent verrouillés sur toute la course ; le canon revient en premier (Auto-5, Chauchat).
         LongRecoil,
-        /// <summary>Gas drives a piston fixed to the carrier, the whole stroke (AKM, StG 44, PKM, M240, Lewis, FG 42).</summary>
+        // Les gaz poussent un piston solidaire du porte-culasse sur toute la course (AKM, PKM, M240).
         GasLongStroke,
-        /// <summary>Gas kicks a piston or tappet a short way, which throws the carrier (FN FAL, SVD, SCAR, MP7, M60, Benelli M4).</summary>
+        // Les gaz frappent un piston sur une courte course, qui lance le porte-culasse (FAL, SVD, SCAR, Benelli M4).
         GasShortStroke,
-        /// <summary>Gas is led into the carrier, which is its own piston (M16 / M4: Stoner's internal expansion).</summary>
+        // Les gaz entrent dans le porte-culasse, qui sert lui-même de piston (M16 / M4, système Stoner).
         GasDirect,
     }
 
-    /// <summary>What slows a delayed blowback, or delays the unlock of a locked breech.</summary>
+    /// <summary>Ce qui freine une culasse non calée, ou retarde le déverrouillage d'une culasse verrouillée.</summary>
     public enum Delay : byte { None, Roller, Lever, Toggle, Friction, Gas, Hesitation }
 
-    /// <summary>How the breech is opened and closed by hand, on a manual weapon (and on every self-loader, to load it).</summary>
+    /// <summary>Manœuvre manuelle de la culasse, sur une arme manuelle (et sur tout semi-automatique, pour le charger).</summary>
     public enum ManualAction : byte
     {
         None,
-        /// <summary>Lift and pull: the bolt turns to unlock (Kar98k).</summary>
+        // Lever et tirer : la culasse tourne pour se déverrouiller (Kar98k).
         TurnBolt,
-        /// <summary>Pull straight back: the bolt turns or tilts by a cam inside.</summary>
+        // Tirer droit : une came intérieure fait tourner ou basculer la culasse.
         StraightPull,
-        /// <summary>A lever under the grip moves the bolt (Winchester 1894, Martini-Henry's block).</summary>
+        // Un levier sous la poignée manœuvre la culasse (Winchester 1894).
         Lever,
-        /// <summary>The fore-end slides to work the bolt (Mossberg 590, KSG).</summary>
+        // Le garde-main coulisse pour manœuvrer la culasse (Mossberg 590, KSG).
         Pump,
-        /// <summary>The barrels hinge open (Superposed, Remington derringer).</summary>
+        // Les canons basculent sur une charnière.
         Break,
-        /// <summary>A cylinder: the trigger or hammer turns it (S&amp;W Model 29, Colt SAA, LeMat).</summary>
+        // Barillet tourné par la détente ou le chien (S&W Model 29, Colt SAA).
         Revolver,
-        /// <summary>A block slides or pivots down in a mortise (Martini-Henry).</summary>
+        // Un bloc descend ou pivote dans une mortaise (Martini-Henry).
         FallingBlock,
-        /// <summary>A hinged breechblock lifts up and forward (Springfield 1884).</summary>
+        // Un bloc à charnière se lève vers l'avant (Springfield 1884).
         Trapdoor,
-        /// <summary>Charging handle, slide or carrier: only to load and clear a self-loader.</summary>
+        // Levier d'armement, glissière ou porte-culasse : seulement pour charger et dégager un semi-automatique.
         Charging,
     }
 
-    /// <summary>How the breech is held shut at the shot.</summary>
+    /// <summary>Ce qui tient la culasse fermée au départ du coup.</summary>
     public enum Locking : byte
     {
-        /// <summary>Nothing locks it (blowback, delayed blowback).</summary>
+        // Rien ne la verrouille (culasse non calée, retardée ou non).
         Unlocked,
         RotatingBolt, TiltingBolt,
-        /// <summary>Browning's tilting barrel, with a link (1911) or a cam (Glock).</summary>
+        // Canon basculant Browning, avec biellette (1911) ou came (Glock).
         TiltingBarrel,
-        /// <summary>A block under the barrel drops to free it (Beretta 92, Walther P38).</summary>
+        // Un bloc sous le canon descend pour le libérer (Beretta 92, Walther P38).
         FallingLockingBlock,
         Roller, Toggle,
-        /// <summary>A block moving across the bolt's path: lever and pump guns (1894, 590).</summary>
+        // Un bloc qui coupe le trajet de la culasse : armes à levier et à pompe (1894, 590).
         VerticalBlock,
-        /// <summary>Lugs on a turning bolt into the receiver ring (Kar98k).</summary>
+        // Tenons d'une culasse rotative dans le boîtier (Kar98k).
         FrontLugs,
-        /// <summary>A bolt under the barrels' lumps (break actions).</summary>
+        // Verrou sous les crochets des canons (armes à bascule).
         Underbolt,
-        /// <summary>A cylinder held to the frame: nothing moves at the shot.</summary>
+        // Barillet tenu par la carcasse : rien ne bouge au tir.
         Cylinder,
-        /// <summary>A falling or hinged block behind the case (Martini-Henry, trapdoor).</summary>
+        // Bloc tombant ou à charnière derrière la douille (Martini-Henry, trapdoor).
         Block,
-        /// <summary>A lever that tilts to lock (FN MAG, M240).</summary>
+        // Levier qui bascule pour verrouiller (FN MAG, M240).
         TiltingLever,
     }
 
-    /// <summary>Where the breech waits for the trigger.</summary>
+    /// <summary>Position de la culasse en attente du tir.</summary>
     public enum FiresFrom : byte
     {
-        /// <summary>Closed: a round chambered, the bolt home; a hammer or striker fires it.</summary>
+        // Fermée : cartouche en chambre, culasse en place ; un chien ou un percuteur met à feu.
         ClosedBolt,
-        /// <summary>Open: the bolt held back; the trigger lets it run forward, strip, chamber and fire (STEN, MG 42, PKM, M249).</summary>
+        // Ouverte : culasse retenue en arrière ; la détente la libère, elle alimente, chambre et tire (STEN, MG 42, PKM, M249).
         OpenBolt,
     }
 
-    /// <summary>What strikes the primer.</summary>
+    /// <summary>Ce qui frappe l'amorce.</summary>
     public enum Ignition : byte
     {
-        /// <summary>A hammer on a firing pin (AKM, M16, 1911, 590, revolvers).</summary>
+        // Chien sur un percuteur (AKM, M16, 1911, 590, revolvers).
         Hammer,
-        /// <summary>A spring-driven striker (Glock, Kar98k, Luger, Martini-Henry).</summary>
+        // Percuteur lancé par ressort (Glock, Kar98k, Luger).
         Striker,
-        /// <summary>A fixed pin on the bolt face: the primer goes off as the bolt closes (open-bolt guns; Uzi's advanced primer ignition).</summary>
+        // Percuteur fixe sur la tranche de culasse : l'amorce part à la fermeture (armes à culasse ouverte, Uzi).
         FixedPin,
-        /// <summary>An outside hammer on a pin through a hinged or falling block (Springfield 1884 trapdoor, Colt SAA's hammer nose).</summary>
+        // Chien extérieur sur un percuteur traversant un bloc (Springfield 1884, Colt SAA).
         ExternalHammer,
     }
 
-    /// <summary>How the trigger works the hammer or striker.</summary>
+    /// <summary>Action de la détente sur le chien ou le percuteur.</summary>
     public enum TriggerAction : byte
     {
-        /// <summary>The trigger only releases a hammer or striker cocked by the action or the thumb.</summary>
+        // La détente libère seulement un chien ou un percuteur déjà armé.
         SingleAction,
-        /// <summary>The trigger cocks and releases, every shot.</summary>
+        // La détente arme et libère, à chaque coup.
         DoubleAction,
-        /// <summary>Double action from the hammer down, single after (Beretta 92, Makarov, Model 29).</summary>
+        // Double action chien abattu, simple ensuite (Beretta 92, Makarov, Model 29).
         DoubleSingle,
-        /// <summary>The action half-cocks a striker, the trigger finishes it (Glock's Safe Action).</summary>
+        // Le mécanisme pré-arme le percuteur, la détente finit le travail (Safe Action du Glock).
         Precocked,
-        /// <summary>Two stages: a long take-up, then a firm break (Kar98k, most military bolt guns).</summary>
+        // Deux temps : longue course d'approche puis départ franc (Kar98k).
         TwoStage,
-        /// <summary>A short pull fires one, a long pull fires on (P90, Steyr AUG): the finger is the selector.</summary>
+        // Appui court : un coup ; appui long : rafale (P90, Steyr AUG). Le doigt fait office de sélecteur.
         Progressive,
-        /// <summary>The shooter squeezes a cocking lever in the grip; the trigger fires (HK P7).</summary>
+        // Le tireur serre un levier d'armement dans la poignée, la détente tire (HK P7).
         Squeeze,
     }
 
-    /// <summary>Where the rounds wait.</summary>
+    /// <summary>Où attendent les cartouches.</summary>
     public enum FeedKind : byte
     {
         None,
-        /// <summary>A box that comes off (AKM, M16, Glock, STEN, FAL, Thompson's stick).</summary>
+        // Chargeur amovible (AKM, M16, Glock, STEN, FAL).
         DetachableBox,
-        /// <summary>A box in the stock or receiver, loaded from the top (Kar98k, Winchester-style boxes, Mosin).</summary>
+        // Boîtier fixe, rempli par le haut (Kar98k, Mosin).
         InternalBox,
-        /// <summary>A tube under the barrel (Mossberg 590, Winchester 1894, Auto-5, Benelli M4, KSG's two).</summary>
+        // Tube sous le canon (Mossberg 590, Winchester 1894, Benelli M4).
         Tube,
         Drum, Pan,
-        /// <summary>A linked or non-disintegrating belt (MG 42, PKM, M240, M60, M249).</summary>
+        // Bande à maillons détachables ou non (MG 42, PKM, M240, M249).
         Belt,
-        /// <summary>The cylinder's chambers are the magazine (revolvers).</summary>
+        // Les chambres du barillet servent de magasin (revolvers).
         Cylinder,
-        /// <summary>A round at a time into the chamber (Martini-Henry, trapdoor, break actions).</summary>
+        // Une cartouche à la fois en chambre (Martini-Henry, armes à bascule).
         SingleShot,
-        /// <summary>A box over the barrel with rounds turned 90 degrees as they feed (P90).</summary>
+        // Boîtier au-dessus du canon, cartouches tournées de 90 degrés à l'alimentation (P90).
         Horizontal,
     }
 
-    /// <summary>Ways of filling it.</summary>
+    /// <summary>Façons de remplir l'arme.</summary>
     [Flags]
     public enum Loading : ushort
     {
         None = 0,
-        /// <summary>Change the box.</summary>
+        // Changer de chargeur.
         Magazine = 1,
-        /// <summary>Thumb rounds in one at a time (into a box, a tube, a gate, a chamber).</summary>
+        // Cartouche par cartouche au pouce (boîtier, tube, portière, chambre).
         Single = 2,
-        /// <summary>A stripper clip pushed down into the magazine, the clip left in its guide (Kar98k, SKS).</summary>
+        // Lame-chargeur enfoncée dans le magasin, la lame restant dans son guide (Kar98k, SKS).
         StripperClip = 4,
-        /// <summary>A clip that goes in with the rounds (M1 Garand, Mannlicher).</summary>
+        // Clip qui entre avec les cartouches (M1 Garand).
         EnBloc = 8,
-        /// <summary>One at a time past a loading gate, the cylinder turned by hand (Colt SAA, 1894's side gate).</summary>
+        // Une à une par une portière, barillet tourné à la main (Colt SAA, portière latérale de la 1894).
         Gate = 16,
-        /// <summary>All at once into a swung-out cylinder (speed loader, moon clip).</summary>
+        // Toutes d'un coup dans un barillet basculé (speed loader, moon clip).
         SpeedLoader = 32,
-        /// <summary>A belt laid on the feed tray, the cover shut on it.</summary>
+        // Bande posée sur le plateau, couvercle refermé dessus.
         Belt = 64,
     }
 
-    /// <summary>How a case leaves.</summary>
+    /// <summary>Sortie de la douille.</summary>
     public enum Ejection : byte
     {
-        /// <summary>Thrown out of a port on the side (to the right, unless Left).</summary>
+        // Par une fenêtre latérale (à droite, sauf Left).
         Side,
-        /// <summary>Out through the bottom (P90, Kel-Tec RDB, Ithaca 37).</summary>
+        // Par le dessous (P90, Ithaca 37).
         Down,
-        /// <summary>Up out of the top (Winchester 1894's early receivers).</summary>
+        // Par le dessus (premières Winchester 1894).
         Up,
-        /// <summary>Led forward through a chute (FN F2000).</summary>
+        // Vers l'avant par un conduit (FN F2000).
         Forward,
-        /// <summary>A star pushes all of them out of a swung-out cylinder (S&amp;W Model 29).</summary>
+        // Une étoile les pousse toutes hors du barillet basculé (S&W Model 29).
         Star,
-        /// <summary>A rod pushes one at a time out past the gate (Colt SAA).</summary>
+        // Une baguette les pousse une à une par la portière (Colt SAA).
         Rod,
-        /// <summary>Extractors lift them as the action opens, the hand takes them (break actions without ejectors).</summary>
+        // Les extracteurs les soulèvent à l'ouverture, la main les retire (bascule sans éjecteurs).
         Extractor,
-        /// <summary>Kicked clear as a break action opens (selective ejectors).</summary>
+        // Projetées à l'ouverture d'une arme à bascule (éjecteurs sélectifs).
         Ejector,
-        /// <summary>Out of the side, to the left.</summary>
+        // Par le côté, à gauche.
         Left,
     }
 
-    /// <summary>The rifle's layout: whether the action is behind the grip.</summary>
+    /// <summary>Architecture : mécanisme devant ou derrière la poignée.</summary>
     public enum Layout : byte { Conventional, Bullpup }
 
     /// <summary>
-    /// The words for one weapon's action. Descriptive only (see the note at the top of this file); a weapon's tests check that its parts behave as its
-    /// traits say (an OpenBolt gun's bolt waits back, a ShortRecoil barrel moves with the slide, and so on).
+    /// Caractéristiques du mécanisme d'une arme. Purement descriptif ; les tests de l'arme vérifient que ses pièces s'y conforment
+    /// (culasse en arrière pour un OpenBolt, canon qui suit la glissière pour un ShortRecoil, etc.).
     /// </summary>
     public sealed class ActionTraits
     {
@@ -202,7 +198,9 @@ namespace Lockwork.Sim
         public Delay Delay;
         public ManualAction Manual;
         public Locking Locking;
-        /// <summary>Where it fires from in each fire mode that fires; a mixed gun (FG 42: closed on semi, open on auto) says it per mode in FireMode.OpenBolt.</summary>
+        /// <summary>
+        /// Position de tir par défaut ; une arme mixte (FG 42 : fermée en semi, ouverte en auto) le précise par mode dans FireMode.OpenBolt.
+        /// </summary>
         public FiresFrom FiresFrom;
         public Ignition Ignition;
         public TriggerAction Trigger;
@@ -211,31 +209,31 @@ namespace Lockwork.Sim
         public Ejection Ejection;
         public Layout Layout;
         public int Barrels = 1, Chambers = 1;
-        /// <summary>A short line for the cards: "gas, long-stroke piston, rotating bolt, closed bolt".</summary>
+        /// <summary>Ligne courte pour les fiches : "gas, long-stroke piston, rotating bolt, closed bolt".</summary>
         public string Summary;
 
         public bool SelfLoading => Operation != Operation.Manual;
         public override string ToString() => Summary ?? (Operation + ", " + Locking + ", " + FiresFrom + ", " + Ignition + ", " + Feed);
     }
 
-    /// <summary>What the trigger does in one selector position.</summary>
+    /// <summary>Effet de la détente pour une position du sélecteur.</summary>
     public enum FireModeKind : byte
     {
-        /// <summary>Nothing fires.</summary>
+        // Aucun tir.
         Safe,
-        /// <summary>One shot a pull.</summary>
+        // Un coup par appui.
         Semi,
-        /// <summary>A fixed number a pull (Burst says how many); an M16A2's cam doesn't reset when the pull is cut short.</summary>
+        // Nombre fixe de coups par appui (voir Burst) ; la came du M16A2 ne se réarme pas si l'appui est interrompu.
         Burst,
-        /// <summary>While the trigger is held.</summary>
+        // Tant que la détente est tenue.
         Auto,
-        /// <summary>A manual gun's only "mode": fire, then work the action.</summary>
+        // Seul « mode » d'une arme manuelle : tirer, puis manœuvrer.
         Single,
-        /// <summary>Not a firing position: the selector where it frees a part for the strip (the AKM's lever turned past SAFE, the Kar98k's flag upright).</summary>
+        // Pas une position de tir : le sélecteur libère une pièce pour le démontage (levier de l'AKM au-delà de SAFE).
         Strip,
     }
 
-    /// <summary>One selector position, as the game shows it.</summary>
+    /// <summary>Une position du sélecteur, telle qu'affichée.</summary>
     public readonly struct FireMode
     {
         public readonly string Name; public readonly FireModeKind Kind; public readonly int Burst; public readonly bool OpenBolt;

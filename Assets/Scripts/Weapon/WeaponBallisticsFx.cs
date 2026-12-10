@@ -5,12 +5,12 @@ using Lockwork.M590;
 using Lockwork.Sim;
 using UnityEngine;
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     /// <summary>
-    /// Expanding propellant gas (ported from Lockwork's M16GasView / G17GasView / M590GasView),
-    /// in-bore bullet travel (visible in X-Ray / Cutaway), flying projectile/00-buckshot tracer streaks,
-    /// and stylized multi-card volumetric muzzle flash + dynamic point light flash.
+    /// Effets du tir : détente des gaz (repris des GasView de Lockwork pour M16, G17 et M590), balle dans le canon
+    /// (visible en rayons X et en écorché), traînées des balles et des plombs de chevrotine, flamme de bouche en
+    /// plusieurs plans et éclair de lumière ponctuelle.
     /// </summary>
     public sealed class WeaponBallisticsFx : MonoBehaviour
     {
@@ -30,11 +30,10 @@ namespace RackRun.Weapons
         Material _matTracer;
         MaterialPropertyBlock _mpb;
 
-        // Gas renderers
         MeshRenderer _bore, _port, _tube, _key, _chamber, _vents, _jets, _blast, _leak;
         Transform _carrierGas, _chamberGas, _leakGas;
 
-        // Muzzle flash + point light
+        // Flamme de bouche et lumière
         Transform _flashRoot;
         MeshRenderer _flashMesh;
         Light _flashLight;
@@ -43,11 +42,11 @@ namespace RackRun.Weapons
         Vector3 _muzzleLocal;
         float _boreStartZ, _boreEndZ, _boreRadius;
 
-        // In-bore travelling projectile (visible in X-Ray / Cutaway)
+        // Balle dans le canon (rayons X et écorché)
         Transform _inBoreBullet;
         MeshRenderer _inBoreRenderer;
 
-        // Flying exterior projectiles / buckshot pellets
+        // Balles et plombs en vol à l'extérieur
         readonly List<FlyingProjectile> _projectiles = new List<FlyingProjectile>();
         sealed class FlyingProjectile
         {
@@ -159,7 +158,8 @@ namespace RackRun.Weapons
                 }
                 _chamber = MakeRibbon("Chamber", _chamberGas, _matIn, ring);
 
-                // Real M16 bolt carrier has two round side exhaust vents facing straight OUT the right side (+X) through the ejection port
+                // Le porte-culasse du M16 a deux évents ronds sur le flanc droit (+X), qui soufflent par la fenêtre
+                // d'éjection.
                 var vents = new List<(Vector3, Vector3, float, float, float)>();
                 var jets = new List<(Vector3, Vector3, float, float, float)>();
                 float[] ventZs = { (float)M16Gas.VentZ + 0.0022f, (float)M16Gas.VentZ - 0.0022f };
@@ -197,7 +197,7 @@ namespace RackRun.Weapons
                     (new Vector3(0f, 0f, m), new Vector3(0f, 0.012f, m + 0.050f), 0.016f, 0f, 1f),
                 });
 
-                // Subtle residual chamber gas puff out the right ejection port strictly AFTER the barrel unlocks
+                // Petite bouffée de gaz résiduels par la fenêtre d'éjection, seulement après le déverrouillage du canon.
                 _leakGas = new GameObject("LeakGas").transform;
                 _leakGas.SetParent(t, false);
                 _leak = MakeRibbon("Leak", _leakGas, _matOut, new List<(Vector3, Vector3, float, float, float)>
@@ -236,9 +236,9 @@ namespace RackRun.Weapons
 
             var segs = new List<(Vector3, Vector3, float, float, float)>
             {
-                // Core forward flame tongue
+                // Langue de flamme centrale
                 (Vector3.zero, new Vector3(0f, 0f, 0.13f * scale), 0.048f * scale, 0f, 1f),
-                // Side starburst petals (A2 birdcage / muzzle crown look)
+                // Pétales latéraux, façon cache-flamme A2 en cage
                 (new Vector3(0f, 0f, 0.012f * scale), new Vector3(0.055f * scale, 0.025f * scale, 0.040f * scale), 0.028f * scale, 0f, 1f),
                 (new Vector3(0f, 0f, 0.012f * scale), new Vector3(-0.055f * scale, 0.025f * scale, 0.040f * scale), 0.028f * scale, 0f, 1f),
                 (new Vector3(0f, 0f, 0.012f * scale), new Vector3(0f, 0.062f * scale, 0.035f * scale), 0.030f * scale, 0f, 1f),
@@ -288,7 +288,7 @@ namespace RackRun.Weapons
             Vector3 upW = transform.TransformDirection(Vector3.up);
 
             int pellets = _style == WeaponStyle.M590 ? 9 : 1;
-            // Visual bullet speed: crisp readable streak (~45 m/s so it zips visibly across the screen in real time & slow-mo!)
+            // Vitesse visuelle et non balistique : la traînée doit rester lisible à l'écran, au ralenti comme en temps réel.
             float visSpeed = _style == WeaponStyle.M16 ? 58f : _style == WeaponStyle.G17 ? 38f : 34f;
             float spreadRad = _style == WeaponStyle.M590 ? 2.8f * Mathf.Deg2Rad : 0.12f * Mathf.Deg2Rad;
             float streakLen = _style == WeaponStyle.M590 ? 0.055f : _style == WeaponStyle.M16 ? 0.16f : 0.10f;
@@ -347,7 +347,7 @@ namespace RackRun.Weapons
                 var g = M16Gas.Of(m16);
                 if (_carrierGas) _carrierGas.localPosition = new Vector3(0f, 0f, -(float)m16.Carrier.X);
 
-                // Bore & gas-tube ribbons only render in X-Ray (in targeted HalfCutaway the forward barrel/handguard is solid!)
+                // Canon et tube d'emprunt seulement en rayons X : en écorché, le canon et le garde-main restent pleins.
                 SetRibbon(_bore, showXray, (float)g.Bore, 0f, (float)g.BorePress, _scroll);
                 SetRibbon(_port, showXray, (float)g.Port, 0f, (float)g.TubePress, _scroll * 0.7f);
                 SetRibbon(_tube, showXray, (float)g.Tube, 0f, (float)g.TubePress, _scroll * 0.6f);
@@ -361,7 +361,7 @@ namespace RackRun.Weapons
                 SetRibbon(_chamber, showChamber, (float)g.Chamber, 0f, (float)g.ChamberPress, _scroll * 0.4f);
                 SetRibbon(_vents, showChamber, (float)g.Vent, 0f, (float)g.VentPress, _scroll * 0.8f);
 
-                // Side bolt-carrier exhaust jets expelled out the right ejection port ONLY once vents uncover past rings
+                // Jets du porte-culasse : ils ne sortent par la fenêtre d'éjection qu'une fois les évents découverts.
                 SetRibbon(_jets, true, Mathf.Clamp01((float)g.Vent * 1.2f), 0f, (float)g.VentPress * 0.9f, _scroll * 0.8f);
 
                 float since = (float)g.SinceExit;

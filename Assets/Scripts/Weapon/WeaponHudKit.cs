@@ -7,16 +7,15 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem.UI;
 #endif
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     /// <summary>
-    /// Briques uGUI partagées par les HUD d'arme (vitrine et écran divisé) : palette, polices système nettes,
-    /// sprites arrondis 9-slice générés en code, panneaux, textes suréchantillonnés 2x et boutons.
-    /// Extrait de WeaponShowcaseHud pour que les deux HUD utilisent exactement le même rendu.
+    /// Briques uGUI partagées par les HUD d'arme (vitrine et écran divisé) : palette, polices système,
+    /// sprites arrondis 9-slice générés en code, panneaux, textes et boutons. Les deux HUD ont ainsi le même rendu.
     /// </summary>
     public sealed class WeaponHudKit : IDisposable
     {
-        // Palette ardoise sombre à fort contraste (lisible sur fond clair comme sur fond sombre)
+        // Ardoise sombre à fort contraste, lisible sur fond clair comme sur fond sombre.
         public static readonly Color ColPanelBg     = new Color(0.06f, 0.08f, 0.105f, 0.90f);
         public static readonly Color ColPanelBorder = new Color(0.28f, 0.35f, 0.44f, 0.85f);
         public static readonly Color ColBtnIdle     = new Color(0.14f, 0.18f, 0.23f, 0.95f);
@@ -54,7 +53,7 @@ namespace RackRun.Weapons
         Sprite _spriteRounded;
         Sprite _spriteBorder;
 
-        // Rectangles des panneaux interactifs : bloque le pointeur de façon fiable, même avant le premier tick de l'EventSystem
+        // Panneaux interactifs : ils bloquent le pointeur même avant le premier tick de l'EventSystem.
         readonly List<RectTransform> _blockingRects = new List<RectTransform>();
 
         public Sprite RoundedSprite => _spriteRounded;
@@ -117,7 +116,7 @@ namespace RackRun.Weapons
 
         void BuildRoundedSprites()
         {
-            // Rectangle arrondi anti-aliasé 64x64 (rayon 10 px) pour des fonds et des bordures 1 px nets en 9-slice
+            // Rectangle arrondi anti-aliasé 64x64 (rayon 10 px), découpé en 9-slice pour les fonds et les bordures de 1 px.
             const int sz = 64;
             const float rad = 10f;
             _fillTex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
@@ -182,10 +181,9 @@ namespace RackRun.Weapons
         }
 
         /// <summary>
-        /// Texte uGUI à sa taille d'affichage. Le Canvas porte déjà le facteur d'échelle et uGUI rastérise les glyphes
-        /// à la taille réellement affichée : ils sont nets sans autre artifice.
-        /// (Avant : rastérisé à 2x puis réduit de moitié, sans mipmaps. Les traits d'un texel, accents en tête,
-        /// tombaient entre deux échantillons et s'effaçaient, ex. le « À » de « RÀZ ».)
+        /// Texte uGUI à sa taille d'affichage : le Canvas porte déjà le facteur d'échelle et les glyphes sont rastérisés
+        /// à la taille affichée. Ne pas suréchantillonner à 2x : sans mipmaps, les traits d'un texel (le « À » de « RÀZ »)
+        /// s'effacent à la réduction.
         /// </summary>
         public Text CreateText(string name, Transform parent, string content, int logicalPx, bool bold, Color color, TextAnchor align, Vector2 padMin, Vector2 padMax)
         {

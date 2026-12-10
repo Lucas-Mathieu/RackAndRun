@@ -3,29 +3,26 @@ using System;
 namespace Lockwork.Glock17
 {
     /// <summary>
-    /// (2026-12-04: "expanding gasses don't show") Where the G17's powder gas is at each instant of a shot, from its action's own clocks, for the gas view (G17GasView).
-    /// A short-recoil pistol has no gas system: what shows is the bore behind the bullet, the blast out of the muzzle, and what's left in the barrel blowing out at the
-    /// breech once the slide has drawn the case out of the chamber (the barrel unlocked at 4.2 mm of the slide's travel, the case starting out of the chamber then),
-    /// out of the ejection port.
-    /// <para>
-    /// Figures in the pistol's frame, m along the bore (the model's X: the breech face at -4.20 mm, the chamber's mouth at the case's 19.15 mm, the muzzle at 110.0,
-    /// work/p13/lock/DIMENSIONS_lock.md); the timing is the kit's barrel (Barrel.SinceShot, BulletX, PressureShare) and the slide's travel.
-    /// </para>
+    /// Position des gaz de poudre du G17 à chaque instant d'un tir, pour la vue des gaz (G17GasView).
+    /// Un pistolet à court recul n'a pas d'emprunt de gaz : on montre le canon derrière la balle, le souffle à la bouche,
+    /// puis le reste du gaz qui s'échappe par la fenêtre d'éjection quand la glissière a sorti la douille de la chambre.
+    /// Cotes en m le long de l'âme, dans le repère de l'arme (tête de culasse à -4,20 mm, bouche à 110,0 mm).
     /// </summary>
     public static class G17Gas
     {
-        /// <summary>The case's mouth in battery and the muzzle (barrel X -4.00 to 110.00, its muzzle 110.05 on the 8K plate), m along the bore.</summary>
+        // Collet de la douille en batterie et bouche du canon, en m le long de l'âme.
         public const double BoreFrom = (G17Geometry.BreechX + 19.15) * 0.001, BoreTo = 0.1100;
-        /// <summary>The leak opens over the case's first 2 mm out of the chamber (estimated: a 9 mm case seals by its mouth's expansion, lost as it comes out).</summary>
+        // La fuite s'ouvre sur les 2 premiers mm de sortie de la douille (estimé : une douille de 9 mm étanche par la dilatation
+        // de son collet, perdue en sortant de la chambre).
         public const double LeakOpens = 0.0020;
 
         public struct State
         {
-            /// <summary>The bore: from the case's mouth to the bullet's base (1: the muzzle), and its pressure share.</summary>
+            /// <summary>Canon : du collet de la douille au culot de la balle (1 : la bouche), et sa part de pression.</summary>
             public double Bore, BorePress;
-            /// <summary>The breech's leak: how open (0 to 1), its pressure share, and where the case's head is (m back from battery: the slide's travel).</summary>
+            /// <summary>Fuite à la culasse : ouverture (0 à 1), part de pression, et recul de la tête de douille en m (course de la glissière).</summary>
             public double Leak, LeakPress, LeakAt;
-            /// <summary>Seconds since the bullet left the muzzle (negative: still in the bore, or no shot).</summary>
+            /// <summary>Secondes depuis la sortie de la balle (négatif : encore dans le canon, ou pas de tir).</summary>
             public double SinceExit;
         }
 
@@ -36,7 +33,7 @@ namespace Lockwork.Glock17
             if (t > 0.05) return st;
             st.BorePress = b.PressureShare * b.ShotGas;
             st.Bore = b.BulletX >= 0 ? Math.Min(1, b.BulletX / b.BoreLength) : 1;
-            // the case out of the chamber: the slide's travel past the barrel's (they go back locked together for 4.2 mm)
+            // Sortie de la douille : course de la glissière au-delà de celle du canon (ils reculent verrouillés sur 4,2 mm).
             double outOf = a.Slide.X - a.Barrel.X;
             st.Leak = Math.Max(0, Math.Min(1, outOf / LeakOpens)); st.LeakAt = a.Slide.X;
             st.LeakPress = st.BorePress * st.Leak;

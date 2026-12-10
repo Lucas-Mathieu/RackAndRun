@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using static RackRun.Weapons.WeaponHudKit;
+using static RackAndRun.Weapon.WeaponHudKit;
 
-namespace RackRun.Weapons
+namespace RackAndRun.Weapon
 {
     /// <summary>
     /// Panneau de test « INCIDENTS ET RISQUE » : mode dynamique (Désact. / Normal / Jungle), jauge de risque,
@@ -66,11 +66,10 @@ namespace RackRun.Weapons
             var csf = _panelGo.AddComponent<ContentSizeFitter>();
             csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            // En-tête
             var hdr = MakeRow("Header", _panelRect, 20f);
             kit.CreateText("HdrTxt", hdr, "INCIDENTS ET RISQUE", 13, true, ColTextMain, TextAnchor.MiddleLeft, Vector2.zero, Vector2.zero);
 
-            // Ligne du mode dynamique (Désact. / Normal / Jungle)
+            // Mode dynamique
             var dynRow = MakeRow("DynRow", _panelRect, 28f);
             var dh = dynRow.gameObject.AddComponent<HorizontalLayoutGroup>();
             dh.spacing = 5f;
@@ -82,7 +81,7 @@ namespace RackRun.Weapons
             _btnDynNormal = kit.CreateButton("DynNorm", dynRow, "Normal", 74f, 28f, 12, () => onSetDynamicMode?.Invoke(DynamicMalfunctionPreset.Normal));
             _btnDynJungle = kit.CreateButton("DynJung", dynRow, "Jungle", 74f, 28f, 12, () => onSetDynamicMode?.Invoke(DynamicMalfunctionPreset.JungleMud));
 
-            // Texte du risque + bouton RÀZ
+            // Risque courant et remise à zéro
             var riskRow = MakeRow("RiskRow", _panelRect, 22f);
             var rh = riskRow.gameObject.AddComponent<HorizontalLayoutGroup>();
             rh.spacing = 6f;
@@ -124,11 +123,11 @@ namespace RackRun.Weapons
             _riskFillImg.color = ColBarWarn;
             _riskFillImg.raycastTarget = false;
 
-            // Sous-titre
             var subHdr = MakeRow("SubHdr", _panelRect, 18f);
             kit.CreateText("SubTxt", subHdr, "Déclencher un incident (test) :", 12, false, ColTextSub, TextAnchor.MiddleLeft, Vector2.zero, Vector2.zero);
 
-            // Conteneur des boutons de déclenchement propres à l'arme (son VerticalLayoutGroup remonte sa hauteur préférée au parent)
+            // Boutons propres à l'arme, reconstruits à chaque changement d'arme. Le VerticalLayoutGroup remonte sa
+            // hauteur préférée au parent.
             var listGo = new GameObject("MalfList", typeof(RectTransform), typeof(VerticalLayoutGroup));
             listGo.transform.SetParent(_panelRect, false);
             _listRoot = listGo.GetComponent<RectTransform>();
@@ -145,7 +144,9 @@ namespace RackRun.Weapons
             if (_panelGo.activeSelf != visible) _panelGo.SetActive(visible);
         }
 
-        /// <summary>Met à jour le mode, la jauge et les boutons pour l'arme active (à appeler tant que le panneau est visible).</summary>
+        /// <summary>
+        /// Met à jour le mode, la jauge et les boutons pour l'arme active. À appeler tant que le panneau est visible.
+        /// </summary>
         public void Sync(RackRunWeapon active)
         {
             if (!active) return;
