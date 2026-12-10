@@ -1051,8 +1051,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.15
-  m_Text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
-    texte dans l'Inspector."
+  m_Text: text
 --- !u!1 &921814258
 GameObject:
   m_ObjectHideFlags: 0
@@ -1614,8 +1613,9 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.15
-  m_Text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
-    texte dans l'Inspector."
+  m_Text: 'Autisme armes
+
+'
 --- !u!1 &1330749117
 GameObject:
   m_ObjectHideFlags: 0
@@ -1694,8 +1694,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.15
-  m_Text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
-    texte dans l'Inspector."
+  m_Text: text
 --- !u!1 &1362120905
 GameObject:
   m_ObjectHideFlags: 0
@@ -2136,8 +2135,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1.15
-  m_Text: "\xC0 remplir : s\xE9lectionne l'objet \xAB Credits \xBB\net modifie ce
-    texte dans l'Inspector."
+  m_Text: text
 --- !u!1 &1771308838
 GameObject:
   m_ObjectHideFlags: 0
