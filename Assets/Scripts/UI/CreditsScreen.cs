@@ -8,42 +8,19 @@ using UnityEngine.UI;
 namespace RackAndRun.UI
 {
     /// <summary>
-    /// Écran des crédits (fin du jeu, ou bouton Crédits du menu). Tout se règle ici, dans l'Inspector : titre, logo,
-    /// fond, et quatre boîtes (titre, texte, image). Une image laissée vide masque sa place ; les changements se voient
-    /// tout de suite dans la vue Scene. Le bouton (ou Échap) ramène au menu principal.
+    /// Écran des crédits (fin du jeu, ou bouton Crédits du menu). Le contenu se modifie directement sur les objets de
+    /// la scène (composants Text et Image) : ce script ne réécrit aucun texte. Une image de boîte ou un logo sans
+    /// sprite est masqué au lancement. Le bouton (ou Échap) ramène au menu principal.
     /// </summary>
     public class CreditsScreen : MonoBehaviour
     {
-        [Serializable]
-        private class CreditsBox
-        {
-            [SerializeField] private string _title = "TITRE";
-            [SerializeField, TextArea(3, 14)] private string _text = "Texte";
-            [Tooltip("Image au-dessus du texte (sprite). Vide = pas d'image.")]
-            [SerializeField] private Sprite _image;
-
-            public string Title => _title;
-            public string Text => _text;
-            public Sprite Image => _image;
-        }
-
-        [Header("Contenu")]
-        [SerializeField] private string _title = "CRÉDITS";
-        [Tooltip("Image au-dessus du titre (logo du jeu, de l'école…). Vide = pas d'image.")]
-        [SerializeField] private Sprite _logo;
-        [Tooltip("Image de fond, étirée sur tout l'écran. Vide = fond uni.")]
-        [SerializeField] private Sprite _background;
-        [SerializeField] private CreditsBox[] _boxes = { new CreditsBox(), new CreditsBox(), new CreditsBox(), new CreditsBox() };
-
         [Header("Navigation")]
         [Tooltip("Scène du menu principal (Build Settings).")]
         [SerializeField] private string _menuScene = "MainMenu";
         [SerializeField] private InputAction _backAction = new InputAction("Back", InputActionType.Button);
 
         [Header("Interface")]
-        [SerializeField] private Text _titleText;
         [SerializeField] private Image _logoImage;
-        [SerializeField] private Image _backgroundImage;
         [SerializeField] private Text[] _boxTitles = Array.Empty<Text>();
         [SerializeField] private Text[] _boxTexts = Array.Empty<Text>();
         [SerializeField] private Image[] _boxImages = Array.Empty<Image>();
@@ -101,58 +78,13 @@ namespace RackAndRun.UI
             }
         }
 
-#if UNITY_EDITOR
-        // Aperçu immédiat dans l'éditeur. Unity interdit d'activer ou masquer des objets pendant OnValidate : juste après.
-        private void OnValidate()
-        {
-            UnityEditor.EditorApplication.delayCall += () =>
-            {
-                if (this != null)
-                {
-                    Apply();
-                }
-            };
-        }
-#endif
-
-        /// <summary>Recopie le contenu réglé dans l'Inspector sur l'interface.</summary>
+        /// <summary>Masque les images laissées vides et répartit la largeur entre les boîtes.</summary>
         private void Apply()
         {
-            if (_titleText != null)
+            HideIfEmpty(_logoImage);
+            for (int i = 0; i < _boxImages.Length; i++)
             {
-                _titleText.text = _title;
-            }
-
-            SetImage(_logoImage, _logo);
-            if (_backgroundImage != null)
-            {
-                _backgroundImage.sprite = _background;
-                _backgroundImage.color = _background != null ? Color.white : new Color(0.05f, 0.07f, 0.09f, 1f);
-            }
-
-            for (int i = 0; i < _boxes.Length; i++)
-            {
-                CreditsBox box = _boxes[i];
-                if (box == null)
-                {
-                    continue;
-                }
-
-                if (i < _boxTitles.Length && _boxTitles[i] != null)
-                {
-                    _boxTitles[i].text = box.Title;
-                    _boxTitles[i].gameObject.SetActive(!string.IsNullOrEmpty(box.Title));
-                }
-
-                if (i < _boxTexts.Length && _boxTexts[i] != null)
-                {
-                    _boxTexts[i].text = box.Text;
-                }
-
-                if (i < _boxImages.Length)
-                {
-                    SetImage(_boxImages[i], box.Image);
-                }
+                HideIfEmpty(_boxImages[i]);
             }
 
             EqualizeBoxWidths();
@@ -185,16 +117,15 @@ namespace RackAndRun.UI
             }
         }
 
-        private static void SetImage(Image image, Sprite sprite)
+        private static void HideIfEmpty(Image image)
         {
             if (image == null)
             {
                 return;
             }
 
-            image.sprite = sprite;
             image.preserveAspect = true;
-            image.gameObject.SetActive(sprite != null);
+            image.gameObject.SetActive(image.sprite != null);
         }
     }
 }
