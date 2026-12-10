@@ -143,7 +143,7 @@ namespace RackAndRun.Player
             // Le Died qui en découle revient ici et s'arrête sur la garde ci-dessus.
             if (!_health.IsDead)
             {
-                _health.TakeDamage(_health.Current, type, playAnimation, sourcePosition);
+                _health.Kill(type, playAnimation, sourcePosition);
             }
 
             FreezeBody();

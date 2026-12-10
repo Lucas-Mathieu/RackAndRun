@@ -151,7 +151,12 @@ namespace RackAndRun.Enemies
                 SetTelegraph(progress);
                 if (progress >= 1f)
                 {
-                    Throw();
+                    // Sorti de l'écran pendant la préparation : il garde sa charge pour plus tard.
+                    if (IsOnScreen)
+                    {
+                        Throw();
+                    }
+
                     CancelWindup();
                     _cooldownLeft = _dropCooldown;
                 }

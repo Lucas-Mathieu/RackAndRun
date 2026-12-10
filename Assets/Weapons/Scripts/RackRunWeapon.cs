@@ -73,7 +73,7 @@ namespace RackRun.Weapons
         [Header("Sons (repris de Lockwork)")]
         [SerializeField] private WeaponSoundSettings _sounds = WeaponSoundSettings.Default;
         [Tooltip("Écrit dans la Console chaque bruit joué, avec l'incident en cours, et le début / la fin de chaque incident.")]
-        [SerializeField] private bool _logSoundsToConsole = true;
+        [SerializeField] private bool _logSoundsToConsole;
 
         protected LooseItemSettings LooseItems => _looseItems;
         protected ClosedBoltInsertSettings ClosedBoltInsert => _closedBoltEffort;
@@ -738,8 +738,17 @@ namespace RackRun.Weapons
         public virtual void CycleSelector()
         {
             if (Action == null || Action.Modes == null || Action.Modes.Count <= 1) return;
-            Action.Mode = (Action.Mode + 1) % Action.Modes.Count;
-            PlaySfx(WeaponSfxId.Selector, 0.6f);
+
+            // Un cran peut être refusé (M16 : pas de SÛRETÉ chien abattu). On passe alors au suivant, sinon le
+            // sélecteur resterait bloqué sur RAFALE ou AUTO.
+            int count = Action.Modes.Count;
+            int before = Action.Mode;
+            for (int step = 1; step < count && Action.Mode == before; step++)
+            {
+                Action.Mode = (before + step) % count;
+            }
+
+            if (Action.Mode != before) PlaySfx(WeaponSfxId.Selector, 0.6f);
         }
 
         public virtual void BeginSlideDrag() { QuickRacking = false; IsDraggingAnyControl = true; }

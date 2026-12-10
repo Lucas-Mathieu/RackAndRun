@@ -228,23 +228,20 @@ namespace RackAndRun.Player
             _move?.Enable();
             _jump?.Enable();
             _crouch?.Enable();
+
+            // Désactivé en pleine descente (menu pause) : la plateforme reste ignorée et on reprend l'attente
+            // ici. La réactiver tout de suite remonterait le joueur, encore dedans, sur la plateforme.
+            _ignoredPlatforms.RemoveWhere(platform => platform == null);
+            foreach (Collider2D platform in new List<Collider2D>(_ignoredPlatforms))
+            {
+                StartCoroutine(DropThroughRoutine(platform));
+            }
         }
 
         private void OnDisable()
         {
-            // On n'appelle pas Disable() sur les actions : elles peuvent être partagées
-            // (actions du projet) avec d'autres systèmes comme l'arme ou l'UI.
-
-            // Sécurité : on réactive les collisions ignorées si l'objet est désactivé en pleine descente.
+            // Pas de Disable() sur les actions : ce sont celles du projet, partagées avec l'arme et l'UI.
             StopAllCoroutines();
-            foreach (Collider2D platform in _ignoredPlatforms)
-            {
-                if (platform != null)
-                {
-                    Physics2D.IgnoreCollision(_collider, platform, false);
-                }
-            }
-            _ignoredPlatforms.Clear();
         }
 
         private void OnValidate()

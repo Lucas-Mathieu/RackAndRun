@@ -57,12 +57,21 @@ namespace RackRun.Weapons
         WeaponShowcaseHud _hud;
         bool _showMalfunctionPanel = true;
 
+        // L'asset URP est partagé par tout le projet : on lui rend son réglage en quittant la scène.
+        UniversalRenderPipelineAsset _urp;
+        int _urpMsaaBefore;
+
         void Awake()
         {
             _cam = GetComponent<Camera>();
             if (!_cam) _cam = Camera.main;
             ConfigurePresentation();
             InitHud();
+        }
+
+        void OnDestroy()
+        {
+            if (_urp) _urp.msaaSampleCount = _urpMsaaBefore;
         }
 
         void InitHud()
@@ -104,7 +113,11 @@ namespace RackRun.Weapons
         {
             QualitySettings.antiAliasing = 4;
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+            {
+                _urp = urp;
+                _urpMsaaBefore = urp.msaaSampleCount;
                 urp.msaaSampleCount = 4;
+            }
 
             // Lift studio ambient light so dark steel, polymer & cutaway interiors never crush to black
             RenderSettings.ambientMode = AmbientMode.Trilight;

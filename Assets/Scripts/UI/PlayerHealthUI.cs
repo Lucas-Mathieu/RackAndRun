@@ -47,6 +47,12 @@ namespace RackAndRun.UI
 
         private void OnGUI()
         {
+            // L'IMGUI passe par-dessus les canvas : sans ça, les cœurs se dessineraient sur le menu pause.
+            if (PauseMenu.IsPaused)
+            {
+                return;
+            }
+
             DrawHearts(PixelHud.ScaleFor(_pixelScale));
         }
 

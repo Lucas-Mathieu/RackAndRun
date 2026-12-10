@@ -293,6 +293,23 @@ namespace RackRun.Weapons
                     ReportMalfunction(MalfunctionType.UnseatedMag, "CHARGEUR MAL ENGAGÉ", "Tapez / glissez le chargeur vers le haut, puis armez la culasse", lowerRisk: false);
                 }
             };
+            // Les incidents dynamiques partent des événements de la simulation, à l'instant mécanique exact.
+            // Sondée une fois par image, la glissière du Glock (cycle plus court qu'une image) passait souvent
+            // la fenêtre, et l'incident tombait plus tard, pendant un armement à la main.
+            _a.OnEject += live =>
+            {
+                // La douille du coup tiré se coince dans la fenêtre. Pris à l'éjection, avant que la glissière
+                // reparte chercher une cartouche : aucune cartouche du chargeur ne se perd.
+                if (!live && _pendingDynamic == MalfunctionType.Stovepipe && _pendingDynamicArmed)
+                {
+                    _pendingDynamic = MalfunctionType.None;
+                    _pendingDynamicArmed = false;
+                    // Douille restée dans la chambre et sortie plus tard à la main : pas de cheminée sous la main.
+                    if (_draggingSlide) return;
+                    _a.SetStovepipe();
+                    ReportMalfunction(MalfunctionType.Stovepipe, "CHEMINÉE (Défaut d'éjection)", "Tirez la culasse vers l'arrière (ou glissez la douille 9 mm hors de la fenêtre)", lowerRisk: true);
+                }
+            };
             _a.OnFeedStart += () =>
             {
                 if (_pendingDynamic == MalfunctionType.DoubleFeed && _pendingDynamicArmed)
@@ -300,6 +317,15 @@ namespace RackRun.Weapons
                     _pendingDynamic = MalfunctionType.None;
                     _pendingDynamicArmed = false;
                     ActivateDoubleFeedInternal(lowerRisk: true);
+                }
+                else if (_pendingDynamic == MalfunctionType.OutOfBattery && _pendingDynamicArmed)
+                {
+                    // La glissière revient avec sa cartouche et s'arrête avant le verrouillage.
+                    _pendingDynamic = MalfunctionType.None;
+                    _pendingDynamicArmed = false;
+                    _outOfBattery = true;
+                    _a.Breech.ExternalMin = OutOfBatteryStopX;
+                    ReportMalfunction(MalfunctionType.OutOfBattery, "DÉFAUT DE VERROUILLAGE (Culasse entrouverte)", "Cliquez sur la culasse pour la pousser en avant (ou réarmez)", lowerRisk: true);
                 }
             };
             _a.OnChambered += () =>
@@ -632,12 +658,27 @@ namespace RackRun.Weapons
             _magRailDeltaZero = Vector3.zero;
         }
 
+        // Retire le chargeur. Pendant une double alimentation, la simulation rend au chargeur la cartouche
+        // engagée dans la chambre (pour Lockwork, elle n'a pas quitté les lèvres) alors qu'ici elle reste coincée
+        // et sera jetée à la main : sans ce retrait, elle existerait deux fois.
+        int TakeMagazineKeepingJam()
+        {
+            bool jamFed = _doubleFeedActive && _a.Breech != null && _a.Breech.Feeding;
+            int rounds = _a.TakeMagazine();
+            if (jamFed && !_a.Breech.Feeding && rounds > 0)
+            {
+                _a.Feed.Rounds.RemoveAt(_a.Feed.Rounds.Count - 1);
+                rounds--;
+            }
+            return rounds;
+        }
+
         void UnlatchSeatedMagazineForPull()
         {
             _pullingSeatedMag = false;
             MagButtonHold = 0.14f;
             MagOut = true;
-            _droppedMagRounds = _a.TakeMagazine();
+            _droppedMagRounds = TakeMagazineKeepingJam();
             _heldMagRounds = _droppedMagRounds;
             _magUnseated = false;
             _stackHold = 0f;
@@ -1070,7 +1111,7 @@ namespace RackRun.Weapons
             if (!MagOut)
             {
                 MagOut = true;
-                _droppedMagRounds = _magUnseated ? _heldMagRounds : _a.TakeMagazine();
+                _droppedMagRounds = _magUnseated ? _heldMagRounds : TakeMagazineKeepingJam();
                 if (!_magUnseated) _heldMagRounds = _droppedMagRounds;
                 // Chargeur vide : il tombe hors de l'écran. S'il reste des cartouches, il reste en main sous le puits
                 // et peut être remis tel quel. Dans les deux cas un chargeur plein arrive en bas de la vue (PoseMagazine).
@@ -1111,25 +1152,6 @@ namespace RackRun.Weapons
                 if (_outOfBattery) ext = Math.Max(ext, OutOfBatteryStopX);
                 if (_doubleFeedActive) ext = Math.Max(ext, _a.Breech.JamX);
                 _a.Breech.ExternalMin = ext;
-            }
-
-            if (_pendingDynamicArmed)
-            {
-                if (_pendingDynamic == MalfunctionType.Stovepipe && _a.Slide.X >= G17Action.CaseLeavesAt - 0.004 && _a.Slide.V < 0.8)
-                {
-                    _pendingDynamic = MalfunctionType.None;
-                    _pendingDynamicArmed = false;
-                    _a.SetStovepipe();
-                    ReportMalfunction(MalfunctionType.Stovepipe, "CHEMINÉE (Défaut d'éjection)", "Tirez la culasse vers l'arrière (ou glissez la douille 9 mm hors de la fenêtre)", lowerRisk: true);
-                }
-                else if (_pendingDynamic == MalfunctionType.OutOfBattery && _a.Slide.X > 0.014 && _a.Slide.V < -0.1)
-                {
-                    _pendingDynamic = MalfunctionType.None;
-                    _pendingDynamicArmed = false;
-                    _outOfBattery = true;
-                    _a.Breech.ExternalMin = OutOfBatteryStopX;
-                    ReportMalfunction(MalfunctionType.OutOfBattery, "DÉFAUT DE VERROUILLAGE (Culasse entrouverte)", "Cliquez sur la culasse pour la pousser en avant (ou réarmez)", lowerRisk: true);
-                }
             }
 
             if (_stopDownTimer > 0f)
@@ -1568,17 +1590,18 @@ namespace RackRun.Weapons
                 head = HeadRest + Back * 0.017f + new Vector3(0.0025f, -0.002f, 0f) + _jamDragOffset;
                 rot = Quaternion.AngleAxis(-12f, Vector3.right) * Quaternion.AngleAxis(-9f, Vector3.up);
             }
+            // La douille en cheminée passe avant une cartouche en cours d'alimentation : c'est elle qu'on voit.
+            else if (stove)
+            {
+                head = HeadRest + Back * (float)_a.S + _jamDragOffset;
+                rot = Quaternion.AngleAxis(-20f, Vector3.forward) * Quaternion.AngleAxis(-70f, Vector3.right);
+            }
             else if (fed)
             {
                 double fedS = G17Action.StripAt + (G17Action.LockedTravel - G17Action.StripAt) * br.FeedT;
                 G.FeedPose(fedS * 1000.0, out double hx, out double hz, out double rise);
                 head = U(hx + (HeadRest.z * 1000.0 - G.BreechX), 0, hz);
                 rot = Quaternion.AngleAxis(-(float)rise, Vector3.right);
-            }
-            else if (stove)
-            {
-                head = HeadRest + Back * (float)_a.S + _jamDragOffset;
-                rot = Quaternion.AngleAxis(-20f, Vector3.forward) * Quaternion.AngleAxis(-70f, Vector3.right);
             }
             else
             {
@@ -1628,7 +1651,9 @@ namespace RackRun.Weapons
 
         protected override void SpawnEjectedVisual(bool live)
         {
-            if (_round.Length == 0) return;
+            // Cette douille va rester coincée en cheminée (voir OnEject) : elle ne s'envole pas. Marche parce que
+            // RackRunWeapon s'abonne à OnEject avant le G17 : on passe ici avant que l'incident soit consommé.
+            if (_round.Length == 0 || (!live && _pendingDynamic == MalfunctionType.Stovepipe && _pendingDynamicArmed && !_draggingSlide)) return;
             CasePoseAt((float)G17Action.CaseLeavesAt, (float)G.CaseLeavesDeg, out var head, out var rot);
             _a.CaseThrow(out double spin, out double vx, out double vy, out double vz);
 

@@ -64,7 +64,8 @@ namespace RackAndRun.Combat
                 return;
             }
 
-            if (_nextHitTime.TryGetValue(health, out float nextTime) && Time.time < nextTime)
+            // Pendant l'invulnérabilité le coup serait perdu : on n'arme pas le délai pour autant.
+            if (health.IsInvulnerable || (_nextHitTime.TryGetValue(health, out float nextTime) && Time.time < nextTime))
             {
                 return;
             }

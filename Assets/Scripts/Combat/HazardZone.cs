@@ -129,7 +129,7 @@ namespace RackAndRun.Combat
                 return;
             }
 
-            if (_nextHitTime.TryGetValue(health, out float nextTime) && Time.time < nextTime)
+            if (health.IsInvulnerable || (_nextHitTime.TryGetValue(health, out float nextTime) && Time.time < nextTime))
             {
                 return;
             }

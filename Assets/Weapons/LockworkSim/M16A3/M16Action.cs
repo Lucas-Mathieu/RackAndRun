@@ -104,7 +104,7 @@ namespace Lockwork.M16A3
 
         // ---- carrier travel, m (the bolt carrier group's frame: 0 in battery, + rearward)
         /// <summary>The carrier's stroke until the buffer bottoms in the receiver extension: the rig's 96.22 mm (DPS-2754 Fig 2.16-1 reads 3.8 in = 96.5).</summary>
-        public static readonly double Stroke = RigStrokeMm * Mm;
+        public static new readonly double Stroke = RigStrokeMm * Mm;
         const double RigStrokeMm = 96.22;      // RigData.CarrierStrokeMm (the same in both variants' exports)
         /// <summary>The cam track (carrier sheet 8448507, sh 2): .042 straight, 22.5 deg of turn over .213, then .070 straight before the carrier picks the bolt up.</summary>
         public static readonly double CamDwell = 0.042 * In, CamTurned = (0.042 + 0.213) * In, BoltPickUp = 0.325 * In;

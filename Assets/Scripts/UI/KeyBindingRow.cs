@@ -79,7 +79,8 @@ namespace RackAndRun.UI
         {
             InputAction action = FindAction();
             int index = FindBinding(action);
-            if (index < 0 || _operation != null)
+            // Une seule saisie à la fois, toutes lignes confondues : la souris reste libre pendant l'attente.
+            if (index < 0 || _operation != null || _waiting)
             {
                 return;
             }

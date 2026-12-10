@@ -166,6 +166,11 @@ namespace RackAndRun.Visuals
                 case Kind.Soldier:
                     // Bascule en arrière, de plus en plus vite comme une chute.
                     _angle = FallAngle * _facing * t * t;
+                    // Tué en l'air (petit bond, plateforme qui bouge) : il retombe au sol au lieu de rester suspendu.
+                    if (_position.y > _floor)
+                    {
+                        Step(ref _position, ref _velocity, _gravity, _floor, 0f, GroundFriction, dt);
+                    }
                     break;
                 case Kind.Cafard:
                     _angle = 180f * _facing * Mathf.SmoothStep(0f, 1f, t);

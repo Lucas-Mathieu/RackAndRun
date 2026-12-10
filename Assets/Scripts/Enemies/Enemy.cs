@@ -235,12 +235,6 @@ namespace RackAndRun.Enemies
                 _groundLayer = LayerMask.GetMask("Ground");
             }
 
-            // Les ennemis ne se bousculent pas entre eux (même layer) : seul le décor les arrête.
-            if (_passThroughCharacters && (_groundLayer.value & (1 << gameObject.layer)) == 0)
-            {
-                _body.excludeLayers |= 1 << gameObject.layer;
-            }
-
             _groundFilter.useTriggers = false;
             _groundFilter.SetLayerMask(_groundLayer);
         }
@@ -248,6 +242,14 @@ namespace RackAndRun.Enemies
         protected override void Start()
         {
             base.Start();
+
+            // Les ennemis ne se bousculent pas entre eux (même layer) : seul le décor les arrête.
+            // Dans Start et pas Awake : une cachette ne passe ses ennemis sur leur layer qu'après l'Instantiate.
+            if (_passThroughCharacters && (_groundLayer.value & (1 << gameObject.layer)) == 0)
+            {
+                _body.excludeLayers |= 1 << gameObject.layer;
+            }
+
             _homeX = transform.position.x;
             _patrolTargetX = _homeX;
         }
@@ -474,6 +476,15 @@ namespace RackAndRun.Enemies
             {
                 case AttackPhase.Windup:
                     Move(0f);
+                    // Un tireur qui perd le joueur de vue (caché, ou sorti de l'écran) range son arme : rien ne doit
+                    // arriver du hors-champ.
+                    if (IsRanged && !CanSeeTarget)
+                    {
+                        SetTelegraph(0f);
+                        FinishAttack();
+                        break;
+                    }
+
                     // Un tireur suit sa cible pendant la visée ; un coup de corps à corps est engagé dans une direction.
                     if (IsRanged)
                     {
@@ -514,7 +525,7 @@ namespace RackAndRun.Enemies
 
                 case AttackPhase.Burst:
                     Move(0f);
-                    if (!HasTarget)
+                    if (!HasTarget || !CanSeeTarget)
                     {
                         FinishAttack();
                         break;

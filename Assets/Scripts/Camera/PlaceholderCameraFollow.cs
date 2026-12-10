@@ -559,7 +559,8 @@ namespace RackAndRun.CameraSystem
             if (_trauma > 0f)
             {
                 float strength = _trauma * _trauma * _hitShakeAmplitude;
-                float t = Time.unscaledTime * _shakeFrequency;
+                // Temps de jeu : en pause, la secousse se fige avec le reste au lieu de trembler derrière le menu.
+                float t = Time.time * _shakeFrequency;
                 float nx = Mathf.PerlinNoise(_shakeSeedX, t) * 2f - 1f;
                 float ny = Mathf.PerlinNoise(_shakeSeedY, t) * 2f - 1f;
                 offset.x += nx * strength;

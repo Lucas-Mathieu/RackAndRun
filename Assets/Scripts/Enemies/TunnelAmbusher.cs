@@ -174,7 +174,7 @@ namespace RackAndRun.Enemies
 
                     if (Time.time >= _nextShotTime)
                     {
-                        if (HasTarget)
+                        if (HasTarget && IsOnScreen)
                         {
                             Fire();
                         }

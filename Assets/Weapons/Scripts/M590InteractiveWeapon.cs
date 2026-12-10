@@ -115,6 +115,9 @@ namespace RackRun.Weapons
 
         // ---- Malfunction States ----
         bool _stovepipeActive;
+        // La pompe est revenue buter sur la douille coincée. Avant ça, le coup de pompe qui a pincé la douille
+        // passerait les 72 mm et résoudrait la cheminée tout seul.
+        bool _stovepipeSettled;
         /// <summary>Une cartouche est sortie du tube sous l'élévateur (l'état est celui de la simulation).</summary>
         bool TubeJam => _a != null && _a.ShellUnder;
         int _seenDuds;
@@ -902,6 +905,7 @@ namespace RackRun.Weapons
 
                 case MalfunctionType.Stovepipe:
                     _stovepipeActive = true;
+                    _stovepipeSettled = false;
                     _jamDragOffset = Vector3.zero;
                     _a.ClearChamber();
                     _a.Breech.ExternalMin = StovepipeBoltMin;
@@ -942,7 +946,8 @@ namespace RackRun.Weapons
             _a.Breech.ExternalMin = 0;
             // Les cartouches en trop retournent dans le tube : le nouvel incident part d'une arme saine
             if (_a.ShellUnder) _a.ClearUnder(outOfThePort: false);
-            if (_a.Breech.Feeding) _a.TakeHanging();
+            RoundKind? hanging = _a.TakeHanging();
+            if (hanging.HasValue && !_a.Tube.Full) _a.Tube.Rounds.Add(hanging.Value);
             if (_a.Breech.OnLifter && !_a.Tube.Full)
             {
                 _a.Breech.OnLifter = false;
@@ -1220,6 +1225,7 @@ namespace RackRun.Weapons
                     _pendingDynamic = MalfunctionType.None;
                     _pendingDynamicArmed = false;
                     _stovepipeActive = true;
+                    _stovepipeSettled = false;
                     _a.Breech.ExternalMin = StovepipeBoltMin;
                     ReportMalfunction(MalfunctionType.Stovepipe, "CHEMINÉE (Douille cal. 12 coincée dans la fenêtre)", "Tirez la pompe franchement en arrière (ou glissez la douille rouge hors de la fenêtre)", lowerRisk: true);
                 }
@@ -1341,11 +1347,14 @@ namespace RackRun.Weapons
             }
             else if (ActiveMalfunction == MalfunctionType.Stovepipe)
             {
+                if (_stovepipeActive && _a.Bolt.X <= StovepipeBoltMin + 0.003)
+                    _stovepipeSettled = true;
+
                 if (!_stovepipeActive)
                 {
                     ClearReportedMalfunction("Cheminée résolue !");
                 }
-                else if (_a.Bolt.X >= 0.072)
+                else if (_stovepipeSettled && _a.Bolt.X >= 0.072)
                 {
                     // Pumped back sharply past the port -> drops the pinched hull free!
                     ClearStovepipeVisual(Vector3.zero);

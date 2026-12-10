@@ -802,12 +802,27 @@ namespace RackRun.Weapons
             _magRailDeltaZero = Vector3.zero;
         }
 
+        // Retire le chargeur. Pendant une double alimentation, la simulation rend au chargeur la cartouche
+        // engagée dans la chambre (pour Lockwork, elle n'a pas quitté les lèvres) alors qu'ici elle reste coincée
+        // et sera jetée à la main : sans ce retrait, elle existerait deux fois.
+        int TakeMagazineKeepingJam()
+        {
+            bool jamFed = _doubleFeedActive && _a.Breech != null && _a.Breech.Feeding;
+            int rounds = _a.TakeMagazine();
+            if (jamFed && !_a.Breech.Feeding && rounds > 0)
+            {
+                _a.Feed.Rounds.RemoveAt(_a.Feed.Rounds.Count - 1);
+                rounds--;
+            }
+            return rounds;
+        }
+
         void UnlatchSeatedMagazineForPull()
         {
             _pullingSeatedMag = false;
             MagButtonHold = 0.14f;
             MagOut = true;
-            _droppedMagRounds = _a.TakeMagazine();
+            _droppedMagRounds = TakeMagazineKeepingJam();
             _heldMagRounds = _droppedMagRounds;
             _magUnseated = false;
             _stackHold = 0f;
@@ -1289,7 +1304,7 @@ namespace RackRun.Weapons
             if (!MagOut)
             {
                 MagOut = true;
-                _droppedMagRounds = _magUnseated ? _heldMagRounds : _a.TakeMagazine();
+                _droppedMagRounds = _magUnseated ? _heldMagRounds : TakeMagazineKeepingJam();
                 if (!_magUnseated) _heldMagRounds = _droppedMagRounds;
                 // Chargeur vide : il tombe hors de l'écran. S'il reste des cartouches, il reste en main sous le puits
                 // et peut être remis tel quel. Dans les deux cas un chargeur plein arrive en bas à gauche (PoseMagazine).

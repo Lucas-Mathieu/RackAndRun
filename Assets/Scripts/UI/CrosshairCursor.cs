@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 namespace RackAndRun.UI
 {
     /// <summary>
-    /// Remplace le curseur de la souris par un viseur holographique discret (anneau fin, point central
+    /// Remplace le curseur de la souris par un viseur holographique bien visible (anneau épais, point central
     /// et quatre petits repères) pour voir précisément où l'on tire.
     ///
     /// Le viseur est un curseur matériel (Cursor.SetCursor) : il est dessiné par le système,
@@ -16,19 +16,19 @@ namespace RackAndRun.UI
     /// </summary>
     public class CrosshairCursor : MonoBehaviour
     {
-        [Tooltip("Couleur du viseur. Un alpha un peu sous 1 donne l'aspect projeté d'un viseur holographique.")]
-        [SerializeField] private Color _color = new Color(1f, 0.23f, 0.19f, 0.85f);
+        [Tooltip("Couleur du viseur. Opaque pour rester visible sur tous les décors.")]
+        [SerializeField] private Color _color = new Color(1f, 0.15f, 0.1f, 1f);
         [Tooltip("Couleur du contour, pour rester lisible sur un fond rouge ou clair. Alpha 0 = pas de contour.")]
-        [SerializeField] private Color _outlineColor = new Color(0f, 0f, 0f, 0.45f);
+        [SerializeField] private Color _outlineColor = new Color(0f, 0f, 0f, 0.9f);
         [Tooltip("Taille totale du viseur en pixels pour une hauteur d'écran de 1080 (impair conseillé pour un centre net). " +
                  "Agrandi d'un facteur entier sur les écrans plus hauts (x2 en 4K) : il reste net et de même taille apparente.")]
-        [SerializeField, Range(9, 64)] private int _size = 21;
+        [SerializeField, Range(9, 64)] private int _size = 29;
         [Tooltip("Épaisseur de l'anneau en pixels.")]
-        [SerializeField, Range(1, 4)] private int _ringThickness = 1;
+        [SerializeField, Range(1, 4)] private int _ringThickness = 2;
         [Tooltip("Demi-taille du point central en pixels (0 = un seul pixel).")]
-        [SerializeField, Range(0, 3)] private int _dotRadius = 0;
+        [SerializeField, Range(0, 3)] private int _dotRadius = 1;
         [Tooltip("Longueur des repères vers l'intérieur de l'anneau en pixels (0 = pas de repères).")]
-        [SerializeField, Range(0, 8)] private int _tickLength = 2;
+        [SerializeField, Range(0, 8)] private int _tickLength = 4;
 
         [Tooltip("Découpage de l'écran. Renseigné, le viseur ne s'affiche que dans la zone de jeu : " +
                  "sur la zone de l'arme, la souris retrouve le curseur normal pour manipuler.")]
@@ -44,6 +44,13 @@ namespace RackAndRun.UI
         private void OnEnable()
         {
             SetVisible(true);
+        }
+
+        // Au rechargement d'une scène, l'ancien viseur peut être désactivé après l'arrivée du nouveau et remettre
+        // le curseur Windows : on repose le nôtre une fois l'ancienne scène partie.
+        private void Start()
+        {
+            SetVisible(_visible);
         }
 
         private void Update()

@@ -29,7 +29,8 @@ namespace Lockwork.M590
 
         // ---- the fore-end (the action slide and its bars), m back from shut
         /// <summary>Its stroke 92 mm, the first 12 the bolt slide's lost motion off the bolt lock (Mossberg590_lib SLIDE_STROKE, SLIDE_LOST).</summary>
-        public const double Stroke = 0.092, UnlockTravel = 0.012;
+        public new const double Stroke = 0.092;
+        public const double UnlockTravel = 0.012;
         /// <summary>The bolt's stroke, 80 mm (PUMP_STROKE).</summary>
         public const double BoltStroke = Stroke - UnlockTravel;
         /// <summary>The action lock's hook meets the left bar's tip after 1.25 mm (traced, check_kinematics 3).</summary>
@@ -45,7 +46,8 @@ namespace Lockwork.M590
         /// the ejector moved 1 mm back so the elevator's arm has begun to drop and lets the hull turn out about the right claw; it is forced to its 13.5 deg release by 72.75).
         /// </summary>
         public const double EjectAt = 0.06775;
-        public const double ChamberAt = 0.0008, ExtractAt = 0.0005;
+        public new const double ChamberAt = 0.0008;
+        public const double ExtractAt = 0.0005;
 
         // ---- the elevator: rad, 0 up (the action-shut pose, under the bolt slide), + swung down; the receiver stops it at 15.1 deg (check_kinematics 9)
         /// <summary>

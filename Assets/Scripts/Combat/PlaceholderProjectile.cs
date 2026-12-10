@@ -25,6 +25,7 @@ namespace RackAndRun.Combat
         private Vector2 _direction = Vector2.right;
         private float _age;
         private float _damageOverride = -1f;
+        private Vector2? _sweepFrom;
         private ContactFilter2D _filter;
         private readonly List<RaycastHit2D> _hits = new List<RaycastHit2D>(8);
 
@@ -49,6 +50,13 @@ namespace RackAndRun.Combat
             _speed *= Mathf.Max(0.1f, speedMultiplier);
         }
 
+        // La balle naît un peu devant le canon : sans ça, un ennemi collé au joueur se trouverait dans le
+        // trou entre le canon et la balle et ne serait jamais touché. Le premier raycast part donc d'ici.
+        public void SweepFrom(Vector2 origin)
+        {
+            _sweepFrom = origin;
+        }
+
         /// <summary>Durée de vie recalculée pour que la balle parcoure cette distance, quelle que soit sa vitesse.</summary>
         public void SetMaxRange(float range)
         {
@@ -70,8 +78,10 @@ namespace RackAndRun.Combat
                 return;
             }
 
-            Vector2 start = transform.position;
-            float distance = _speed * Time.deltaTime;
+            Vector2 position = transform.position;
+            Vector2 start = _sweepFrom ?? position;
+            float distance = Vector2.Distance(start, position) + _speed * Time.deltaTime;
+            _sweepFrom = null;
 
             if (TryFindHit(start, distance, out RaycastHit2D hit))
             {
@@ -85,7 +95,7 @@ namespace RackAndRun.Combat
                 return;
             }
 
-            transform.position = start + _direction * distance;
+            transform.position = position + _direction * _speed * Time.deltaTime;
         }
 
         /// <summary>Premier obstacle valable sur le trajet de cette frame (one-way et morts ignorés).</summary>

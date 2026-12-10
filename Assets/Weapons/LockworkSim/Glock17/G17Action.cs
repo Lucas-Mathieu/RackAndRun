@@ -27,7 +27,7 @@ namespace Lockwork.Glock17
         // ---- the slide's travel, m (0 in battery, + rearward)
         /// <summary>Its full stroke: the recoil spring assembly stacked, 46.0 mm (RigData.SlideFullMm, the model's springs; Fikus et al. 2016's high-speed film of a G17
         /// firing: 45.3 to 47.0 mm, a hard stop; G17Geometry.RecoilSprings). It was 46.82 on the old RSA (lock REPORT 4).</summary>
-        public const double Stroke = RigData.SlideFullMm * Mm;
+        public new const double Stroke = RigData.SlideFullMm * Mm;
         /// <summary>The barrel back with it, its hood clear of the port's front wall from 4.4 mm (unlock_trace: "hood 0.10 clear of the wall at s 4.4").</summary>
         public const double LockedTravel = G.BarrelBack * Mm, UnlockedAt = 0.0044;
         /// <summary>The breech face meets the top round's head as the slide comes forward: its -4.20 to the head's -40.66, 36.46 mm (the 23:29 export's magazine_load_table "free").</summary>

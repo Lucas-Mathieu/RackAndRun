@@ -115,9 +115,13 @@ namespace RackAndRun.UI
             BuildCanvas();
             BuildStatusBar();
             BuildBanners();
-            BuildDebug(weaponNames, onSelectWeapon, onCycleView, onSetDynamicMode, onResetRisk, onTriggerMalfunction);
+            // Le tiroir de debug change d'arme et déclenche des incidents : réservé à l'éditeur et aux builds de dev.
+            if (Application.isEditor || Debug.isDebugBuild)
+            {
+                BuildDebug(weaponNames, onSelectWeapon, onCycleView, onSetDynamicMode, onResetRisk, onTriggerMalfunction);
+                SetDebugOpen(_debugOpenAtStart);
+            }
 
-            SetDebugOpen(_debugOpenAtStart);
             ApplyLayout();
         }
 

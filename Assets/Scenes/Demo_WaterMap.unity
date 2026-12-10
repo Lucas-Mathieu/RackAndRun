@@ -53705,12 +53705,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d57b4b50bedb4446c93aefb3b932aa93, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.UI.CrosshairCursor
-  _color: {r: 1, g: 0.23, b: 0.19, a: 0.85}
-  _outlineColor: {r: 0, g: 0, b: 0, a: 0.45}
-  _size: 21
-  _ringThickness: 1
-  _dotRadius: 0
-  _tickLength: 2
+  _color: {r: 1, g: 0.15, b: 0.1, a: 1}
+  _outlineColor: {r: 0, g: 0, b: 0, a: 0.9}
+  _size: 29
+  _ringThickness: 2
+  _dotRadius: 1
+  _tickLength: 4
   _layout: {fileID: 1472788986}
 --- !u!4 &950858448
 Transform:

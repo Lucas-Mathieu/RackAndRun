@@ -204,6 +204,7 @@ namespace RackAndRun.Player
 
                 PlaceholderProjectile projectile = Instantiate(_projectilePrefab, muzzle + direction * _muzzleDistance, Quaternion.identity);
                 projectile.Launch(direction, damage, speedMultiplier);
+                projectile.SweepFrom(muzzle);
                 projectile.SetMaxRange(_maxRange);
             }
         }

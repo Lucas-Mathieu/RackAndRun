@@ -156,11 +156,12 @@ namespace RackAndRun.Enemies
             Vector2 center = TargetCenter;
             DistanceToTarget = Vector2.Distance(eye, center);
 
-            CanSeeTarget = IsOnScreen
-                           && (DistanceToTarget <= _hearingRange
-                               || (DistanceToTarget <= _detectionRange && HasLineOfSight(eye, center)));
+            // Entendre le joueur tout près met en alerte, mais ne suffit pas pour l'attaquer : à travers un
+            // plancher, l'ennemi tirerait dans le décor.
+            CanSeeTarget = IsOnScreen && DistanceToTarget <= _detectionRange && HasLineOfSight(eye, center);
+            bool heard = IsOnScreen && DistanceToTarget <= _hearingRange;
 
-            if (CanSeeTarget)
+            if (CanSeeTarget || heard)
             {
                 bool wasAlerted = IsAlerted;
                 Alert(Target.position, !wasAlerted);

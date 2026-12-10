@@ -122,6 +122,12 @@ namespace RackAndRun.Combat
                 return;
             }
 
+            // Une planche one-way se traverse par en dessous, comme pour le joueur et ses balles.
+            if (_body.linearVelocity.y > 0f && IsOneWayPlatform(other))
+            {
+                return;
+            }
+
             // Même camp que le lanceur : le projectile traverse.
             Health health = other.GetComponentInParent<Health>();
             if (health != null && health.CompareTag(_ownerTag))
@@ -186,6 +192,14 @@ namespace RackAndRun.Combat
             }
 
             Destroy(gameObject);
+        }
+
+        private static bool IsOneWayPlatform(Collider2D collider)
+        {
+            return collider.usedByEffector
+                   && collider.TryGetComponent(out PlatformEffector2D effector)
+                   && effector.enabled
+                   && effector.useOneWay;
         }
 
         /// <summary>

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using RackAndRun.Level;
 using RackAndRun.Player;
@@ -81,6 +82,7 @@ namespace RackAndRun.UI
         public static bool IsPaused { get; private set; }
 
         private readonly List<Behaviour> _disabledByPause = new List<Behaviour>();
+        private Coroutine _restoreRoutine;
         private float _openTime = -1f;
         private SubMenuPanel _openSubMenu;
         private Button _subMenuOpener;
@@ -186,6 +188,14 @@ namespace RackAndRun.UI
             IsPaused = true;
             Time.timeScale = 0f;
             AudioListener.pause = true;
+            if (_restoreRoutine != null)
+            {
+                // Repause dans l'image qui suit une reprise : on rend d'abord ce qui attendait d'être rendu.
+                StopCoroutine(_restoreRoutine);
+                _restoreRoutine = null;
+                RestoreControls();
+            }
+
             DisableControls();
 
             _content.gameObject.SetActive(true);
@@ -216,6 +226,22 @@ namespace RackAndRun.UI
 
             IsPaused = false;
             SceneLoader.ResetTime();
+            // Une image plus tard : Entrée ou le bouton A qui valident « Reprendre » servent aussi à tirer et sauter.
+            _restoreRoutine = StartCoroutine(RestoreControlsNextFrame());
+        }
+
+        private IEnumerator RestoreControlsNextFrame()
+        {
+            yield return null;
+            _restoreRoutine = null;
+
+            // Tué dans l'image de la reprise : PlayerHealth a déjà coupé ses contrôles, on ne les rallume pas.
+            if (_player != null && _player.IsDead)
+            {
+                _disabledByPause.Clear();
+                yield break;
+            }
+
             RestoreControls();
         }
 

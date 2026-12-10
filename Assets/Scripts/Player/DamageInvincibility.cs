@@ -66,6 +66,13 @@ namespace RackAndRun.Player
                 return;
             }
 
+            // Temps arrêté (pause) : on montre le soldat plutôt que de le figer dans une phase cachée.
+            if (Time.deltaTime <= 0f)
+            {
+                SetVisible(true);
+                return;
+            }
+
             if (Time.time >= _blinkUntil)
             {
                 _blinkUntil = 0f;

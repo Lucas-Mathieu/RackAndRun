@@ -25,6 +25,9 @@ namespace RackAndRun.Level
         [SerializeField] private Vector2 _livesPosition = new Vector2(24f, 72f);
         [Tooltip("Taille du texte du compteur de vies, pour une hauteur de 1080.")]
         [SerializeField, Min(8)] private int _fontSize = 30;
+        [Tooltip("Message affiché pendant la dernière mort, avant que le niveau reparte du début.")]
+        [SerializeField] private string _gameOverText = "PARTIE TERMINÉE";
+        [SerializeField, Min(8)] private int _gameOverFontSize = 64;
 
         [Header("Message de checkpoint")]
         [Tooltip("Texte qui s'élève du checkpoint quand le joueur l'atteint.")]
@@ -41,6 +44,7 @@ namespace RackAndRun.Level
         // Progression gardée d'un rechargement à l'autre de la même scène.
         private static string _sceneKey;
         private static int _lives;
+        private static bool _gameOver;
         private static int _checkpointIndex = -1;
         private static Vector3 _checkpointPosition;
         private static readonly HashSet<string> _cleared = new HashSet<string>();
@@ -64,6 +68,7 @@ namespace RackAndRun.Level
         private static void ResetStatics()
         {
             _sceneKey = null;
+            _gameOver = false;
             Current = null;
         }
 
@@ -71,7 +76,7 @@ namespace RackAndRun.Level
         {
             Current = this;
             string key = SceneManager.GetActiveScene().path;
-            if (_sceneKey != key)
+            if (_sceneKey != key || _gameOver)
             {
                 _sceneKey = key;
                 ResetRun();
@@ -176,6 +181,7 @@ namespace RackAndRun.Level
         private void ResetRun()
         {
             _lives = _startingLives;
+            _gameOver = false;
             _checkpointIndex = -1;
             _cleared.Clear();
             _killedSinceCheckpoint.Clear();
@@ -193,11 +199,9 @@ namespace RackAndRun.Level
         {
             // Pas de message au retour : le compteur de vies suffit.
             _lives--;
-            if (_lives <= 0)
-            {
-                // Partie terminée : le rechargement qui suit la mort repart du début, avec toutes les vies.
-                ResetRun();
-            }
+            // Partie terminée : on affiche 0 vie et le message pendant la mort, et c'est le rechargement qui
+            // suit qui repart du début avec toutes les vies.
+            _gameOver = _lives <= 0;
         }
 
         private void ShowCheckpointMessage(Vector3 origin)
@@ -227,6 +231,14 @@ namespace RackAndRun.Level
                 $"VIES x{Mathf.Max(0, _lives)}");
 
             DrawCheckpointMessage(scale);
+
+            if (_gameOver && !string.IsNullOrEmpty(_gameOverText))
+            {
+                Rect view = Camera.main != null ? Camera.main.pixelRect : new Rect(0f, 0f, Screen.width, Screen.height);
+                _style.fontSize = Mathf.RoundToInt(_gameOverFontSize * scale);
+                _style.alignment = TextAnchor.MiddleCenter;
+                DrawShadowed(new Rect(view.x, Screen.height - view.yMax, view.width, view.height), _gameOverText);
+            }
         }
 
         /// <summary>
