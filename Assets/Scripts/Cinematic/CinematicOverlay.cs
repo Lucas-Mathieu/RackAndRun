@@ -24,6 +24,13 @@ namespace RackAndRun.Cinematic
         [Tooltip("Assombrissement de la scène derrière le gros plan.")]
         [SerializeField, Range(0f, 1f)] private float _closeUpDim = 0.65f;
 
+        [Header("Légende du gros plan (pour une hauteur d'écran de 1080)")]
+        [SerializeField, Min(8)] private int _captionFontSize = 34;
+        [Tooltip("Écart entre le bas du gros plan et la légende.")]
+        [SerializeField, Min(0f)] private float _captionGap = 28f;
+        [Tooltip("Lettres affichées par seconde (effet machine à écrire). 0 = tout d'un coup.")]
+        [SerializeField, Min(0f)] private float _captionLettersPerSecond = 14f;
+
         [Header("Invite pour passer (pour une hauteur d'écran de 1080)")]
         [SerializeField, Min(8)] private int _skipFontSize = 20;
         [Tooltip("Marge par rapport au coin bas droit.")]
@@ -38,6 +45,9 @@ namespace RackAndRun.Cinematic
         private float _alarmTime;
         private Sprite _closeUp;
         private float _closeUpAlpha;
+        private string _caption;
+        private float _captionTime;
+        private GUIStyle _captionStyle;
         private string _skipPrompt;
         private float _skipProgress;
         private GUIStyle _style;
@@ -88,13 +98,18 @@ namespace RackAndRun.Cinematic
             _alarm = on;
         }
 
-        /// <summary>Gros plan : apparaît (ou disparaît si sprite est null) en fondu.</summary>
-        public IEnumerator ShowCloseUp(Sprite sprite, float fadeDuration)
+        /// <summary>
+        /// Gros plan : apparaît (ou disparaît si sprite est null) en fondu. La légende, si elle est donnée, s'écrit
+        /// lettre par lettre sous l'image (pensée du personnage).
+        /// </summary>
+        public IEnumerator ShowCloseUp(Sprite sprite, float fadeDuration, string caption = null)
         {
             bool showing = sprite != null;
             if (showing)
             {
                 _closeUp = sprite;
+                _caption = caption;
+                _captionTime = 0f;
             }
 
             float from = _closeUpAlpha;
@@ -111,6 +126,7 @@ namespace RackAndRun.Cinematic
             if (!showing)
             {
                 _closeUp = null;
+                _caption = null;
             }
         }
 
@@ -125,6 +141,10 @@ namespace RackAndRun.Cinematic
         {
             _flash = Mathf.MoveTowards(_flash, 0f, _flashDecay * Time.deltaTime);
             _alarmTime = _alarm ? _alarmTime + Time.deltaTime : 0f;
+            if (_caption != null && _closeUpAlpha >= 1f)
+            {
+                _captionTime += Time.deltaTime;
+            }
         }
 
         private void OnGUI()
@@ -180,6 +200,35 @@ namespace RackAndRun.Cinematic
             var uv = new Rect(source.x / texture.width, source.y / texture.height, source.width / texture.width, source.height / texture.height);
             GUI.color = new Color(1f, 1f, 1f, _closeUpAlpha);
             GUI.DrawTextureWithTexCoords(rect, texture, uv, true);
+            if (!string.IsNullOrEmpty(_caption))
+            {
+                DrawCaption(rect);
+            }
+        }
+
+        private void DrawCaption(Rect image)
+        {
+            float scale = Screen.height / 1080f;
+            if (_captionStyle == null)
+            {
+                _captionStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Italic, alignment = TextAnchor.UpperCenter, wordWrap = true };
+            }
+
+            _captionStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(_captionFontSize * scale));
+            int letters = _captionLettersPerSecond > 0f
+                ? Mathf.Min(_caption.Length, Mathf.FloorToInt(_captionTime * _captionLettersPerSecond))
+                : _caption.Length;
+            // Le texte complet fixe la mise en page : les lettres apparaissent sans que la ligne ne se décale.
+            string shown = _caption.Substring(0, letters) + "<color=#00000000>" + _caption.Substring(letters) + "</color>";
+            _captionStyle.richText = true;
+            var label = new Rect(0f, image.yMax + _captionGap * scale, Screen.width, _captionStyle.fontSize * 3f);
+            float shadow = Mathf.Max(1f, Mathf.Round(2f * scale));
+            Color ink = PixelUiSkin.Ink;
+            GUI.color = new Color(ink.r, ink.g, ink.b, _closeUpAlpha);
+            GUI.Label(new Rect(label.x + shadow, label.y + shadow, label.width, label.height), shown, _captionStyle);
+            Color light = PixelUiSkin.TextLight;
+            GUI.color = new Color(light.r, light.g, light.b, _closeUpAlpha);
+            GUI.Label(label, shown, _captionStyle);
         }
 
         private void DrawSkipPrompt()

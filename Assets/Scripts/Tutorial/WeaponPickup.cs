@@ -101,8 +101,8 @@ namespace RackAndRun.Tutorial
             }
         }
 
-        // L'arme de la difficulté choisie (sans choix, depuis l'éditeur : le M16 de départ de la scène).
-        private static WeaponVisualKind ChosenKind()
+        /// <summary>L'arme de la difficulté choisie (sans choix, depuis l'éditeur : le M16 de départ de la scène).</summary>
+        public static WeaponVisualKind ChosenKind()
         {
             string prefab = WeaponSelection.WeaponPrefab;
             if (prefab == "Glock17")
@@ -113,25 +113,32 @@ namespace RackAndRun.Tutorial
             return prefab == "M590" ? WeaponVisualKind.M590 : WeaponVisualKind.M16;
         }
 
-        // Mêmes sprites et même assemblage que l'arme tenue par le joueur (HeldWeaponVisual), au repos.
         private void BuildVisual()
         {
-            WeaponVisualKind kind = ChosenKind();
-            WeaponVisualProfile profile = WeaponVisualProfile.CreateRuntimeDefault(kind);
-            WeaponPixelSprites.WeaponSet sprites = WeaponPixelSprites.Get(kind);
-
             var root = new GameObject("Arme");
             _visual = root.transform;
             _visual.SetParent(transform, false);
-            var art = new GameObject("Sprites").transform;
-            art.SetParent(_visual, false);
-            art.localScale = Vector3.one * _scale;
+            BuildWeaponArt(_visual, ChosenKind(), _scale, _sortingOrder);
+        }
 
-            AddPart(art, "Corps", sprites.Body, Vector2.zero, _sortingOrder);
-            AddPart(art, "Culasse", sprites.Slide, profile.SlideRestPx, _sortingOrder + 1);
-            AddPart(art, "Levier", sprites.ChargingHandle, profile.ChargingHandleRestPx, _sortingOrder + 1);
-            AddPart(art, "Chargeur", sprites.Magazine, profile.MagazineSeatedPx, _sortingOrder - 1);
+        /// <summary>
+        /// Dessine l'arme avec les mêmes sprites et le même assemblage que l'arme tenue par le joueur
+        /// (HeldWeaponVisual), au repos, sous parent. Sert aussi à l'arme qui tombe dans la cinématique.
+        /// </summary>
+        public static Transform BuildWeaponArt(Transform parent, WeaponVisualKind kind, float scale, int sortingOrder)
+        {
+            WeaponVisualProfile profile = WeaponVisualProfile.CreateRuntimeDefault(kind);
+            WeaponPixelSprites.WeaponSet sprites = WeaponPixelSprites.Get(kind);
+            var art = new GameObject("Sprites").transform;
+            art.SetParent(parent, false);
+            art.localScale = Vector3.one * scale;
+
+            AddPart(art, "Corps", sprites.Body, Vector2.zero, sortingOrder);
+            AddPart(art, "Culasse", sprites.Slide, profile.SlideRestPx, sortingOrder + 1);
+            AddPart(art, "Levier", sprites.ChargingHandle, profile.ChargingHandleRestPx, sortingOrder + 1);
+            AddPart(art, "Chargeur", sprites.Magazine, profile.MagazineSeatedPx, sortingOrder - 1);
             Destroy(profile);
+            return art;
         }
 
         private static void AddPart(Transform parent, string name, Sprite sprite, Vector2 offsetPx, int order)

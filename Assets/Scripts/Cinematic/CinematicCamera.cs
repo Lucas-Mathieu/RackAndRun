@@ -77,6 +77,12 @@ namespace RackAndRun.Cinematic
             _shakeDecay = amplitude / Mathf.Max(0.01f, duration);
         }
 
+        /// <summary>Active ou coupe la limite horizontale (coupée pendant la chute, loin de la soute).</summary>
+        public void SetClampX(bool on)
+        {
+            _clampX = on;
+        }
+
         /// <summary>Tremblement continu (0 = aucun), par exemple l'avion en perdition.</summary>
         public void SetRumble(float amplitude)
         {

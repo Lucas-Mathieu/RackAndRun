@@ -16,6 +16,34 @@ namespace RackAndRun.Cinematic
         Walk,
         Jump,
         Fall,
+        Hang,          // suspendu sous la voile, mains aux élévateurs
+        Limp,          // touché, inerte : tête basse, bras et jambes ballants
+    }
+
+    /// <summary>Réglages d'un saut par la porte de la soute (voir CinematicActor.ExitThroughDoor).</summary>
+    [System.Serializable]
+    public struct DoorExit
+    {
+        [Tooltip("Abscisse du milieu de l'ouverture.")]
+        public float CenterX;
+        [Tooltip("Hauteur du seuil (le plancher) : le soldat disparaît dessous.")]
+        public float SillY;
+        [Tooltip("Ordre de rendu pendant le saut : entre le ciel de la porte et le bas de la paroi.")]
+        public int SortingOrder;
+        [Min(0f)] public float HopHeight;
+        [Min(0.05f)] public float HopDuration;
+        [Tooltip("Taille finale dans l'ouverture (le soldat s'éloigne).")]
+        [Range(0.3f, 1f)] public float DepthScale;
+        [Min(1f)] public float Gravity;
+        [Tooltip("Distance de chute sous le seuil avant de cacher le soldat.")]
+        [Min(0.5f)] public float FallDistance;
+        public bool HideAtEnd;
+
+        public static DoorExit Default => new DoorExit
+        {
+            CenterX = 18.1f, SillY = 1.25f, SortingOrder = -48, HopHeight = 0.45f, HopDuration = 0.35f,
+            DepthScale = 0.8f, Gravity = 22f, FallDistance = 3f, HideAtEnd = true,
+        };
     }
 
     /// <summary>
@@ -88,6 +116,9 @@ namespace RackAndRun.Cinematic
         private bool _moving;
 
         public ActorPose Pose { get; private set; }
+
+        /// <summary>Os du torse (là où l'on fixe le sac de parachute).</summary>
+        public Transform Torso => _torso != null ? _torso.Transform : null;
 
         private void Awake()
         {
@@ -198,6 +229,56 @@ namespace RackAndRun.Cinematic
             }
         }
 
+        /// <summary>Change l'ordre de rendu de tout l'acteur (pièces, contours et ce qu'il porte).</summary>
+        public void SetSortingOrder(int order)
+        {
+            foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.sortingOrder = order;
+            }
+        }
+
+        /// <summary>
+        /// Saute par la porte du fond de la soute : petit bond vers l'ouverture en s'éloignant (l'acteur rapetisse),
+        /// puis chute dans le vide, caché sous le seuil. L'ordre de rendu passe entre le ciel de la porte et le seuil.
+        /// </summary>
+        public IEnumerator ExitThroughDoor(DoorExit exit)
+        {
+            _moving = true;
+            SetPose(ActorPose.Jump);
+            SetSortingOrder(exit.SortingOrder);
+            Vector3 start = transform.position;
+            Vector3 startScale = transform.localScale;
+            float t = 0f;
+            while (t < exit.HopDuration)
+            {
+                t += Time.deltaTime;
+                float k = Mathf.Clamp01(t / exit.HopDuration);
+                Vector3 p = start;
+                p.x = Mathf.Lerp(start.x, exit.CenterX, Mathf.SmoothStep(0f, 1f, k));
+                p.y = start.y + Mathf.Sin(k * Mathf.PI) * exit.HopHeight;
+                transform.position = p;
+                transform.localScale = startScale * Mathf.Lerp(1f, exit.DepthScale, k);
+                yield return null;
+            }
+
+            // Chute : on garde l'abscisse au centre de la porte pour rester dans l'ouverture.
+            SetPose(ActorPose.Fall);
+            float velocity = 0f;
+            while (transform.position.y > exit.SillY - exit.FallDistance)
+            {
+                velocity -= exit.Gravity * Time.deltaTime;
+                transform.position += new Vector3(0f, velocity * Time.deltaTime, 0f);
+                yield return null;
+            }
+
+            _moving = false;
+            if (exit.HideAtEnd)
+            {
+                gameObject.SetActive(false);
+            }
+        }
+
         private void LateUpdate()
         {
             Angles target = Target(Pose);
@@ -253,6 +334,10 @@ namespace RackAndRun.Cinematic
                     };
                 case ActorPose.Jump:
                     return new Angles { Torso = -10f, Head = 8f, ThighR = 42f, ThighL = -20f, ShinR = -65f, ShinL = -45f, ArmR = 120f, ArmL = 100f, ForeR = 20f, ForeL = 20f };
+                case ActorPose.Hang:
+                    return new Angles { Torso = -3f, Head = 6f, ThighR = 12f, ThighL = -4f, ShinR = -18f, ShinL = -10f, ArmR = 165f, ArmL = 160f, ForeR = 12f, ForeL = 18f };
+                case ActorPose.Limp:
+                    return new Angles { Torso = 14f, Head = -38f, ThighR = 18f, ThighL = -12f, ShinR = -35f, ShinL = -20f, ArmR = 25f, ArmL = -18f, ForeR = 20f, ForeL = 10f };
                 case ActorPose.Fall:
                     return new Angles { Torso = 8f, Head = 12f, ThighR = -10f, ThighL = 20f, ShinR = -40f, ShinL = -30f, ArmR = 150f, ArmL = 130f, ForeR = 30f, ForeL = 40f };
                 default:

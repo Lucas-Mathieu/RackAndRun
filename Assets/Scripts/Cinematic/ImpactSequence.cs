@@ -6,23 +6,46 @@ namespace RackAndRun.Cinematic
 {
     /// <summary>
     /// Phase A, milieu : l'avion est touché. Éclair, secousse, alarme rouge clignotante, feu et fumée dans la soute.
-    /// Les militaires se lèvent, s'agrippent ou paniquent ; la porte s'ouvre et certains sautent. Le joueur range la
-    /// photo dans sa poche.
+    /// Les militaires se lèvent, s'agrippent ou paniquent ; la porte s'ouvre, certains attrapent leur parachute et
+    /// sautent par la porte. D'autres explosions secouent l'avion et le feu gagne la soute. Le joueur range la photo
+    /// dans sa poche.
     /// </summary>
     public class ImpactSequence : CinematicSequence
     {
+        /// <summary>Explosion secondaire : une nouvelle déflagration qui allume d'autres foyers.</summary>
+        [System.Serializable]
+        public struct SecondaryBlast
+        {
+            [Tooltip("Délai après l'impact (s).")]
+            [Min(0f)] public float Delay;
+            [Tooltip("Explosion jouée une fois (activée, puis désactivée après Duration).")]
+            public GameObject Blast;
+            [Min(0f)] public float Duration;
+            [Tooltip("Foyers allumés par cette explosion.")]
+            public GameObject[] Fires;
+            [Tooltip("Force de la secousse, en part de la secousse de l'impact.")]
+            [Range(0f, 1f)] public float Strength;
+        }
+
         [SerializeField] private CinematicCamera _camera;
         [SerializeField] private CinematicActor _hero;
         [Tooltip("Militaires qui restent dans la soute : ils s'agrippent ou paniquent, en alternance.")]
         [SerializeField] private CinematicActor[] _crew = new CinematicActor[0];
         [Tooltip("Militaires qui courent jusqu'à la porte et sautent, dans l'ordre.")]
         [SerializeField] private CinematicActor[] _jumpers = new CinematicActor[0];
+        [Tooltip("Sac de parachute de chaque militaire qui saute (même ordre que Jumpers), accroché au-dessus de sa place.")]
+        [SerializeField] private ParachutePack[] _jumperPacks = new ParachutePack[0];
 
         [Header("Soute")]
         [Tooltip("Porte ouverte (activée quand la porte s'ouvre).")]
         [SerializeField] private GameObject _openDoor;
-        [Tooltip("Abscisse du seuil de la porte, d'où l'on saute.")]
+        [Tooltip("Abscisse où les militaires s'arrêtent devant la porte avant de sauter.")]
         [SerializeField] private float _doorX = 17.8f;
+        [Tooltip("Position de la caméra quand la porte s'ouvre, pour la voir en entier pendant les sauts.")]
+        [SerializeField] private Vector2 _doorCameraPosition = new Vector2(12.5f, 4.5f);
+        [SerializeField, Min(0f)] private float _doorCameraPan = 0.9f;
+        [Tooltip("Saut par la porte (le militaire passe dans l'ouverture et tombe sous le seuil).")]
+        [SerializeField] private DoorExit _doorExit = DoorExit.Default;
         [Tooltip("Explosion jouée une fois à l'impact (activée, puis désactivée après la durée).")]
         [SerializeField] private GameObject _blast;
         [SerializeField, Min(0f)] private float _blastDuration = 0.6f;
@@ -37,8 +60,10 @@ namespace RackAndRun.Cinematic
         [SerializeField, Min(0f)] private float _shakeDuration = 1.2f;
         [Tooltip("Tremblement continu de l'avion touché (unités).")]
         [SerializeField, Min(0f)] private float _rumble = 0.05f;
-        [Tooltip("Seconde secousse, plus faible, pendant l'évacuation (s après l'impact).")]
-        [SerializeField, Min(0f)] private float _aftershockDelay = 2.4f;
+        [Tooltip("Explosions qui suivent l'impact, pendant l'évacuation.")]
+        [SerializeField] private SecondaryBlast[] _secondaryBlasts = new SecondaryBlast[0];
+        [Tooltip("Éclair des explosions secondaires (l'alpha est multiplié par leur force).")]
+        [SerializeField] private Color _secondaryFlashColor = new Color(1f, 0.6f, 0.25f, 0.6f);
 
         [Header("Déroulé (s)")]
         [SerializeField, Min(0f)] private float _reactionDelay = 0.35f;
@@ -46,12 +71,10 @@ namespace RackAndRun.Cinematic
         [SerializeField, Min(0f)] private float _doorDelay = 1.3f;
         [Tooltip("Écart entre deux militaires qui sautent.")]
         [SerializeField, Min(0f)] private float _jumperInterval = 0.7f;
+        [Tooltip("Temps passé à décrocher le sac avant de le passer sur le dos.")]
+        [SerializeField, Min(0f)] private float _grabDelay = 0.3f;
         [Tooltip("Vitesse de course des militaires vers la porte (multiplie la marche).")]
         [SerializeField, Min(0.1f)] private float _runMultiplier = 1.8f;
-        [SerializeField] private Vector2 _jumpVelocity = new Vector2(4f, 3.5f);
-        [SerializeField, Min(0f)] private float _jumpGravity = 14f;
-        [Tooltip("Temps du saut avant que le militaire disparaisse hors de l'avion.")]
-        [SerializeField, Min(0.1f)] private float _jumpDuration = 0.9f;
         [Tooltip("Attente en fin de séquence, après le dernier saut.")]
         [SerializeField, Min(0f)] private float _endHold = 0.6f;
 
@@ -60,6 +83,7 @@ namespace RackAndRun.Cinematic
         [SerializeField] private string _fireSound = "fire_ignite";
         [SerializeField] private string _doorSound = "trapdoor_open";
         [SerializeField] private string _jumpSound = "player_jump";
+        [SerializeField] private string _grabSound = "player_crouch";
         [Tooltip("Sirène d'alarme : aucun son de ce type dans le projet pour l'instant.")]
         [SerializeField] private string _alarmSound = "";
 
@@ -104,6 +128,10 @@ namespace RackAndRun.Cinematic
             PlaySound(_fireSound);
             PlaySound(_alarmSound);
             JoltAll(1f);
+            foreach (SecondaryBlast blast in _secondaryBlasts)
+            {
+                StartCoroutine(PlaySecondaryBlast(blast, overlay));
+            }
 
             yield return Wait(_reactionDelay);
             for (int i = 0; i < _crew.Length; i++)
@@ -140,30 +168,29 @@ namespace RackAndRun.Cinematic
             }
 
             PlaySound(_doorSound);
+            if (_camera != null)
+            {
+                StartCoroutine(_camera.PanTo(_doorCameraPosition, _doorCameraPan));
+            }
+
             if (_hero != null)
             {
                 _hero.SetPose(ActorPose.Brace);
             }
 
-            float elapsed = _reactionDelay + _doorDelay;
-            bool aftershock = false;
             int running = 0;
-            foreach (CinematicActor jumper in _jumpers)
+            for (int i = 0; i < _jumpers.Length; i++)
             {
+                CinematicActor jumper = _jumpers[i];
                 if (jumper == null)
                 {
                     continue;
                 }
 
+                ParachutePack pack = i < _jumperPacks.Length ? _jumperPacks[i] : null;
                 running++;
-                StartCoroutine(RunAndJump(jumper, () => running--));
+                StartCoroutine(RunAndJump(jumper, pack, () => running--));
                 yield return Wait(_jumperInterval);
-                elapsed += _jumperInterval;
-                if (!aftershock && elapsed >= _aftershockDelay)
-                {
-                    aftershock = true;
-                    Aftershock();
-                }
             }
 
             while (running > 0)
@@ -171,36 +198,66 @@ namespace RackAndRun.Cinematic
                 yield return null;
             }
 
-            if (!aftershock)
-            {
-                Aftershock();
-            }
-
             yield return Wait(_endHold);
         }
 
-        private IEnumerator RunAndJump(CinematicActor jumper, System.Action done)
+        // Le militaire décroche son sac au-dessus de sa place, le passe sur son dos, court à la porte et saute.
+        private IEnumerator RunAndJump(CinematicActor jumper, ParachutePack pack, System.Action done)
         {
+            if (pack != null)
+            {
+                jumper.SetPose(ActorPose.ReachUp);
+                yield return Wait(_grabDelay);
+                PlaySound(_grabSound);
+                yield return pack.AttachTo(jumper);
+            }
+
             yield return jumper.WalkTo(_doorX, ActorPose.Jump, _runMultiplier);
             PlaySound(_jumpSound);
-            yield return jumper.JumpOut(_jumpVelocity, _jumpGravity, _jumpDuration, true);
+            yield return jumper.ExitThroughDoor(_doorExit);
             done();
+        }
+
+        private IEnumerator PlaySecondaryBlast(SecondaryBlast blast, CinematicOverlay overlay)
+        {
+            yield return Wait(blast.Delay);
+            PlaySound(_impactSound);
+            if (blast.Blast != null)
+            {
+                blast.Blast.SetActive(true);
+                StartCoroutine(HideAfter(blast.Blast, blast.Duration));
+            }
+
+            if (blast.Fires != null)
+            {
+                foreach (GameObject fire in blast.Fires)
+                {
+                    if (fire != null)
+                    {
+                        fire.SetActive(true);
+                    }
+                }
+            }
+
+            if (overlay != null)
+            {
+                Color flash = _secondaryFlashColor;
+                flash.a *= blast.Strength;
+                overlay.Flash(flash, _flashDuration * 0.6f);
+            }
+
+            if (_camera != null)
+            {
+                _camera.Shake(_shakeAmplitude * blast.Strength, _shakeDuration * 0.6f);
+            }
+
+            JoltAll(blast.Strength);
         }
 
         private static IEnumerator HideAfter(GameObject target, float delay)
         {
             yield return Wait(delay);
             target.SetActive(false);
-        }
-
-        private void Aftershock()
-        {
-            if (_camera != null)
-            {
-                _camera.Shake(_shakeAmplitude * 0.5f, _shakeDuration * 0.6f);
-            }
-
-            JoltAll(0.6f);
         }
 
         private void JoltAll(float strength)
