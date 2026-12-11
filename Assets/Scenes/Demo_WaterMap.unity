@@ -36717,10 +36717,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7096431752651519388, guid: 38c25fd101a394034be2ff53dc612c28, type: 3}
-      propertyPath: _squashedSprite
-      value: 
-      objectReference: {fileID: 21300000, guid: a88ecf6ecb004448b8d2909c853dffdb, type: 3}
     - target: {fileID: 8110807485242558239, guid: 38c25fd101a394034be2ff53dc612c28, type: 3}
       propertyPath: m_Name
       value: Mushroom_Jellyfish
@@ -43850,10 +43846,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7096431752651519388, guid: 38c25fd101a394034be2ff53dc612c28, type: 3}
-      propertyPath: _squashedSprite
-      value: 
-      objectReference: {fileID: 21300000, guid: a88ecf6ecb004448b8d2909c853dffdb, type: 3}
     - target: {fileID: 8110807485242558239, guid: 38c25fd101a394034be2ff53dc612c28, type: 3}
       propertyPath: m_Name
       value: Mushroom_Jellyfish
@@ -49575,7 +49567,7 @@ Tilemap:
       - {fileID: -6696184952800023112, guid: 4bb7756b0aa1b4dd0a677984fa6d94f5, type: 2}
       - {fileID: -2378785610024650043, guid: 4bb7756b0aa1b4dd0a677984fa6d94f5, type: 2}
       - {fileID: 2909193626222849240, guid: 4bb7756b0aa1b4dd0a677984fa6d94f5, type: 2}
-      m_AnimationSpeed: 4.86066
+      m_AnimationSpeed: 4.675238
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 11, y: 99, z: 0}
@@ -49837,9 +49829,9 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.64131993
+    x: 0.7057221
     y: 0
-    width: 0.35868007
+    width: 0.2942779
     height: 1
   near clip plane: 0.05
   far clip plane: 40
@@ -72657,14 +72649,14 @@ Camera:
   m_NormalizedViewPortRect:
     serializedVersion: 2
     x: 0
-    y: 0
-    width: 0.64131993
-    height: 1
+    y: 0.0019762847
+    width: 0.99909174
+    height: 0.9960475
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 6.75
+  orthographic size: 7.875
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
