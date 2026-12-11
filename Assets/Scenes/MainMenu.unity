@@ -2957,6 +2957,9 @@ MonoBehaviour:
   _weaponShadowsToggle: {fileID: 1782895998}
   _weaponPostProcessingToggle: {fileID: 53184762}
   _resetBindingsButton: {fileID: 190931363}
+  _gamepadHeader: MANETTE
+  _stickSensitivityLabel: "Sensibilit\xE9 joystick"
+  _zoneSwitchLabel: 'Changer de zone : LT seul'
 --- !u!114 &468536464
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10014,6 +10017,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.UI.MainMenu
   _firstLevelScene: Demo_JungleMap
+  _introScene: Intro
+  _tutorialScene: Tutoriel_Jungle
   _creditsScene: Credits
   _title: {fileID: 576777449}
   _mainPanel: {fileID: 801640566}
@@ -11555,6 +11560,7 @@ GameObject:
   - component: {fileID: 1590232993}
   - component: {fileID: 1590232995}
   - component: {fileID: 1590232994}
+  - component: {fileID: 1590232996}
   m_Layer: 0
   m_Name: WeaponPanel
   m_TagString: Untagged
@@ -11625,6 +11631,57 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1590232996
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1590232992}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1dc7da82b9af3eb43a446ba08d5b6b92, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.UI.WeaponSelectShowcase
+  _prefabs:
+  - _weaponKey: Glock17
+    _prefab: {fileID: 7591492085473344885, guid: a92cc5980d4955941be1eae5f70e5a58, type: 3}
+    _distanceScale: 1.02
+  - _weaponKey: M16A2
+    _prefab: {fileID: 3939515252429260080, guid: fb11015262a007f4882c8c0cc50714f3, type: 3}
+    _distanceScale: 0.96
+  - _weaponKey: M590
+    _prefab: {fileID: 4849535582104689316, guid: 96a145bed96fcc344a837a1b32419f14, type: 3}
+    _distanceScale: 0.96
+  _frameHeight: 160
+  _renderTextureSize: {x: 768, y: 288}
+  _renderer3DIndex: 1
+  _cameraFov: 24
+  _framingPadding: 1.18
+  _activeZoomMultiplier: 0.89
+  _stageWorldOrigin: {x: 0, y: -420, z: 0}
+  _slotWorldSpacing: 20
+  _baseYawDeg: 16
+  _basePitchDeg: 5
+  _idleSwayYawDeg: 6
+  _activeSwayYawDeg: 11
+  _swaySpeed: 0.75
+  _floatAmplitude: 0.005
+  _dragSensitivity: 0.42
+  _orbitReturnSpeed: 5
+  _focusBlendSpeed: 9
+  _choiceBlinkDuration: 1.2
+  _choiceBlinkInterval: 0.15
+  _keyLightColor: {r: 1, g: 0.94, b: 0.84, a: 1}
+  _keyLightIntensity: 2.2
+  _fillLightColor: {r: 0.64, g: 0.78, b: 0.66, a: 1}
+  _fillLightIntensity: 0.85
+  _rimLightColor: {r: 1, g: 0.83, b: 0.54, a: 1}
+  _rimLightIntensity: 1.25
+  _matCenter: {r: 0.155, g: 0.195, b: 0.13, a: 1}
+  _matEdge: {r: 0.085, g: 0.11, b: 0.07, a: 1}
+  _matGrid: {r: 0.245, g: 0.295, b: 0.195, a: 1}
+  _matCross: {r: 0.46, g: 0.47, b: 0.295, a: 1}
 --- !u!1 &1599446815
 GameObject:
   m_ObjectHideFlags: 0

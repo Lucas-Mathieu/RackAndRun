@@ -14,6 +14,14 @@ namespace RackAndRun.Editor
         private const string MainMenuScenePath = "Assets/Scenes/MainMenu.unity";
         private const string WeaponPrefabsFolder = "Assets/Weapons/Prefabs";
 
+        /// <summary>Mode batch : ouvre MainMenu, branche les prefabs et enregistre la scène.</summary>
+        public static void WireAndSave()
+        {
+            EditorSceneManager.OpenScene(MainMenuScenePath);
+            WireMainMenuWeaponPrefabs();
+            EditorSceneManager.SaveOpenScenes();
+        }
+
         [MenuItem("Tools/Rack & Run/Brancher les modèles 3D (MainMenu)")]
         public static void WireMainMenuWeaponPrefabs()
         {
