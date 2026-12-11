@@ -1972,6 +1972,7 @@ GameObject:
   - component: {fileID: 6738000482218794570}
   - component: {fileID: 5696890934431156908}
   - component: {fileID: 3986526751018421259}
+  - component: {fileID: 6136728628341915088}
   m_Layer: 0
   m_Name: Heavy
   m_TagString: Untagged
@@ -2111,6 +2112,7 @@ MonoBehaviour:
   _deathSound: heavy_death
   _bodyFallSound: enemy_body_fall
   _bodyFallDelay: 0.55
+  _bulletHitSound: bullet_hit_flesh
   _moveLoopSound: 
   _moveSpeed: 1.2
   _acceleration: 40
@@ -2233,6 +2235,41 @@ MonoBehaviour:
   _debrisGravity: 25
   _debrisInherit: 0.5
   _debrisBlinkTime: 0.5
+--- !u!114 &6136728628341915088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3034829233343271549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d39bdf484906be245826912171881f5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.UI.EnemyHealthBar
+  _health: {fileID: 0}
+  _pixelsPerUnit: 16
+  _widthPixels: 16
+  _heightPixels: 3
+  _verticalOffset: 2.5
+  _sortingOrder: 20
+  _lagDelay: 0.4
+  _lagSpeed: 1.2
+  _frameColor:
+    serializedVersion: 2
+    rgba: 4279243802
+  _emptyColor:
+    serializedVersion: 2
+    rgba: 4279772218
+  _fillColor:
+    serializedVersion: 2
+    rgba: 4282075344
+  _fillShadeColor:
+    serializedVersion: 2
+    rgba: 4280890270
+  _lagColor:
+    serializedVersion: 2
+    rgba: 4282233842
 --- !u!1 &3053230373929023465
 GameObject:
   m_ObjectHideFlags: 0

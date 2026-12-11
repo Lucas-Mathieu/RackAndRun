@@ -18,6 +18,9 @@ namespace RackAndRun.Combat
         /// <summary>Une seule fois, quand les points de vie atteignent 0.</summary>
         public event Action Died;
 
+        /// <summary>Paramètre : points de vie réellement rendus (plafonnés au maximum).</summary>
+        public event Action<float> Healed;
+
         public float Max => _maxHealth;
         public float Current { get; private set; }
         public bool IsDead => Current <= 0f;
@@ -91,6 +94,19 @@ namespace RackAndRun.Combat
         public void SetInvulnerable(float duration)
         {
             _invulnerableUntil = Mathf.Max(_invulnerableUntil, Time.time + duration);
+        }
+
+        /// <summary>Rend des points de vie, sans dépasser le maximum. Sans effet si mort ou si le montant est nul.</summary>
+        public void Heal(float amount)
+        {
+            float healed = Mathf.Min(amount, _maxHealth - Current);
+            if (IsDead || healed <= 0f)
+            {
+                return;
+            }
+
+            Current += healed;
+            Healed?.Invoke(healed);
         }
 
         public void ResetHealth()
