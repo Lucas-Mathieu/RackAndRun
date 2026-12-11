@@ -96,6 +96,10 @@ namespace RackAndRun.Weapon
 
         [Header("Insertion chargeur sur culasse fermée")]
         [SerializeField] private ClosedBoltInsertSettings _closedBoltEffort = ClosedBoltInsertSettings.Default;
+        [Tooltip("Part de l'effort demandé à la souris (1 = réglage ci-dessus, plus petit = verrouillage plus facile).")]
+        [SerializeField, Range(0.3f, 1f)] private float _closedBoltMouseEase = 0.85f;
+        [Tooltip("Part de l'effort demandé à la manette : le curseur au joystick ne peut pas donner un coup sec comme la souris.")]
+        [SerializeField, Range(0.3f, 1f)] private float _closedBoltGamepadEase = 0.6f;
 
         [Header("Sons (repris de Lockwork)")]
         [SerializeField] private WeaponSoundSettings _sounds = WeaponSoundSettings.Default;
@@ -103,7 +107,19 @@ namespace RackAndRun.Weapon
         [SerializeField] private bool _logSoundsToConsole;
 
         protected LooseItemSettings LooseItems => _looseItems;
-        protected ClosedBoltInsertSettings ClosedBoltInsert => _closedBoltEffort;
+        // Course et élan demandés réduits selon ce qui tient le chargeur : souris, ou curseur de la manette.
+        protected ClosedBoltInsertSettings ClosedBoltInsert
+        {
+            get
+            {
+                var settings = _closedBoltEffort.Sanitized();
+                float ease = RackAndRun.UI.GamepadCursor.IsActive ? _closedBoltGamepadEase : _closedBoltMouseEase;
+                settings.PushDistanceMm *= ease;
+                settings.SlamSpeedMps *= ease;
+                settings.MinOverTravelMm = Mathf.Max(1f, settings.MinOverTravelMm * ease);
+                return settings;
+            }
+        }
 
         public MalfunctionSettings MalfunctionConfig
         {
@@ -140,7 +156,30 @@ namespace RackAndRun.Weapon
         public event Action OnMagazineDropped;
 
         readonly List<Transform> _fixHighlightBuf = new List<Transform>();
+        readonly List<string> _guideControls = new List<string>();
         float _recentShotTimer;
+
+        /// <summary>
+        /// Munitions d'entraînement (tutoriel) : le chargeur reste plein et une cartouche revient en chambre après
+        /// chaque coup, sans toucher à l'arme. Faux en jeu normal.
+        /// </summary>
+        public bool PracticeAmmo { get; set; }
+
+        /// <summary>Arme avec chargeur amovible (Glock, M16), par opposition au tube du M590.</summary>
+        public bool HasDetachableMagazine => Action != null && Action.FeedKind != FeedKind.Tube;
+
+        /// <summary>Chargeur retiré de l'arme (en main ou tombé).</summary>
+        public bool IsMagazineOut => MagOut;
+
+        /// <summary>
+        /// Fait clignoter des commandes (ids des zones de contrôle) pour guider le joueur, comme les pièces à manœuvrer
+        /// pendant un incident. Sans argument : plus rien. Un incident en cours garde la priorité.
+        /// </summary>
+        public void SetGuideHighlights(params string[] controlIds)
+        {
+            _guideControls.Clear();
+            if (controlIds != null) _guideControls.AddRange(controlIds);
+        }
 
         // Sons
         WeaponVoice _voice;
@@ -192,6 +231,13 @@ namespace RackAndRun.Weapon
         {
             All.Remove(this);
             WeaponSfx.StopRails(this);
+
+            // Encore active à sa désactivation : c'est la scène qui se décharge. Une arme rangée par la zone d'arme
+            // (SetActive(false)) n'est pas celle du joueur et ne doit rien enregistrer.
+            if (gameObject.activeSelf)
+            {
+                CaptureCarriedState();
+            }
         }
 
         protected virtual void Awake()
@@ -211,8 +257,133 @@ namespace RackAndRun.Weapon
             Cutaway = new WeaponCutaway(transform, GetOuterPartNames(), GetCutawayRules());
             BuildControlZones();
             HookActionEvents();
+            ApplyCarriedState();
             PoseRig(0f);
         }
+
+        // ---- État reporté d'une scène à l'autre ----
+        // Niveau suivant : l'arme repart exactement comme le joueur l'a laissée (munitions, chambre, culasse, chargeur,
+        // sélecteur, incident en cours). Respawn : l'arme est neuve et chargée, seul le sélecteur (sûreté) est gardé.
+
+        sealed class CarriedState
+        {
+            public string Key;
+            public object Snapshot;
+            public int Mode;
+            public int MagRounds;
+            public MalfunctionType Malfunction;
+            public bool MagOut;
+            public object Extra;
+        }
+
+        static bool _carryPending;
+        static bool _keepModePending;
+        static CarriedState _carried;
+        static string _carriedModeKey;
+        static int _carriedMode;
+
+        // Domain reload désactivé : rien ne doit survivre d'une partie lancée dans l'éditeur à la suivante.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => ClearCarriedState();
+
+        /// <summary>L'arme de la scène qui se termine passe telle quelle dans le niveau suivant.</summary>
+        public static void CarryStateToNextLevel() => _carryPending = true;
+
+        /// <summary>Rechargement après une mort : l'arme repart neuve, mais garde la position du sélecteur.</summary>
+        public static void KeepSelectorOnReload() => _keepModePending = true;
+
+        /// <summary>Nouvelle partie : rien n'est reporté.</summary>
+        public static void ClearCarriedState()
+        {
+            _carryPending = false;
+            _keepModePending = false;
+            _carried = null;
+            _carriedModeKey = null;
+        }
+
+        // Le nom de l'objet distingue les variantes d'une même classe (M16A2 / M16A3).
+        string CarryKey => $"{GetType().Name}/{name}";
+
+        void CaptureCarriedState()
+        {
+            if (Action == null)
+            {
+                return;
+            }
+
+            if (_carryPending)
+            {
+                _carryPending = false;
+                _carried = new CarriedState
+                {
+                    Key = CarryKey,
+                    Snapshot = Action.Snapshot(),
+                    Mode = Action.Mode,
+                    MagRounds = Action.MagRounds,
+                    Malfunction = ActiveMalfunction,
+                    MagOut = MagOut,
+                    Extra = SaveCarryExtra(),
+                };
+            }
+
+            if (_keepModePending)
+            {
+                _keepModePending = false;
+                _carriedModeKey = CarryKey;
+                _carriedMode = Action.Mode;
+            }
+        }
+
+        void ApplyCarriedState()
+        {
+            if (Action == null)
+            {
+                return;
+            }
+
+            if (_carried != null && _carried.Key == CarryKey)
+            {
+                CarriedState carried = _carried;
+                _carried = null;
+                if (carried.Malfunction == MalfunctionType.None)
+                {
+                    Action.Restore(carried.Snapshot);
+                    ReleaseHands();
+                    MagOut = carried.MagOut;
+                    MagSlideT = carried.MagOut ? 1f : 0f;
+                    LoadCarryExtra(carried.Extra);
+                }
+                else
+                {
+                    // Un incident ne se rejoue pas depuis une image de la simulation (l'arme et son affichage gardent
+                    // chacun une part de son état) : même nombre de cartouches, puis l'incident est relancé à neuf.
+                    Action.SetMagazine(Mathf.Max(0, carried.MagRounds), null, MagKind.Good);
+                    Action.Mode = carried.Mode;
+                    TriggerMalfunction(carried.Malfunction);
+                }
+                return;
+            }
+
+            if (_carriedModeKey == CarryKey)
+            {
+                Action.Mode = _carriedMode;
+            }
+        }
+
+        // Une main qui tenait une pièce au moment du changement de scène ne la tient plus.
+        void ReleaseHands()
+        {
+            foreach (IMember member in Action.Members)
+            {
+                IHandDrive hand = Action.Hand(member.Id);
+                if (hand != null) hand.Holding = false;
+            }
+        }
+
+        /// <summary>État propre à l'arme, hors simulation (chargeur tenu, sorti…), à reporter au niveau suivant.</summary>
+        protected virtual object SaveCarryExtra() => null;
+
+        protected virtual void LoadCarryExtra(object extra) { }
 
         void CacheRestPoses()
         {
@@ -669,6 +840,7 @@ namespace RackAndRun.Weapon
             if (dt > 1e-6f) Action.Advance(dt);
 
             UpdateMalfunctionState(dt);
+            if (PracticeAmmo) KeepPracticeAmmo();
             UpdateWeaponStateEnum();
             UpdateStateSounds();
             UpdateRailsSound();
@@ -702,6 +874,8 @@ namespace RackAndRun.Weapon
             _fixHighlightBuf.Clear();
             if (ActiveMalfunction != MalfunctionType.None)
                 CollectFixHighlightParts(_fixHighlightBuf);
+            else if (_guideControls.Count > 0)
+                CollectGuideParts(_fixHighlightBuf);
 
             if (_fixHighlightBuf.Count > 0)
             {
@@ -713,6 +887,32 @@ namespace RackAndRun.Weapon
             {
                 Cutaway.SetFixHighlights(null, Color.clear);
             }
+        }
+
+        void CollectGuideParts(List<Transform> targets)
+        {
+            foreach (var zone in Controls)
+            {
+                if (!_guideControls.Contains(zone.Id)) continue;
+                foreach (var part in zone.Parts)
+                    if (part) targets.Add(part);
+            }
+        }
+
+        // Laisse finir le cycle du coup avant de recharger, et jamais pendant une manipulation.
+        void KeepPracticeAmmo()
+        {
+            if (Action == null || ActiveMalfunction != MalfunctionType.None || MagOut || IsDraggingAnyControl || QuickRacking) return;
+            if (Action.TimeSinceShot < 0.2) return;
+            RefillPracticeAmmo();
+        }
+
+        protected virtual void RefillPracticeAmmo()
+        {
+            if (Action.MagSeated && Action.MagRounds < Action.MagCapacity)
+                Action.SetMagazine(Action.MagCapacity, null, MagKind.Good);
+            if (Action.Chamber != Chamber.Live && Action.S < 0.001)
+                Action.DebugChamber(RoundKind.Good);
         }
 
         void UpdateRecoil(float dt)

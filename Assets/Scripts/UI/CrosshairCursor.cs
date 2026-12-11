@@ -34,8 +34,36 @@ namespace RackAndRun.UI
 
         private static int ScreenPixelScale => Mathf.Max(1, Mathf.RoundToInt(Screen.height / 1080f));
 
+        /// <summary>Viseur de la scène en cours, repris par le curseur de la manette.</summary>
+        public static CrosshairCursor Current { get; private set; }
+
+        /// <summary>Texture du viseur, à l'échelle de l'écran.</summary>
+        public Texture2D Texture
+        {
+            get
+            {
+                if (_texture == null)
+                {
+                    RebuildTexture();
+                }
+
+                return _texture;
+            }
+        }
+
+        /// <summary>Pixel qui vise, depuis le coin haut gauche de la texture.</summary>
+        public Vector2 Hotspot
+        {
+            get
+            {
+                int hot = _size / 2 * _pixelScale + _pixelScale / 2;
+                return new Vector2(hot, hot);
+            }
+        }
+
         private void OnEnable()
         {
+            Current = this;
             SetVisible(true);
         }
 
@@ -55,12 +83,12 @@ namespace RackAndRun.UI
                 SetVisible(true);
             }
 
-            if (_layout == null || Mouse.current == null)
+            if (_layout == null)
             {
                 return;
             }
 
-            bool inGameZone = _layout.GetZone(Mouse.current.position.ReadValue()) == ScreenZone.Game;
+            bool inGameZone = _layout.GetZone(GamepadCursor.Position) == ScreenZone.Game;
             if (inGameZone != _visible)
             {
                 SetVisible(inGameZone);
@@ -69,6 +97,11 @@ namespace RackAndRun.UI
 
         private void OnDisable()
         {
+            if (Current == this)
+            {
+                Current = null;
+            }
+
             SetVisible(false);
         }
 

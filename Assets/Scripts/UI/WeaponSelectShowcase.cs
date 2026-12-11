@@ -63,6 +63,11 @@ namespace RackAndRun.UI
         [SerializeField, Min(1f)] private float _orbitReturnSpeed = 5f;
         [SerializeField, Min(1f)] private float _focusBlendSpeed = 9f;
 
+        [Header("Clic sur un modèle")]
+        [Tooltip("Colonne à plusieurs armes (M16A2 / M16A3) : durée du clignotement des choix (s).")]
+        [SerializeField, Min(0.1f)] private float _choiceBlinkDuration = 1.2f;
+        [SerializeField, Min(0.02f)] private float _choiceBlinkInterval = 0.15f;
+
         [Header("Éclairage d'armurerie")]
         [SerializeField] private Color _keyLightColor = new Color(1f, 0.94f, 0.84f, 1f);
         [SerializeField, Min(0f)] private float _keyLightIntensity = 2.2f;
@@ -109,6 +114,8 @@ namespace RackAndRun.UI
         private GameObject _stageRoot;
         private Material _backdropMat;
         private Texture2D _backdropTex;
+        private ColumnSlot _blinkingSlot;
+        private float _blinkEnd;
 
         public void BindChoices(IReadOnlyList<(Button button, string weaponKey)> choices)
         {
@@ -141,6 +148,7 @@ namespace RackAndRun.UI
 
         private void OnDisable()
         {
+            StopChoiceBlink();
             for (int i = 0; i < _slots.Count; i++)
             {
                 _slots[i].IsDragging = false;
@@ -182,6 +190,7 @@ namespace RackAndRun.UI
             }
 
             SyncSelectionFromEventSystem();
+            UpdateChoiceBlink();
 
             float dt = Time.unscaledDeltaTime;
             float t = Time.unscaledTime;
@@ -739,6 +748,73 @@ namespace RackAndRun.UI
             }
         }
 
+        // Une seule arme dans la colonne : le clic vaut le bouton. Plusieurs : on montre les choix sans en imposer un.
+        private void ClickSlot(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= _slots.Count) return;
+            ColumnSlot slot = _slots[slotIndex];
+            if (slot.Buttons.Count == 1)
+            {
+                Button only = slot.Buttons[0];
+                if (only != null && only.interactable)
+                {
+                    only.onClick.Invoke();
+                }
+                return;
+            }
+
+            StopChoiceBlink();
+            if (EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+            }
+            _blinkingSlot = slot;
+            _blinkEnd = Time.unscaledTime + _choiceBlinkDuration;
+        }
+
+        private void UpdateChoiceBlink()
+        {
+            if (_blinkingSlot == null)
+            {
+                return;
+            }
+
+            if (Time.unscaledTime >= _blinkEnd)
+            {
+                StopChoiceBlink();
+                return;
+            }
+
+            bool lit = Mathf.FloorToInt((_blinkEnd - Time.unscaledTime) / _choiceBlinkInterval) % 2 == 0;
+            foreach (Button button in _blinkingSlot.Buttons)
+            {
+                if (button != null && button.image != null)
+                {
+                    button.image.overrideSprite = lit ? PixelUiSkin.ButtonHotSprite : null;
+                }
+            }
+        }
+
+        // Rend à chaque bouton l'aspect de son état réel (survolé ou sélectionné entre-temps).
+        private void StopChoiceBlink()
+        {
+            if (_blinkingSlot == null)
+            {
+                return;
+            }
+
+            GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            foreach (Button button in _blinkingSlot.Buttons)
+            {
+                if (button != null && button.image != null)
+                {
+                    button.image.overrideSprite = button.gameObject == selected ? PixelUiSkin.ButtonHotSprite : null;
+                }
+            }
+
+            _blinkingSlot = null;
+        }
+
         private void BeginOrbitDrag(int slotIndex)
         {
             SelectSlotFromPreview(slotIndex);
@@ -782,7 +858,8 @@ namespace RackAndRun.UI
             }
         }
 
-        private sealed class SlotOrbitDrag : MonoBehaviour, IPointerEnterHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+        private sealed class SlotOrbitDrag : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler, IBeginDragHandler,
+            IDragHandler, IEndDragHandler
         {
             private WeaponSelectShowcase _owner;
             private int _slotIndex;
@@ -794,6 +871,16 @@ namespace RackAndRun.UI
             }
 
             public void OnPointerEnter(PointerEventData eventData) => _owner?.SelectSlotFromPreview(_slotIndex);
+
+            public void OnPointerClick(PointerEventData eventData)
+            {
+                // Le relâchement qui termine une rotation du modèle n'est pas un choix.
+                if (eventData.button == PointerEventData.InputButton.Left && !eventData.dragging)
+                {
+                    _owner?.ClickSlot(_slotIndex);
+                }
+            }
+
             public void OnBeginDrag(PointerEventData eventData) => _owner?.BeginOrbitDrag(_slotIndex);
             public void OnDrag(PointerEventData eventData) => _owner?.ApplyOrbitDrag(_slotIndex, eventData.delta);
             public void OnEndDrag(PointerEventData eventData) => _owner?.EndOrbitDrag(_slotIndex);

@@ -109,6 +109,12 @@ namespace RackAndRun.Combat
             Healed?.Invoke(healed);
         }
 
+        /// <summary>Reprend une vie gardée d'un niveau au suivant, sans déclencher Damaged ni Died.</summary>
+        public void Restore(float amount)
+        {
+            Current = Mathf.Clamp(amount, 0.01f, _maxHealth);
+        }
+
         public void ResetHealth()
         {
             Current = _maxHealth;

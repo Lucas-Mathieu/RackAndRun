@@ -21,6 +21,8 @@ namespace RackAndRun.UI
         [Header("Ouverture")]
         [Tooltip("Ouvre et ferme le menu. Sans binding, Échap (clavier) et Start (manette) sont ajoutés au démarrage.")]
         [SerializeField] private InputAction _pauseAction = new InputAction("Pause", InputActionType.Button);
+        [Tooltip("Retour arrière, seulement menu ouvert (n'ouvre jamais la pause). Sans binding, B (manette) est ajouté au démarrage.")]
+        [SerializeField] private InputAction _backAction = new InputAction("Back", InputActionType.Button);
         [Tooltip("Joueur : la pause ne s'ouvre pas pendant son animation de mort. Trouvé automatiquement si vide.")]
         [SerializeField] private PlayerHealth _player;
         [Tooltip("Composants coupés pendant la pause. Vide : commandes du joueur, tir, zone de l'arme et viseur de la scène.")]
@@ -38,22 +40,9 @@ namespace RackAndRun.UI
         [SerializeField] private Button _restartButton;
         [SerializeField] private Button _optionsButton;
         [SerializeField] private Button _quitButton;
-        [Tooltip("Deuxième bloc, séparé du premier.")]
-        [SerializeField] private Button _infoButton;
-        [SerializeField] private Button _mapButton;
 
         [Header("Sous-menus")]
         [SerializeField] private SubMenuPanel _optionsPanel;
-        [SerializeField] private SubMenuPanel _infoPanel;
-
-        [Header("Carte")]
-        [Tooltip("Nom de la scène de carte (sélection de niveau), telle que déclarée dans les Build Settings. " +
-                 "Tant qu'elle n'y est pas, le bouton est grisé.")]
-        [SerializeField] private string _mapSceneName = "WorldMap";
-        [Tooltip("Ajouté au libellé du bouton quand la scène de carte n'existe pas encore.")]
-        [SerializeField] private string _mapUnavailableSuffix = " (bientôt)";
-        [Tooltip("Opacité du libellé d'un bouton grisé.")]
-        [SerializeField, Range(0f, 1f)] private float _disabledLabelAlpha = 0.45f;
 
         [Header("Quitter")]
         [Tooltip("Libellé du bouton Quitter, imposé au démarrage (le jeu n'a pas de sauvegarde).")]
@@ -68,8 +57,6 @@ namespace RackAndRun.UI
         // Nom de champ changé exprès : l'ancien texte enregistré dans les scènes parlait de sauvegarde.
         [SerializeField, TextArea] private string _quitMessage =
             "Quitter la partie ?\nLa progression du niveau en cours sera perdue.";
-        [SerializeField, TextArea] private string _mapConfirmMessage =
-            "Retourner à la carte ?\nLa progression du niveau en cours sera perdue.";
 
         [Header("Style pixel art")]
         [Tooltip("Teinte du fond qui assombrit le jeu derrière le menu.")]
@@ -100,6 +87,11 @@ namespace RackAndRun.UI
                 _pauseAction.AddBinding("<Gamepad>/start");
             }
 
+            if (_backAction.bindings.Count == 0)
+            {
+                _backAction.AddBinding("<Gamepad>/buttonEast");
+            }
+
             if (_player == null)
             {
                 _player = FindFirstObjectByType<PlayerHealth>();
@@ -115,13 +107,9 @@ namespace RackAndRun.UI
             {
                 quitLabel.text = _quitLabel;
             }
-            _infoButton.onClick.AddListener(() => OpenSubMenu(_infoPanel, _infoButton));
-            _infoPanel.Closed += OnSubMenuClosed;
-            _mapButton.onClick.AddListener(AskReturnToMap);
-            UpdateMapButton();
+            HideRemovedEntries();
 
             _optionsPanel.Hide();
-            _infoPanel.Hide();
             _confirmDialog.Close();
             _content.gameObject.SetActive(false);
         }
@@ -129,11 +117,13 @@ namespace RackAndRun.UI
         private void OnEnable()
         {
             _pauseAction.Enable();
+            _backAction.Enable();
         }
 
         private void OnDisable()
         {
             _pauseAction.Disable();
+            _backAction.Disable();
         }
 
         // Le menu disparaît avec sa scène : on ne laisse jamais le jeu figé derrière lui.
@@ -150,6 +140,11 @@ namespace RackAndRun.UI
         {
             if (_pauseAction.WasPressedThisFrame())
             {
+                OnPausePressed();
+            }
+            else if (IsPaused && _backAction.WasPressedThisFrame())
+            {
+                // B : même retour en arrière qu'Échap (confirmation, sous-menu, puis reprise du jeu).
                 OnPausePressed();
             }
 
@@ -292,7 +287,6 @@ namespace RackAndRun.UI
             Selectable first = MenuNavigation.LinkVertical(new Selectable[]
             {
                 _resumeButton, _restartButton, _optionsButton, _quitButton,
-                _infoButton, _mapButton,
             });
             GameObject target = selection != null ? selection.gameObject : first != null ? first.gameObject : null;
             if (EventSystem.current != null && target != null)
@@ -324,36 +318,21 @@ namespace RackAndRun.UI
             SceneLoader.Quit();
         }
 
-        // Grisé (et ignoré par la navigation) tant que la scène de carte n'est pas dans les Build Settings.
-        private void UpdateMapButton()
+        // Les scènes de niveau gardent encore le bloc Informations / Carte, son séparateur et le panneau d'infos :
+        // on les masque ici plutôt que de retoucher les quatre scènes.
+        private void HideRemovedEntries()
         {
-            bool available = SceneLoader.CanLoad(_mapSceneName);
-            _mapButton.interactable = available;
-            Text label = _mapButton.GetComponentInChildren<Text>(true);
-            if (label != null)
+            foreach (string entry in new[] { "Separator", "SecondBlock" })
             {
-                if (!available && !label.text.EndsWith(_mapUnavailableSuffix))
+                if (_panel.Find(entry) is Transform removed)
                 {
-                    label.text += _mapUnavailableSuffix;
+                    removed.gameObject.SetActive(false);
                 }
-
-                Color color = label.color;
-                color.a = available ? 1f : _disabledLabelAlpha;
-                label.color = color;
             }
-        }
 
-        private void AskReturnToMap()
-        {
-            _confirmDialog.Show(_mapConfirmMessage, ReturnToMap, _mapButton.gameObject);
-        }
-
-        // SceneLoader remet le temps à 1 avant de charger.
-        private void ReturnToMap()
-        {
-            if (SceneLoader.Load(_mapSceneName))
+            if (_content.transform.Find("InfoPanel") is Transform infoPanel)
             {
-                IsPaused = false;
+                infoPanel.gameObject.SetActive(false);
             }
         }
 
@@ -366,7 +345,7 @@ namespace RackAndRun.UI
         }
 
         // Habillage pixel art posé par code : les quatre scènes de niveau en profitent sans être modifiées.
-        // Les panneaux (principal, options, infos, confirmation) reçoivent le cadre du skin ; les objets propres à la
+        // Les panneaux (principal, options, confirmation) reçoivent le cadre du skin ; les objets propres à la
         // pause sont retrouvés par leur nom dans la hiérarchie du menu (Dim, Title).
         private void ApplyPixelStyle()
         {
@@ -378,7 +357,7 @@ namespace RackAndRun.UI
             }
 
             // Titres en lettres pixel art : « PAUSE » et ceux des sous-panneaux (textes fixes, posés une fois).
-            foreach (Transform panel in new[] { _panel, _optionsPanel.transform, _infoPanel.transform })
+            foreach (Transform panel in new[] { _panel, _optionsPanel.transform })
             {
                 if (panel.Find("Title") is Transform title && title.TryGetComponent(out Text titleText))
                 {

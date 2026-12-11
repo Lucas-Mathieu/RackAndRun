@@ -79,6 +79,14 @@ namespace RackAndRun.Tutorial
             // Même touche fixe que la pause (PauseMenu) : la pause est coupée pendant la cinématique.
             { "Skip", new TokenTarget("<Keyboard>/escape", "<Gamepad>/start", true) },
             { "Attack", new TokenTarget("Player/Attack", null, "<Mouse>/leftButton") },
+            // Zone de l'arme : saisir une pièce (WeaponMouse), et passer le curseur d'une zone à l'autre à la manette.
+            { "Interact", new TokenTarget("<Mouse>/leftButton", "<Gamepad>/rightTrigger", true) },
+            { "SwitchZone", new TokenTarget("<Gamepad>/leftTrigger", "<Gamepad>/leftTrigger", true) },
+            // Boutons fixes des fenêtres du tutoriel (passer le tutoriel) : Affichage, valider, retour.
+            { "LockSlide", new TokenTarget("<Mouse>/rightButton", "<Gamepad>/rightShoulder", true) },
+            { "View", new TokenTarget("<Gamepad>/select", "<Gamepad>/select", true) },
+            { "Confirm", new TokenTarget("<Keyboard>/enter", "<Gamepad>/buttonSouth", true) },
+            { "Back", new TokenTarget("<Keyboard>/escape", "<Gamepad>/buttonEast", true) },
         };
 
         // Noms français des touches du clavier, par nom de contrôle (dernier segment du chemin, en minuscules).

@@ -1,4 +1,5 @@
 using RackAndRun.Combat;
+using RackAndRun.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -95,12 +96,12 @@ namespace RackAndRun.Player
         private void UpdateAim(Vector2 muzzle)
         {
             Camera cam = _camera != null ? _camera : Camera.main;
-            if (cam == null || Pointer.current == null)
+            if (cam == null)
             {
                 return;
             }
 
-            Vector3 screen = Pointer.current.position.ReadValue();
+            Vector3 screen = GamepadCursor.Position;
             screen.z = Mathf.Abs(cam.transform.position.z - transform.position.z);
             Vector2 target = cam.ScreenToWorldPoint(screen);
 

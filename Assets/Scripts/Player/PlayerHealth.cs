@@ -2,6 +2,7 @@ using System.Collections;
 using RackAndRun.Combat;
 using RackAndRun.Level;
 using RackAndRun.Visuals;
+using RackAndRun.Weapon;
 using UnityEngine;
 
 namespace RackAndRun.Player
@@ -348,6 +349,8 @@ namespace RackAndRun.Player
         // SceneLoader remet aussi le temps à 1.
         public static void ReloadScene()
         {
+            // L'arme repart chargée, mais la sûreté reste où le joueur l'avait mise.
+            RackRunWeapon.KeepSelectorOnReload();
             SceneLoader.Reload();
         }
 

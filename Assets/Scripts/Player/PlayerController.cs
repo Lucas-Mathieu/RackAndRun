@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using RackAndRun.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -709,12 +710,12 @@ namespace RackAndRun.Player
         {
             worldX = 0f;
             Camera cam = _aimCamera != null ? _aimCamera : Camera.main;
-            if (cam == null || Mouse.current == null)
+            if (cam == null)
             {
                 return false;
             }
 
-            Vector2 screen = Mouse.current.position.ReadValue();
+            Vector2 screen = GamepadCursor.Position;
             if (!cam.pixelRect.Contains(screen))
             {
                 return false;

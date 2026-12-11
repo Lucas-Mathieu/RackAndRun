@@ -50,6 +50,7 @@ namespace RackAndRun.UI
         CanvasScaler _scaler;
         RectTransform _zoneRoot;
         float _appliedFraction = -1f;
+        float _appliedEnd = -1f;
         float _appliedArtPixel = -1f;
 
         readonly List<Image> _pixelScaledImages = new List<Image>();
@@ -110,7 +111,7 @@ namespace RackAndRun.UI
         {
             get
             {
-                Rect zone = _layout ? _layout.WeaponZonePixelRect : new Rect(0f, 0f, Screen.width, Screen.height);
+                Rect zone = _layout ? _layout.WeaponZoneFullPixelRect : new Rect(0f, 0f, Screen.width, Screen.height);
                 // Échelle demandée au canvas, et non canvas.scaleFactor, que le CanvasScaler applique avec une frame de retard.
                 float sf = CanvasScale;
                 WeaponZoneTheme theme = EnsureTheme();
@@ -498,13 +499,15 @@ namespace RackAndRun.UI
                 ApplyPixelScale(artPx);
             }
 
-            float fraction = _layout ? _layout.EffectiveWeaponZoneFraction : 0.36f;
-            if (Mathf.Abs(fraction - _appliedFraction) < 0.0001f) return;
-            _appliedFraction = fraction;
+            // Pendant que la zone de l'arme glisse (tutoriel), le cadre garde sa largeur et déborde à droite.
+            float split = _layout && Screen.width > 0 ? _layout.SplitPixelX / Screen.width : 0.64f;
+            float end = _layout && Screen.width > 0 ? split + _layout.FullWeaponZoneWidth / Screen.width : 1f;
+            if (Mathf.Abs(split - _appliedFraction) < 0.0001f && Mathf.Abs(end - _appliedEnd) < 0.0001f) return;
+            _appliedFraction = split;
+            _appliedEnd = end;
 
-            float split = 1f - fraction;
             _zoneRoot.anchorMin = new Vector2(split, 0f);
-            _zoneRoot.anchorMax = Vector2.one;
+            _zoneRoot.anchorMax = new Vector2(end, 1f);
             _zoneRoot.offsetMin = Vector2.zero;
             _zoneRoot.offsetMax = Vector2.zero;
 

@@ -1,6 +1,8 @@
+using System;
 using RackAndRun.Audio;
 using RackAndRun.Combat;
 using RackAndRun.UI;
+using RackAndRun.Weapon;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -37,6 +39,9 @@ namespace RackAndRun.Level
         [SerializeField] private string _promptSound = "level_exit_prompt";
         [Tooltip("Le joueur passe la porte : niveau terminé.")]
         [SerializeField] private string _completeSound = "level_complete";
+
+        /// <summary>Le joueur passe la porte et le chargement de la scène suivante a commencé.</summary>
+        public event Action Entered;
 
         private InputAction _move;
         private Collider2D _player;
@@ -108,11 +113,21 @@ namespace RackAndRun.Level
             }
 
             _leaving = SceneLoader.Load(_nextScene);
+            if (_leaving && _playerHealth != null)
+            {
+                LevelSession.CarryToNextLevel(_playerHealth.Current);
+            }
+
+            if (_leaving)
+            {
+                RackRunWeapon.CarryStateToNextLevel();
+                Entered?.Invoke();
+            }
         }
 
         private void OnGUI()
         {
-            if (!_inside || _leaving || PauseMenu.IsPaused || string.IsNullOrEmpty(_promptFormat))
+            if (!_inside || _leaving || PauseMenu.IsPaused || SceneLoader.IsLoading || string.IsNullOrEmpty(_promptFormat))
             {
                 return;
             }

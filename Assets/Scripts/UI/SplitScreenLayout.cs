@@ -47,6 +47,27 @@ namespace RackAndRun.UI
 
         public float WeaponZoneFraction => _weaponZoneFraction;
 
+        private float _weaponZoneReveal = 1f;
+
+        /// <summary>
+        /// Part de la zone de l'arme entrée à l'écran, de 0 (cachée : le jeu prend toute la largeur) à 1. Entre les
+        /// deux, le cadre de l'arme glisse depuis la droite à sa taille finale et rogne la zone de jeu (tutoriel).
+        /// </summary>
+        public float WeaponZoneReveal
+        {
+            get => _weaponZoneReveal;
+            set => _weaponZoneReveal = Mathf.Clamp01(value);
+        }
+
+        /// <summary>Largeur (pixels) de la zone de l'arme une fois entièrement entrée.</summary>
+        public float FullWeaponZoneWidth => Mathf.Round(Mathf.Min(Screen.width, Screen.height * _referenceAspect) * _weaponZoneFraction);
+
+        /// <summary>
+        /// Zone de l'arme à sa taille finale, à partir de la séparation : elle déborde à droite de l'écran tant qu'elle
+        /// n'est pas entrée en entier. Sert au cadrage de l'arme et au cadre du HUD, qui glissent sans se déformer.
+        /// </summary>
+        public Rect WeaponZoneFullPixelRect => new Rect(SplitPixelX, 0f, FullWeaponZoneWidth, Screen.height);
+
         /// <summary>Part réelle de la largeur d'écran occupée par la zone de l'arme (réduite sur un écran très large).</summary>
         public float EffectiveWeaponZoneFraction => Screen.width > 0 ? 1f - SplitPixelX / Screen.width : _weaponZoneFraction;
         public Camera GameCamera => _gameCamera;
@@ -58,8 +79,7 @@ namespace RackAndRun.UI
             get
             {
                 // Au-delà du format de référence, la zone de l'arme ne s'élargit plus : le surplus va au jeu.
-                float referenceWidth = Mathf.Min(Screen.width, Screen.height * _referenceAspect);
-                return Mathf.Round(Screen.width - referenceWidth * _weaponZoneFraction);
+                return Mathf.Round(Screen.width - FullWeaponZoneWidth * _weaponZoneReveal);
             }
         }
 
@@ -152,7 +172,17 @@ namespace RackAndRun.UI
         {
             if (Screen.width <= 0) return;
             float split = SplitPixelX / Screen.width;
-            SetRect(_weaponCamera, new Rect(split, 0f, 1f - split, 1f));
+            // Zone de l'arme entièrement sortie : sa caméra ne dessine plus rien.
+            bool weaponVisible = split < 1f - 0.5f / Screen.width;
+            if (_weaponCamera && Application.isPlaying && _weaponCamera.enabled != weaponVisible)
+            {
+                _weaponCamera.enabled = weaponVisible;
+            }
+
+            if (weaponVisible)
+            {
+                SetRect(_weaponCamera, new Rect(split, 0f, 1f - split, 1f));
+            }
 
             if (_gameViewThroughTexture && Application.isPlaying && _gameCamera)
             {

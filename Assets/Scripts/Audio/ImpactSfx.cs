@@ -12,9 +12,14 @@ namespace RackAndRun.Audio
         public const string Metal = "bullet_hit_metal";
         public const string Flesh = "bullet_hit_flesh";
 
-        /// <summary>Impact sur un corps : le son propre à l'ennemi touché (insecte…), sinon de la chair.</summary>
+        /// <summary>Impact sur un corps : le son propre à l'objet ou à l'ennemi touché (cible, insecte…), sinon de la chair.</summary>
         public static string Body(Health health)
         {
+            if (health != null && health.TryGetComponent(out IBulletHitSound custom) && !string.IsNullOrEmpty(custom.BulletHitSound))
+            {
+                return custom.BulletHitSound;
+            }
+
             EnemyBase enemy = health != null ? health.GetComponent<EnemyBase>() : null;
             return enemy != null && !string.IsNullOrEmpty(enemy.BulletHitSound) ? enemy.BulletHitSound : Flesh;
         }
@@ -43,5 +48,11 @@ namespace RackAndRun.Audio
 
             return Wall;
         }
+    }
+
+    /// <summary>Objet touchable par les balles qui a son propre son d'impact (cible en bois du tutoriel…).</summary>
+    public interface IBulletHitSound
+    {
+        string BulletHitSound { get; }
     }
 }

@@ -1,7 +1,6 @@
 using System;
 using RackAndRun.Audio;
 using RackAndRun.Level;
-using RackAndRun.Tutorial;
 using RackAndRun.Weapon;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -30,7 +29,7 @@ namespace RackAndRun.UI
 
         [Header("Scènes (Build Settings)")]
         [SerializeField] private string _firstLevelScene = "Demo_JungleMap";
-        [Tooltip("Tutoriel joué avant le premier niveau, seulement à la première partie. Vide = pas de tutoriel.")]
+        [Tooltip("Tutoriel joué à chaque partie avant le premier niveau (il a un bouton pour le passer). Vide = pas de tutoriel.")]
         [SerializeField] private string _tutorialScene = "Tutoriel_Jungle";
         [SerializeField] private string _creditsScene = "Credits";
 
@@ -69,7 +68,7 @@ namespace RackAndRun.UI
 
             _playButton.onClick.AddListener(OpenWeaponPanel);
             _optionsButton.onClick.AddListener(OpenOptions);
-            _creditsButton.onClick.AddListener(() => SceneLoader.Load(_creditsScene));
+            _creditsButton.onClick.AddListener(() => SceneLoader.Load(_creditsScene, true));
             _quitButton.onClick.AddListener(SceneLoader.Quit);
             _optionsPanel.Closed += () => ShowMainPanel(_optionsButton);
             _weaponBackButton.onClick.AddListener(() => ShowMainPanel(_playButton));
@@ -176,8 +175,8 @@ namespace RackAndRun.UI
             WeaponSelection.WeaponPrefab = weaponPrefab;
             // Nouvelle partie : vies, checkpoint et ennemis tués repartent de zéro.
             LevelSession.ResetProgress();
-            // Première partie : le tutoriel passe avant le premier niveau (une fois terminé, il n'est plus proposé).
-            string scene = !TutorialProgress.IsCompleted && SceneLoader.CanLoad(_tutorialScene)
+            // Le tutoriel passe toujours avant le premier niveau ; il se passe depuis son bouton « Passer ».
+            string scene = SceneLoader.CanLoad(_tutorialScene)
                 ? _tutorialScene
                 : _firstLevelScene;
             if (SceneLoader.CanLoad(scene))

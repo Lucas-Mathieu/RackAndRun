@@ -100,12 +100,12 @@ namespace RackAndRun.Player
 
         private void Update()
         {
-            if (_weaponZone == null || Mouse.current == null)
+            if (_weaponZone == null)
             {
                 return;
             }
 
-            Vector2 mouse = Mouse.current.position.ReadValue();
+            Vector2 mouse = GamepadCursor.Position;
             bool inGameZone = IsInGameZone(mouse);
 
             if (inGameZone)
@@ -136,6 +136,11 @@ namespace RackAndRun.Player
 
         private bool IsInGameZone(Vector2 mouse)
         {
+            if (GameZoneOverlay.Blocks(mouse))
+            {
+                return false;
+            }
+
             if (_layout == null)
             {
                 return true;

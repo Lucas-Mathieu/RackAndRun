@@ -1,7 +1,6 @@
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
-#endif
+using UnityEngine.InputSystem.Controls;
 
 namespace RackAndRun.Weapon
 {
@@ -388,73 +387,60 @@ namespace RackAndRun.Weapon
         }
     }
 
-    /// <summary>Lecture directe de la souris (Input System, avec repli sur l'ancien gestionnaire s'il est actif).</summary>
+    /// <summary>Pointeur de la zone de l'arme : souris, ou curseur virtuel et gâchettes de la manette.</summary>
     public static class WeaponMouse
     {
-        public static Vector2 Position
+        // Souris, ou curseur virtuel quand la manette le pilote.
+        public static Vector2 Position => RackAndRun.UI.GamepadCursor.Position;
+
+        // Manette : RT fait le clic gauche, RB le clic droit (bloquer la culasse ouverte pendant qu'on la tire).
+        // LT est pris par le changement de zone du curseur (GamepadCursor).
+        static ButtonControl GamepadButton(int idx)
         {
-            get
-            {
-#if ENABLE_INPUT_SYSTEM
-                if (Mouse.current != null) return Mouse.current.position.ReadValue();
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-                return Input.mousePosition;
-#else
-                return Vector2.zero;
-#endif
-            }
+            Gamepad pad = Gamepad.current;
+            if (pad == null) return null;
+            if (idx == 0) return pad.rightTrigger;
+            if (idx == 1) return pad.rightShoulder;
+            return null;
         }
+
+        static ButtonControl MouseButton(int idx)
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null) return null;
+            if (idx == 0) return mouse.leftButton;
+            if (idx == 1) return mouse.rightButton;
+            if (idx == 2) return mouse.middleButton;
+            return null;
+        }
+
+        // Souris et manette comptent comme un seul bouton : appuyé dès que l'un l'est, relâché quand plus aucun ne l'est.
+        static bool HeldBefore(ButtonControl button)
+        {
+            return button != null && (button.isPressed || button.wasReleasedThisFrame) && !button.wasPressedThisFrame;
+        }
+
+        static bool Held(ButtonControl button) => button != null && button.isPressed;
 
         public static bool GetButtonDown(int idx)
         {
-#if ENABLE_INPUT_SYSTEM
-            if (Mouse.current != null)
-            {
-                if (idx == 0) return Mouse.current.leftButton.wasPressedThisFrame;
-                if (idx == 1) return Mouse.current.rightButton.wasPressedThisFrame;
-                if (idx == 2) return Mouse.current.middleButton.wasPressedThisFrame;
-            }
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetMouseButtonDown(idx);
-#else
-            return false;
-#endif
+            ButtonControl mouse = MouseButton(idx);
+            ButtonControl pad = GamepadButton(idx);
+            bool before = HeldBefore(mouse) || HeldBefore(pad);
+            return !before && (Held(mouse) || Held(pad));
         }
 
         public static bool GetButton(int idx)
         {
-#if ENABLE_INPUT_SYSTEM
-            if (Mouse.current != null)
-            {
-                if (idx == 0) return Mouse.current.leftButton.isPressed;
-                if (idx == 1) return Mouse.current.rightButton.isPressed;
-                if (idx == 2) return Mouse.current.middleButton.isPressed;
-            }
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetMouseButton(idx);
-#else
-            return false;
-#endif
+            return Held(MouseButton(idx)) || Held(GamepadButton(idx));
         }
 
         public static bool GetButtonUp(int idx)
         {
-#if ENABLE_INPUT_SYSTEM
-            if (Mouse.current != null)
-            {
-                if (idx == 0) return Mouse.current.leftButton.wasReleasedThisFrame;
-                if (idx == 1) return Mouse.current.rightButton.wasReleasedThisFrame;
-                if (idx == 2) return Mouse.current.middleButton.wasReleasedThisFrame;
-            }
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetMouseButtonUp(idx);
-#else
-            return false;
-#endif
+            ButtonControl mouse = MouseButton(idx);
+            ButtonControl pad = GamepadButton(idx);
+            bool before = HeldBefore(mouse) || HeldBefore(pad);
+            return before && !Held(mouse) && !Held(pad);
         }
 
         public static float ScrollY

@@ -10,9 +10,9 @@ using UnityEngine.Events;
 namespace RackAndRun.Tutorial
 {
     /// <summary>
-    /// Chef d'orchestre du tutoriel : le joueur commence sans arme (zone de l'arme vide, pas de tir, pas de viseur),
-    /// suit les instructions des <see cref="TutorialPromptTrigger"/> posées le long du parcours, puis ramasse l'arme
-    /// de sa difficulté (<see cref="WeaponPickup"/>). Le tutoriel est alors terminé :
+    /// Chef d'orchestre du tutoriel : le joueur suit les instructions des <see cref="TutorialPromptTrigger"/> posées
+    /// le long du parcours, puis la leçon d'arme (<see cref="TutorialWeaponTraining"/>). Si la zone de l'arme démarre
+    /// sans arme, pas de viseur jusqu'à <see cref="CompleteTutorial"/>. Le tutoriel est alors terminé :
     /// <list type="bullet">
     /// <item><see cref="TutorialCompleted"/> (événement C#) et <c>On Tutorial Completed</c> (UnityEvent, Inspector)
     /// sont déclenchés ;</item>
@@ -30,7 +30,7 @@ namespace RackAndRun.Tutorial
         [SerializeField] private TutorialPromptDisplay _display;
 
         [Header("Fin du tutoriel")]
-        [Tooltip("Message affiché quand l'arme est ramassée.")]
+        [Tooltip("Message affiché à la fin du tutoriel.")]
         [SerializeField] private string _completedMessage = "Arme récupérée ! Fin du tutoriel";
         [Tooltip("Scène chargée après le tutoriel (nom dans les Build Settings). Vide = rester dans le tutoriel.")]
         [SerializeField] private string _nextScene;
@@ -78,9 +78,16 @@ namespace RackAndRun.Tutorial
 
         private void Start()
         {
+            // Passer la porte de fin de niveau termine le tutoriel ; c'est elle qui charge la scène suivante.
+            foreach (LevelExit exit in FindObjectsByType<LevelExit>(FindObjectsSortMode.None))
+            {
+                exit.Entered += OnLevelExitEntered;
+            }
+
             GameObject player = GameObject.FindGameObjectWithTag("Player");
             _player = player != null ? player.GetComponent<PlayerController>() : null;
-            SetArmed(_weaponZone != null && !_weaponZone.IsUnarmed);
+            // StartsUnarmed et non IsUnarmed : la zone de l'arme ne sort l'arme qu'à son propre Start.
+            SetArmed(_weaponZone != null && !_weaponZone.StartsUnarmed);
         }
 
         private void OnDestroy()
@@ -89,6 +96,11 @@ namespace RackAndRun.Tutorial
             {
                 Current = null;
             }
+        }
+
+        private void OnLevelExitEntered()
+        {
+            CompleteTutorial(loadNextScene: false);
         }
 
         /// <summary>Appelé par un déclencheur quand son instruction est réussie.</summary>
@@ -102,6 +114,11 @@ namespace RackAndRun.Tutorial
         /// Appelée par <see cref="WeaponPickup"/> ; peut aussi l'être par un autre script.
         /// </summary>
         public void CompleteTutorial()
+        {
+            CompleteTutorial(loadNextScene: true);
+        }
+
+        private void CompleteTutorial(bool loadNextScene)
         {
             if (IsCompleted)
             {
@@ -117,7 +134,7 @@ namespace RackAndRun.Tutorial
             SetArmed(true);
             TutorialProgress.MarkCompleted();
 
-            if (_display != null && !string.IsNullOrEmpty(_completedMessage))
+            if (loadNextScene && _display != null && !string.IsNullOrEmpty(_completedMessage))
             {
                 _display.Show(_completedMessage);
             }
@@ -125,7 +142,7 @@ namespace RackAndRun.Tutorial
             TutorialCompleted?.Invoke();
             _onTutorialCompleted?.Invoke();
 
-            if (!string.IsNullOrWhiteSpace(_nextScene))
+            if (loadNextScene && !string.IsNullOrWhiteSpace(_nextScene))
             {
                 StartCoroutine(LoadNextScene());
             }

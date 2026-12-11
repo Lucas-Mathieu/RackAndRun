@@ -165,11 +165,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &3033018
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -31184,6 +31186,10 @@ MonoBehaviour:
   _splashHeight: 0.4
   _splashSortingOrder: 8
   _disableOnDeath: []
+  _groundLayer:
+    serializedVersion: 2
+    m_Bits: 0
+  _maxDeathFallTime: 2
 --- !u!95 &49448039
 Animator:
   serializedVersion: 7
@@ -32450,6 +32456,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Level.LevelSession
   _startingLives: 3
+  _checkpointSound: checkpoint_popup
+  _lifeLostSound: player_life_lost
+  _gameOverSound: game_over
+  _lifeSoundDelay: 0.9
   _livesPosition: {x: 24, y: 72}
   _livesPixelScale: 3
   _livesBlinkDuration: 0.6
@@ -32922,11 +32932,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &193449522
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -33019,11 +33031,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &196277534
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -33116,11 +33130,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &197221444
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -33213,11 +33229,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &205124075
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -33614,11 +33632,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &213687371
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -33890,11 +33910,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &219957271
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -34175,11 +34197,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &236553555
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -34565,13 +34589,7 @@ MonoBehaviour:
   _restartButton: {fileID: 647345855}
   _optionsButton: {fileID: 423239438}
   _quitButton: {fileID: 1580644003}
-  _infoButton: {fileID: 145734975}
-  _mapButton: {fileID: 708840052}
   _optionsPanel: {fileID: 1427115842}
-  _infoPanel: {fileID: 645972373}
-  _mapSceneName: WorldMap
-  _mapUnavailableSuffix: " (bient\xF4t)"
-  _disabledLabelAlpha: 0.45
   _quitLabel: Quitter
   _mainMenuSceneName: MainMenu
   _restartConfirmMessage: "Recommencer le niveau depuis le d\xE9but ?\nLa progression
@@ -34580,8 +34598,6 @@ MonoBehaviour:
 
     La progression du niveau en cours sera
     perdue.'
-  _mapConfirmMessage: "Retourner \xE0 la carte ?\nLa progression du niveau en cours
-    sera perdue."
   _dimColor: {r: 0.02, g: 0.04, b: 0.02, a: 0.75}
   _title: PAUSE
   _fadeDuration: 0.15
@@ -34715,11 +34731,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &280611833
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -34812,11 +34830,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &281180873
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -35202,6 +35222,8 @@ MonoBehaviour:
   _interval: 0.75
   _deathType: 4
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!1001 &296332962
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -35505,11 +35527,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &314320855
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -36095,11 +36119,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &353447643
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -36192,11 +36218,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &357016388
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -36618,11 +36646,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &388406506
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -37242,11 +37272,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &473308306
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -37339,11 +37371,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &474532918
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -37436,11 +37470,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &492113533
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -38412,11 +38448,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &519819879
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -38830,11 +38868,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &545385220
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -39411,11 +39451,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &569724890
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -39692,11 +39734,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &578414071
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -40238,11 +40282,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 1
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &587082762
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -40335,11 +40381,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &588077851
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -40702,11 +40750,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &600522425
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -43271,11 +43321,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &669856587
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -43906,11 +43958,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &695210339
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -44003,11 +44057,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &697945910
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -49567,7 +49623,7 @@ Tilemap:
       - {fileID: -6696184952800023112, guid: 4bb7756b0aa1b4dd0a677984fa6d94f5, type: 2}
       - {fileID: -2378785610024650043, guid: 4bb7756b0aa1b4dd0a677984fa6d94f5, type: 2}
       - {fileID: 2909193626222849240, guid: 4bb7756b0aa1b4dd0a677984fa6d94f5, type: 2}
-      m_AnimationSpeed: 4.675238
+      m_AnimationSpeed: 5.207486
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 11, y: 99, z: 0}
@@ -49829,9 +49885,9 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.7057221
+    x: 0.64131993
     y: 0
-    width: 0.2942779
+    width: 0.35868007
     height: 1
   near clip plane: 0.05
   far clip plane: 40
@@ -49958,11 +50014,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &764921839
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -50397,11 +50455,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &802915631
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -50747,11 +50807,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &817254984
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -50934,11 +50996,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &824949566
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -51180,11 +51244,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &835480855
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -51432,11 +51498,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &844002530
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -52038,11 +52106,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &883771999
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -52225,11 +52295,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &895321625
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -52717,11 +52789,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &925072946
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -53036,11 +53110,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &948683625
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -53829,11 +53905,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &981080835
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -53926,11 +54004,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &988222313
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -54165,11 +54245,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &998931514
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -54647,11 +54729,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1066889300
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -55025,6 +55109,8 @@ MonoBehaviour:
   _promptOffset: {x: 0, y: 3.4}
   _fontSize: 22
   _bob: 0.08
+  _promptSound: level_exit_prompt
+  _completeSound: level_complete
 --- !u!1 &1078785036
 GameObject:
   m_ObjectHideFlags: 0
@@ -55071,11 +55157,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1078785039
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -55466,11 +55554,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1088990964
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -55563,11 +55653,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1090215084
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -55827,11 +55919,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1104981942
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -55924,11 +56018,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1107340393
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -56100,11 +56196,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1113393804
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -56263,11 +56361,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1127787864
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -56360,11 +56460,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1133827465
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -56557,11 +56659,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1140085749
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -57715,11 +57819,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1190629453
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -57812,11 +57918,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1191509580
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -59364,11 +59472,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1265227698
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -60647,11 +60757,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1327612740
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -60959,11 +61071,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1352975202
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -61202,11 +61316,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1372957388
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -61299,11 +61415,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1374540930
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -61396,11 +61514,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1379863688
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -61493,11 +61613,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1382237946
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -61804,11 +61926,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1392769855
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -62024,6 +62148,63 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1396415485}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &1400000001
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 23.65
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 107.0625
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8182805046437514686, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_Name
+      value: HealthKit
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
 --- !u!1 &1405194902
 GameObject:
   m_ObjectHideFlags: 0
@@ -62428,11 +62609,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1437649508
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -62525,11 +62708,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1456471033
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -62818,11 +63003,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1469381153
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -63219,11 +63406,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1484839876
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -63316,11 +63505,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1488623403
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -63662,11 +63853,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1527903821
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -64237,11 +64430,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1554683271
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -64594,11 +64789,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1577488531
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -64912,11 +65109,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1592708008
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -65285,11 +65484,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1606271136
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -65438,6 +65639,8 @@ MonoBehaviour:
   _interval: 0.75
   _deathType: 3
   _playDeathAnimation: 0
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1613520668
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -65545,11 +65748,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1614289746
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -66957,11 +67162,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1661238719
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -67839,11 +68046,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1721224979
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -68136,11 +68345,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1741121214
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -68233,11 +68444,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1746748699
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -69184,11 +69397,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1811559043
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -70148,11 +70363,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1861171473
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -70368,11 +70585,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1871917206
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -70465,11 +70684,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1875499126
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -71002,11 +71223,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1899601502
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -71099,11 +71322,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &1907260002
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -71240,6 +71465,63 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1912591762}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &1913855146
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 24.64
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 53.46
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3084435753346840161, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8182805046437514686, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
+      propertyPath: m_Name
+      value: HealthKit (1)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 0557b839764e73044b1c8d548c43cab8, type: 3}
 --- !u!1 &1914059877
 GameObject:
   m_ObjectHideFlags: 0
@@ -72497,11 +72779,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &2008825638
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -72649,9 +72933,9 @@ Camera:
   m_NormalizedViewPortRect:
     serializedVersion: 2
     x: 0
-    y: 0.0019762847
-    width: 0.99909174
-    height: 0.9960475
+    y: 0
+    width: 0.64131993
+    height: 1
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 60
@@ -73204,11 +73488,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &2053959144
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -73354,11 +73640,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &2066973006
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -73451,11 +73739,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &2077132172
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -73548,11 +73838,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &2077456415
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -74359,11 +74651,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Combat.DamageZone
   _instantKill: 0
-  _damage: 1
-  _maxHealthFraction: 0.5
+  _damage: 2
+  _maxHealthFraction: 0
   _interval: 0.75
   _deathType: 0
   _playDeathAnimation: 1
+  _hitSound: 
+  _deathSound: 
 --- !u!61 &2143132075
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -74463,3 +74757,5 @@ SceneRoots:
   - {fileID: 950858448}
   - {fileID: 114982130}
   - {fileID: 277090026}
+  - {fileID: 1400000001}
+  - {fileID: 1913855146}

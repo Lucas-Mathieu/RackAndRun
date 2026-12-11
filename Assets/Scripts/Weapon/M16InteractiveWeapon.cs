@@ -253,6 +253,18 @@ namespace RackAndRun.Weapon
             }
         }
 
+        // Chargeur sorti au changement de niveau : il reste sorti, avec ses cartouches, sous le puits.
+        protected override object SaveCarryExtra() => new[] { _droppedMagRounds, _heldMagRounds };
+
+        protected override void LoadCarryExtra(object extra)
+        {
+            if (!(extra is int[] counts) || counts.Length < 2) return;
+            _droppedMagRounds = counts[0];
+            _heldMagRounds = counts[1];
+            _magUnseated = false;
+            _magDropNow = MagOut ? MagDropMeters : 0f;
+        }
+
         protected override void InitWeapon()
         {
             _lower = IsA2 ? M16Lower.A2 : M16Lower.A3;

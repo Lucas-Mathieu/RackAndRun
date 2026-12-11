@@ -49,9 +49,12 @@ namespace RackAndRun.Enemies
         [SerializeField] private float _moveSpeed = 3f;
         [Tooltip("Accélération horizontale (m/s²). Élevée = départs et arrêts secs.")]
         [SerializeField, Min(0.1f)] private float _acceleration = 40f;
-        [Tooltip("Traverse le joueur et les autres ennemis au lieu de les pousser. Sinon, un groupe serré au bord "
-                 + "d'une fosse y pousse celui de devant.")]
+        [Tooltip("Traverse les autres ennemis au lieu de les pousser. Sinon, un groupe serré au bord "
+                 + "d'une fosse y pousse celui de devant. Le joueur, lui, bute toujours sur l'ennemi.")]
         [SerializeField] private bool _passThroughCharacters = true;
+        [Tooltip("Masse imposée au corps (le joueur pèse 1). Élevée = le joueur ne le pousse pas, mais se fait "
+                 + "pousser quand l'ennemi avance sur lui.")]
+        [SerializeField, Min(0.01f)] private float _bodyMass = 100f;
         [Tooltip("Distance devant le collider où l'on cherche un mur (m).")]
         [SerializeField, Min(0.01f)] private float _wallLookAhead = 0.25f;
         [Tooltip("Plus haute marche que l'ennemi enjambe d'un petit bond (m). Il ne franchit jamais un trou. "
@@ -198,7 +201,6 @@ namespace RackAndRun.Enemies
         private float _flinchUntil;
         private bool _wasAlerted;
         private bool _attackInterrupted;
-        private Collider2D _ignoredTargetCollider;
 
         private float _homeX;
         private float _patrolTargetX;
@@ -247,6 +249,8 @@ namespace RackAndRun.Enemies
         {
             base.Awake();
             _body = GetComponent<Rigidbody2D>();
+            _body.useAutoMass = false;
+            _body.mass = _bodyMass;
             _collider = GetComponent<Collider2D>();
             RoundColliderCorners();
             if (_groundLayer.value == 0)
@@ -285,13 +289,6 @@ namespace RackAndRun.Enemies
 
             float toTargetX = HasTarget ? Target.position.x - transform.position.x : 0f;
             float directionToTarget = toTargetX < 0f ? -1f : 1f;
-
-            // Le joueur non plus ne pousse pas l'ennemi, et n'est pas bloqué par lui.
-            if (_passThroughCharacters && _collider != null && TargetCollider != null && TargetCollider != _ignoredTargetCollider)
-            {
-                Physics2D.IgnoreCollision(_collider, TargetCollider, true);
-                _ignoredTargetCollider = TargetCollider;
-            }
 
             // Il vient de repérer le joueur : un temps de réaction avant la première attaque.
             if (IsAlerted && !_wasAlerted)

@@ -157,6 +157,9 @@ namespace RackAndRun.Weapon
         /// <summary>Vrai tant que le joueur n'a pas d'arme (début du tutoriel) : pas de tir, zone de l'arme vide.</summary>
         public bool IsUnarmed => !_active;
 
+        /// <summary>Vrai si la scène commence sans arme (lisible avant le Start qui sort l'arme).</summary>
+        public bool StartsUnarmed => _startUnarmed;
+
         /// <summary>
         /// Donne l'arme au joueur : celle de la difficulté choisie au menu, sinon l'arme de départ de la scène.
         /// Sans effet si une arme est déjà en main.
@@ -336,7 +339,7 @@ namespace RackAndRun.Weapon
         {
             if (!TryGetFocus(out var focus)) return;
 
-            Rect zone = _layout.WeaponZonePixelRect;
+            Rect zone = _layout.WeaponZoneFullPixelRect;
             Rect window = _hud && _hud.IsBuilt ? _hud.WeaponWindowPixelRect : zone;
             if (zone.height < 2f || window.width < 2f || window.height < 2f) return;
 
@@ -370,9 +373,28 @@ namespace RackAndRun.Weapon
             if (!Mathf.Approximately(_cam.fieldOfView, _fieldOfView)) _cam.fieldOfView = _fieldOfView;
             _cam.nearClipPlane = Mathf.Max(0.02f, distance * 0.25f);
             _cam.farClipPlane = distance + 12f;
+            CropToVisiblePart(zone);
 
             FitBackdrop(distance);
             PushViewArea(zone, window, metersPerPixel);
+        }
+
+        // Zone de l'arme en train d'entrer (tutoriel) : la caméra ne couvre que la partie déjà à l'écran. On garde la
+        // projection de la zone entière et on n'en montre que le côté gauche : l'arme glisse au lieu de rétrécir.
+        void CropToVisiblePart(Rect fullZone)
+        {
+            float visible = Mathf.Min(fullZone.width, Screen.width - fullZone.x);
+            if (visible >= fullZone.width - 0.5f || visible <= 0.5f)
+            {
+                _cam.ResetProjectionMatrix();
+                return;
+            }
+
+            float near = _cam.nearClipPlane;
+            float top = near * Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float halfWidth = top * fullZone.width / fullZone.height;
+            float right = -halfWidth + 2f * halfWidth * (visible / fullZone.width);
+            _cam.projectionMatrix = Matrix4x4.Frustum(-halfWidth, right, -top, top, near, _cam.farClipPlane);
         }
 
         // Indique à l'arme ce qui est visible, dans son propre plan latéral : elle s'en sert pour faire tomber le

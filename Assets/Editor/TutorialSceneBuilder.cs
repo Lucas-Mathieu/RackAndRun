@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using RackAndRun.Combat;
 using RackAndRun.Level;
 using RackAndRun.Tutorial;
 using RackAndRun.Weapon;
@@ -16,7 +17,9 @@ namespace RackAndRun.EditorTools
     /// même décor, mêmes tuiles, même joueur, même zone de l'arme. Les ennemis et le tracé du niveau sont retirés,
     /// puis le parcours du tutoriel est dessiné avec les tuiles du niveau, de gauche à droite :
     /// se déplacer, sauter, monter sur une plateforme, en descendre, passer accroupi sous des troncs,
-    /// sauter par-dessus des épines, rebondir sur un champignon, ramasser l'arme.
+    /// sauter par-dessus des épines, rebondir sur un champignon, tirer sur des cibles pour ouvrir un passage.
+    /// Le joueur a son arme dès le départ (tir à volonté, cadre de l'arme caché) ; dans la dernière partie, un
+    /// incident scénarisé fait entrer le cadre de l'arme et lance les leçons de manipulation (TutorialWeaponTraining).
     /// Relancer le menu reconstruit la scène de zéro (les réglages faits à la main dans la scène sont perdus) :
     /// le tracé se change ici, les textes et réglages dans les composants après reconstruction.
     /// </summary>
@@ -24,18 +27,25 @@ namespace RackAndRun.EditorTools
     {
         private const string ScenePath = "Assets/Scenes/Tutoriel_Jungle.unity";
         private const string SourceScene = "Assets/Scenes/Demo_JungleMap.unity";
-        // Scène chargée après le tutoriel : le premier niveau.
-        private const string NextScene = "Demo_JungleMap";
+        // Scène chargée après le tutoriel (porte de fin) : le 2e niveau, celui de l'eau.
+        private const string NextScene = "Demo_WaterMap";
 
         // Tracé, en cases de la grille (1 case = 1 m). Le sol est à y = Ground (cases pleines jusqu'à Ground - 1).
         private const int Ground = -4;
         private const int Bottom = -12;
         private const int Top = 22;
         private const int LeftWall = -16;   // mur de gauche : de -16 à -11
-        private const int RightEnd = 95;    // mur de droite : de 92 à 95
+        private const int RightEnd = 150;   // mur de droite : de 147 à 150
 
-        // Plateau de l'arme, atteint par le rebond du champignon (le rebond monte les pieds vers y = 5,8).
+        // Plateau atteint par le rebond du champignon (le rebond monte les pieds vers y = 5,8).
         private const int PlateauTop = 4;
+        private const int PlateauEnd = 84;
+
+        // Champ de tir : cibles puis une porte. Après la porte, la zone de l'incident et la dernière porte.
+        private const int FirstGateX = 103;
+        private const int LastGateX = 129;
+        // Porte de fin de niveau (Goal_Shrine du niveau), vers la scène suivante.
+        private const float ExitX = 138f;
 
         private const float PlayerStartX = -7f;
 
@@ -67,9 +77,10 @@ namespace RackAndRun.EditorTools
             Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
 
             ClearLevel(out GameObject checkpointTemplate, out GameObject mushroomTemplate, out GameObject logTemplate,
-                out GameObject plankTemplate, out GameObject thornTemplate, out Dictionary<string, GameObject> propTemplates);
+                out GameObject plankTemplate, out GameObject thornTemplate, out GameObject exitTemplate,
+                out Dictionary<string, GameObject> propTemplates);
             DrawLayout(plankTemplate, thornTemplate, logTemplate);
-            PlaceGameplay(checkpointTemplate, mushroomTemplate);
+            PlaceGameplay(checkpointTemplate, mushroomTemplate, exitTemplate);
             PlaceProps(propTemplates);
             SetupSystems();
             BuildTutorial();
@@ -79,6 +90,7 @@ namespace RackAndRun.EditorTools
             Object.DestroyImmediate(logTemplate);
             Object.DestroyImmediate(plankTemplate);
             Object.DestroyImmediate(thornTemplate);
+            Object.DestroyImmediate(exitTemplate);
             foreach (GameObject prop in propTemplates.Values)
             {
                 Object.DestroyImmediate(prop);
@@ -92,9 +104,10 @@ namespace RackAndRun.EditorTools
 
         // Niveau d'origine vidé : on garde un exemplaire de chaque objet réutilisé comme modèle.
         private static void ClearLevel(out GameObject checkpoint, out GameObject mushroom, out GameObject log,
-            out GameObject plank, out GameObject thorn, out Dictionary<string, GameObject> props)
+            out GameObject plank, out GameObject thorn, out GameObject exit, out Dictionary<string, GameObject> props)
         {
             Transform gameplay = Find("Jungle/Gameplay");
+            exit = Detach(gameplay.GetComponentsInChildren<LevelExit>(true).First().gameObject);
             checkpoint = Detach(gameplay.GetComponentsInChildren<Checkpoint>(true).First().gameObject);
             mushroom = Detach(gameplay.GetComponentsInChildren<Bouncer>(true).First().gameObject);
             log = Detach(gameplay.Cast<Transform>().First(t => t.name == "CrumbleLog").gameObject);
@@ -177,8 +190,12 @@ namespace RackAndRun.EditorTools
             var thornBox = thorns.GetComponent<BoxCollider2D>();
             thornBox.size = new Vector2(3.7f, thornBox.size.y);
 
-            // 7. Champignon : le plateau de l'arme est trop haut pour un saut normal.
-            Fill(terrain, ground, 69, Ground, RightEnd - 4, PlateauTop - 1);
+            // 7. Champignon : le plateau est trop haut pour un saut normal. On en redescend vers le champ de tir.
+            Fill(terrain, ground, 69, Ground, PlateauEnd, PlateauTop - 1);
+
+            // 8 et 9. Portes du champ de tir : des murs pleins, effacés à l'ouverture (TutorialGate).
+            Fill(terrain, ground, FirstGateX, Ground, FirstGateX + 1, Top);
+            Fill(terrain, ground, LastGateX, Ground, LastGateX + 1, Top);
 
             // Les colliders des tuiles ne se recalculent pas seuls hors Play mode : sans ça, la scène garderait
             // la collision du niveau d'origine.
@@ -202,16 +219,24 @@ namespace RackAndRun.EditorTools
             }
         }
 
-        private static void PlaceGameplay(GameObject checkpointTemplate, GameObject mushroomTemplate)
+        private static void PlaceGameplay(GameObject checkpointTemplate, GameObject mushroomTemplate, GameObject exitTemplate)
         {
             Transform gameplay = Find("Jungle/Gameplay");
 
             // Checkpoints : avant les épines, avant le champignon.
             AddCheckpoint(checkpointTemplate, gameplay, 1, new Vector2(50f, Ground));
             AddCheckpoint(checkpointTemplate, gameplay, 2, new Vector2(61f, Ground));
+            AddCheckpoint(checkpointTemplate, gameplay, 3, new Vector2(FirstGateX + 4f, Ground));
 
             GameObject mushroom = Clone(mushroomTemplate, gameplay, "Mushroom");
             mushroom.transform.position = new Vector3(66f, Ground - 0.05f, 0f);
+
+            // Fin du tutoriel : la porte du niveau, posée comme dans le niveau (0,1 m sous le sol).
+            GameObject exit = Clone(exitTemplate, gameplay, "Porte_Sortie");
+            exit.transform.position = new Vector3(ExitX, Ground - 0.1f, exitTemplate.transform.position.z);
+            var exitSo = new SerializedObject(exit.GetComponent<LevelExit>());
+            exitSo.FindProperty("_nextScene").stringValue = NextScene;
+            exitSo.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject player = GameObject.FindGameObjectWithTag("Player");
             player.transform.position = new Vector3(PlayerStartX, Ground, 0f);
@@ -232,7 +257,9 @@ namespace RackAndRun.EditorTools
                 ("Fern_B", 1.5f, Ground), ("Tree_B", 12f, Ground), ("FlowerBush_Pink", 4.5f, Ground),
                 ("Tree_C", 25f, 1f), ("Fern_A", 23f, 1f), ("FlowerBush_Red", 28.5f, 1f),
                 ("Fern_B", 33f, Ground), ("FlowerBush_Pink", 51.5f, Ground), ("Tree_A", 60f, Ground),
-                ("Fern_A", 63.5f, Ground), ("Fern_B", 74f, PlateauTop), ("Tree_C", 85f, PlateauTop), ("FlowerBush_Red", 88.5f, PlateauTop),
+                ("Fern_A", 63.5f, Ground), ("Fern_B", 74f, PlateauTop), ("Tree_C", 80f, PlateauTop), ("FlowerBush_Red", 88.5f, Ground),
+                ("Tree_B", 110f, Ground), ("Fern_A", 114f, Ground), ("FlowerBush_Pink", 133f, Ground), ("Tree_A", 143f, Ground),
+                ("Fern_B", 145.5f, Ground),
             };
 
             foreach ((string sprite, float x, float groundY) in props)
@@ -248,14 +275,14 @@ namespace RackAndRun.EditorTools
             }
         }
 
-        // Vies infinies, joueur sans arme, caméra bornée au parcours.
+        // Vies infinies, arme en main dès le départ, caméra bornée au parcours.
         private static void SetupSystems()
         {
             var session = Object.FindFirstObjectByType<LevelSession>();
             SetBool(session, "_infiniteLives", true);
 
             var weaponZone = Object.FindFirstObjectByType<WeaponZoneController>();
-            SetBool(weaponZone, "_startUnarmed", true);
+            SetBool(weaponZone, "_startUnarmed", false);
 
             Camera camera = Camera.main;
             if (camera != null)
@@ -275,15 +302,20 @@ namespace RackAndRun.EditorTools
             }
         }
 
-        // Le tutoriel : son chef d'orchestre, le bandeau, la zone de l'arme vide, les étapes et l'arme au sol.
+        // Le tutoriel : son chef d'orchestre, le bandeau, les étapes, le champ de tir et la leçon d'arme.
         private static void BuildTutorial()
         {
             var root = new GameObject("Tutoriel");
             var manager = root.AddComponent<TutorialManager>();
             root.AddComponent<TutorialPromptDisplay>();
-            root.AddComponent<EmptyWeaponZonePanel>();
+            var training = root.AddComponent<TutorialWeaponTraining>();
+            var skip = root.AddComponent<TutorialSkipButton>();
+            var skipSo = new SerializedObject(skip);
+            skipSo.FindProperty("_skipScene").stringValue = NextScene;
+            skipSo.ApplyModifiedPropertiesWithoutUndo();
             var managerSo = new SerializedObject(manager);
             managerSo.FindProperty("_nextScene").stringValue = NextScene;
+            managerSo.FindProperty("_completedMessage").stringValue = "Tutoriel terminé !";
             managerSo.ApplyModifiedPropertiesWithoutUndo();
 
             var steps = new GameObject("Etapes").transform;
@@ -304,20 +336,96 @@ namespace RackAndRun.EditorTools
             Transform high = AddPoint(steps, "Haut_Plateau", new Vector2(70f, PlateauTop - 0.5f));
             AddStep(steps, "7_Champignon", "{Jump} : saute sur le champignon pour rebondir", TutorialGoal.LandAbovePoint,
                 new Rect(62f, Ground, 10f, 13f), goalPoint: high);
-            TutorialPromptTrigger pickupStep = AddStep(steps, "8_Arme", "{MoveRight} : avance jusqu'à l'arme pour la ramasser",
-                TutorialGoal.External, new Rect(69f, PlateauTop, 10f, 6f));
+            TutorialPromptTrigger shootStep = AddStep(steps, "8_Tir", "{Attack} : tire sur les cibles pour ouvrir le passage",
+                TutorialGoal.External, new Rect(PlateauEnd - 6f, Ground, FirstGateX - PlateauEnd + 6f, 14f));
+            AddStep(steps, "9_Cibles", "Encore des cibles : {Attack} pour les détruire", TutorialGoal.None,
+                new Rect(FirstGateX + 2f, Ground, 6f, 8f));
 
-            var pickup = new GameObject("Arme_Au_Sol");
-            pickup.transform.SetParent(root.transform, false);
-            pickup.transform.position = new Vector3(82f, PlateauTop + 0.4f, 0f);
-            var box = pickup.AddComponent<BoxCollider2D>();
+            // Champ de tir : trois cibles devant la première porte (une en hauteur), trois devant la dernière.
+            Transform range = new GameObject("Champ_De_Tir").transform;
+            range.SetParent(root.transform, false);
+            Tilemap terrain = Find("Jungle/Grid/Terrain").GetComponent<Tilemap>();
+            var firstTargets = new[]
+            {
+                AddTarget(range, "Cible_1", new Vector2(92f, Ground), true),
+                AddTarget(range, "Cible_2", new Vector2(96f, Ground + 3.5f), false),
+                AddTarget(range, "Cible_3", new Vector2(100f, Ground), true),
+            };
+            AddGate(range, "Porte_1", terrain, FirstGateX, firstTargets, false, shootStep);
+
+            var lastTargets = new[]
+            {
+                AddTarget(range, "Cible_4", new Vector2(118f, Ground), true),
+                AddTarget(range, "Cible_5", new Vector2(122f, Ground + 3f), false),
+                AddTarget(range, "Cible_6", new Vector2(126f, Ground), true),
+            };
+            TutorialGate lastGate = AddGate(range, "Porte_2", terrain, LastGateX, lastTargets, true, null);
+
+            // Zone de l'incident : tout l'espace entre les deux portes.
+            var incident = new GameObject("Zone_Incident");
+            incident.transform.SetParent(root.transform, false);
+            incident.transform.position = new Vector3((FirstGateX + 2f + LastGateX) * 0.5f, Ground + 6f, 0f);
+            var incidentBox = incident.AddComponent<BoxCollider2D>();
+            incidentBox.isTrigger = true;
+            incidentBox.size = new Vector2(LastGateX - FirstGateX - 2f, 12f);
+
+            var trainingSo = new SerializedObject(training);
+            trainingSo.FindProperty("_incidentZone").objectReferenceValue = incidentBox;
+            trainingSo.FindProperty("_finalGate").objectReferenceValue = lastGate;
+            trainingSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Cible d'entraînement : sur un piquet planté au sol, ou suspendue (centre du disque à la position donnée).
+        private static TutorialTarget AddTarget(Transform parent, string name, Vector2 position, bool onPost)
+        {
+            const float post = 0.8f;
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = onPost ? new Vector3(position.x, position.y + post + 0.22f, 0f) : (Vector3)position;
+            int enemyLayer = LayerMask.NameToLayer("Enemy");
+            if (enemyLayer >= 0)
+            {
+                go.layer = enemyLayer;
+            }
+
+            var box = go.AddComponent<BoxCollider2D>();
             box.isTrigger = true;
-            box.size = new Vector2(1.6f, 1.6f);
-            box.offset = new Vector2(0f, 0.4f);
-            var weaponPickup = pickup.AddComponent<WeaponPickup>();
-            var pickupSo = new SerializedObject(weaponPickup);
-            pickupSo.FindProperty("_step").objectReferenceValue = pickupStep;
-            pickupSo.ApplyModifiedPropertiesWithoutUndo();
+            box.size = new Vector2(0.9f, 0.9f);
+
+            var health = go.AddComponent<Health>();
+            var healthSo = new SerializedObject(health);
+            healthSo.FindProperty("_maxHealth").floatValue = 1f;
+            healthSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var target = go.AddComponent<TutorialTarget>();
+            var targetSo = new SerializedObject(target);
+            targetSo.FindProperty("_postLength").floatValue = onPost ? post : 0f;
+            targetSo.ApplyModifiedPropertiesWithoutUndo();
+            return target;
+        }
+
+        // Porte : le mur de deux cases de large posé dans DrawLayout, du sol au plafond.
+        private static TutorialGate AddGate(Transform parent, string name, Tilemap terrain, int x, TutorialTarget[] targets,
+            bool waitForUnlock, TutorialPromptTrigger step)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(x + 1f, Ground + 1f, 0f);
+            var gate = go.AddComponent<TutorialGate>();
+            var so = new SerializedObject(gate);
+            so.FindProperty("_tilemap").objectReferenceValue = terrain;
+            so.FindProperty("_cells").rectIntValue = new RectInt(x, Ground, 2, Top - Ground + 1);
+            SerializedProperty list = so.FindProperty("_targets");
+            list.arraySize = targets.Length;
+            for (int i = 0; i < targets.Length; i++)
+            {
+                list.GetArrayElementAtIndex(i).objectReferenceValue = targets[i];
+            }
+
+            so.FindProperty("_waitForUnlock").boolValue = waitForUnlock;
+            so.FindProperty("_step").objectReferenceValue = step;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return gate;
         }
 
         private static TutorialPromptTrigger AddStep(Transform parent, string name, string prompt, TutorialGoal goal,

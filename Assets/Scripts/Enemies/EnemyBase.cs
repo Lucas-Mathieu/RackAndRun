@@ -34,6 +34,13 @@ namespace RackAndRun.Enemies
                  + "0 = ne prévient personne.")]
         [SerializeField, Min(0f)] private float _allyAlertRadius = 8f;
 
+        [Header("Contact")]
+        [Tooltip("Dégâts infligés au joueur qui le touche (2 = un cœur). 0 = aucun. L'invulnérabilité qui suit un "
+                 + "coup espace les dégâts tant que le contact dure.")]
+        [SerializeField, Min(0f)] private float _contactDamage = 1f;
+        [Tooltip("Animation de mort du joueur si ce contact le tue.")]
+        [SerializeField] private DeathType _contactDeathType = DeathType.Bullet;
+
         [Header("Écran")]
         [Tooltip("L'ennemi ne repère le joueur et n'attaque que s'il est lui-même visible dans la zone de jeu : " +
                  "rien ne vient frapper le joueur depuis le hors-champ.")]
@@ -305,6 +312,33 @@ namespace RackAndRun.Enemies
             {
                 Alert(Target.position, true);
             }
+        }
+
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            HitOnContact(collision.collider);
+        }
+
+        private void OnCollisionStay2D(Collision2D collision)
+        {
+            HitOnContact(collision.collider);
+        }
+
+        // Frelon et embusqué sont des triggers cinématiques : le joueur les traverse mais se blesse quand même.
+        private void OnTriggerStay2D(Collider2D other)
+        {
+            HitOnContact(other);
+        }
+
+        private void HitOnContact(Collider2D other)
+        {
+            if (_contactDamage <= 0f || IsDead || TargetHealth == null || other != TargetCollider)
+            {
+                return;
+            }
+
+            // Sans effet pendant l'invulnérabilité : Health ignore le coup.
+            TargetHealth.TakeDamage(_contactDamage, _contactDeathType, true, transform.position);
         }
 
         protected virtual void OnDied()

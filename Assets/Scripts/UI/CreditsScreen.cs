@@ -74,7 +74,7 @@ namespace RackAndRun.UI
         private void BackToMenu()
         {
             GameSfx.PlayUiIfQuiet("ui_back");
-            if (!SceneLoader.Load(_menuScene))
+            if (!SceneLoader.Load(_menuScene, true))
             {
                 Debug.LogWarning($"[Credits] Menu « {_menuScene} » absent des Build Settings.");
             }

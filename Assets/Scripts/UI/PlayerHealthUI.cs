@@ -1,4 +1,5 @@
 using RackAndRun.Combat;
+using RackAndRun.Level;
 using UnityEngine;
 
 namespace RackAndRun.UI
@@ -45,8 +46,8 @@ namespace RackAndRun.UI
 
         private void OnGUI()
         {
-            // L'IMGUI passe par-dessus les canvas : sans ça, les cœurs se dessineraient sur le menu pause.
-            if (PauseMenu.IsPaused)
+            // L'IMGUI passe par-dessus les canvas : sans ça, les cœurs se dessineraient sur le menu pause ou le chargement.
+            if (PauseMenu.IsPaused || SceneLoader.IsLoading)
             {
                 return;
             }

@@ -21,6 +21,12 @@ namespace RackAndRun.Settings
         private const string WeaponShadowsKey = "RackAndRun.Settings.WeaponShadows";
         private const string WeaponPostProcessingKey = "RackAndRun.Settings.WeaponPostProcessing";
         private const string BindingsKey = "RackAndRun.Settings.Bindings";
+        private const string StickSensitivityKey = "RackAndRun.Settings.StickSensitivity";
+        private const string ZoneSwitchOnlyKey = "RackAndRun.Settings.ZoneSwitchOnlyWithLt";
+
+        /// <summary>Bornes de la sensibilité du joystick droit (multiplicateur de la vitesse du curseur).</summary>
+        public const float MinStickSensitivity = 0.2f;
+        public const float MaxStickSensitivity = 2f;
 
         // Libellés des niveaux d'anticrénelage de l'arme, indicés par WeaponAntialiasing.
         public static readonly string[] AntialiasingNames = { "Désactivé", "FXAA", "SMAA", "SMAA + MSAA" };
@@ -36,6 +42,8 @@ namespace RackAndRun.Settings
         private static int _weaponAntialiasing = 3;
         private static bool _weaponShadows = true;
         private static bool _weaponPostProcessing = true;
+        private static float _stickSensitivity = 1f;
+        private static bool _zoneSwitchOnlyWithLt = true;
 
         public static event Action Changed;
 
@@ -126,6 +134,23 @@ namespace RackAndRun.Settings
             set => SetBool(ref _weaponPostProcessing, value, WeaponPostProcessingKey);
         }
 
+        /// <summary>Sensibilité du joystick droit : multiplie la vitesse du curseur de la manette.</summary>
+        public static float StickSensitivity
+        {
+            get => _stickSensitivity;
+            set => Set(ref _stickSensitivity, Mathf.Clamp(value, MinStickSensitivity, MaxStickSensitivity), StickSensitivityKey);
+        }
+
+        /// <summary>
+        /// Manette : le curseur reste dans sa zone (jeu ou arme) et ne passe dans l'autre qu'avec LT.
+        /// Sinon il traverse librement la séparation, LT servant de raccourci.
+        /// </summary>
+        public static bool ZoneSwitchOnlyWithLt
+        {
+            get => _zoneSwitchOnlyWithLt;
+            set => SetBool(ref _zoneSwitchOnlyWithLt, value, ZoneSwitchOnlyKey);
+        }
+
         /// <summary>Résolutions proposées par l'écran (sans doublon de fréquence), de la plus petite à la plus grande.</summary>
         public static List<Vector2Int> AvailableResolutions()
         {
@@ -201,6 +226,8 @@ namespace RackAndRun.Settings
             _weaponAntialiasing = Mathf.Clamp(PlayerPrefs.GetInt(WeaponAntialiasingKey, 3), 0, AntialiasingNames.Length - 1);
             _weaponShadows = PlayerPrefs.GetInt(WeaponShadowsKey, 1) != 0;
             _weaponPostProcessing = PlayerPrefs.GetInt(WeaponPostProcessingKey, 1) != 0;
+            _stickSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(StickSensitivityKey, 1f), MinStickSensitivity, MaxStickSensitivity);
+            _zoneSwitchOnlyWithLt = PlayerPrefs.GetInt(ZoneSwitchOnlyKey, 1) != 0;
 
             // Touches redéfinies : appliquées aux actions du projet, que lisent le joueur et les menus.
             string bindings = PlayerPrefs.GetString(BindingsKey, "");

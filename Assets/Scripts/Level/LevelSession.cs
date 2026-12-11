@@ -3,6 +3,7 @@ using RackAndRun.Audio;
 using RackAndRun.Combat;
 using RackAndRun.Enemies;
 using RackAndRun.UI;
+using RackAndRun.Weapon;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -11,7 +12,8 @@ namespace RackAndRun.Level
     /// <summary>
     /// Progression dans le niveau en cours : vies du joueur, dernier checkpoint atteint, ennemis déjà tués.
     /// Gardée en statique, elle survit au rechargement du niveau à chaque mort : le joueur repart du dernier checkpoint,
-    /// les ennemis tués avant lui restent morts. Sans vie, tout recommence au début. Changer de scène remet tout à zéro.
+    /// les ennemis tués avant lui restent morts. Sans vie, tout recommence au début. En passant au niveau suivant, le
+    /// joueur garde ses vies et ses cœurs ; seule une nouvelle partie (menu, recommencer) les remet au maximum.
     /// Une par niveau, exécutée avant les autres scripts pour replacer le joueur avant que la caméra se cale.
     /// </summary>
     [DefaultExecutionOrder(-200)]
@@ -55,7 +57,10 @@ namespace RackAndRun.Level
 
         // Progression gardée d'un rechargement à l'autre de la même scène.
         private static string _sceneKey;
+        private static bool _newRun = true;
         private static int _lives;
+        // Vie du joueur à la sortie du niveau précédent, rendue au début du suivant. 0 = rien à reprendre.
+        private static float _carriedHealth;
         private static bool _gameOver;
         private static int _checkpointIndex = -1;
         private static Vector3 _checkpointPosition;
@@ -81,6 +86,8 @@ namespace RackAndRun.Level
         private static void ResetStatics()
         {
             _sceneKey = null;
+            _newRun = true;
+            _carriedHealth = 0f;
             _gameOver = false;
             Current = null;
         }
@@ -89,11 +96,16 @@ namespace RackAndRun.Level
         {
             Current = this;
             string key = SceneManager.GetActiveScene().path;
-            if (_sceneKey != key || _gameOver)
+            if (_newRun || _gameOver)
             {
-                _sceneKey = key;
                 ResetRun();
             }
+            else if (_sceneKey != key)
+            {
+                ResetLevel();
+            }
+
+            _sceneKey = key;
 
             // Ce qui a été tué depuis le dernier checkpoint revient à chaque vie.
             _killedSinceCheckpoint.Clear();
@@ -120,7 +132,14 @@ namespace RackAndRun.Level
             if (player != null && player.TryGetComponent(out _playerHealth))
             {
                 _playerHealth.Died += OnPlayerDied;
+                if (_carriedHealth > 0f)
+                {
+                    _playerHealth.Restore(_carriedHealth);
+                }
             }
+
+            // Ne sert qu'une fois : après une mort dans ce niveau, le joueur repart avec tous ses cœurs.
+            _carriedHealth = 0f;
 
             // Reprise au checkpoint : le joueur y est replacé avant que la caméra ne se cale sur lui (son Start vient après).
             foreach (Checkpoint checkpoint in FindObjectsByType<Checkpoint>(FindObjectsSortMode.None))
@@ -172,6 +191,15 @@ namespace RackAndRun.Level
         public static void ResetProgress()
         {
             _sceneKey = null;
+            _newRun = true;
+            _carriedHealth = 0f;
+            RackRunWeapon.ClearCarriedState();
+        }
+
+        /// <summary>Le joueur passe au niveau suivant : ses cœurs actuels le suivent.</summary>
+        public static void CarryToNextLevel(float playerHealth)
+        {
+            _carriedHealth = playerHealth;
         }
 
         /// <summary>Le joueur touche un checkpoint. Faux s'il en avait déjà atteint un plus loin.</summary>
@@ -193,7 +221,14 @@ namespace RackAndRun.Level
 
         private void ResetRun()
         {
+            _newRun = false;
             _lives = _startingLives;
+            _carriedHealth = 0f;
+            ResetLevel();
+        }
+
+        private static void ResetLevel()
+        {
             _gameOver = false;
             _checkpointIndex = -1;
             _cleared.Clear();
@@ -235,8 +270,8 @@ namespace RackAndRun.Level
 
         private void OnGUI()
         {
-            // Rien par-dessus le menu de pause.
-            if (PauseMenu.IsPaused)
+            // Rien par-dessus le menu de pause ni l'écran de chargement.
+            if (PauseMenu.IsPaused || SceneLoader.IsLoading)
             {
                 return;
             }

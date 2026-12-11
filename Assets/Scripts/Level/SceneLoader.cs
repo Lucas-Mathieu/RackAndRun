@@ -1,9 +1,7 @@
 using RackAndRun.Audio;
+using RackAndRun.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-#if UNITY_EDITOR
-using UnityEditor.SceneManagement;
-#endif
 
 namespace RackAndRun.Level
 {
@@ -13,23 +11,18 @@ namespace RackAndRun.Level
     /// </summary>
     public static class SceneLoader
     {
+        public static bool IsLoading => SceneTransitionScreen.IsTransitioning;
+
         /// <summary>Recharge la scène en cours depuis son état d'origine.</summary>
         public static void Reload()
         {
-            ResetTime();
-            Scene scene = SceneManager.GetActiveScene();
-            if (scene.buildIndex >= 0)
+            if (IsLoading)
             {
-                SceneManager.LoadScene(scene.buildIndex);
                 return;
             }
 
-#if UNITY_EDITOR
-            // Scène absente des Build Settings (démos, scènes de test) : en Play mode dans l'éditeur, on la charge par son chemin.
-            EditorSceneManager.LoadSceneInPlayMode(scene.path, new LoadSceneParameters(LoadSceneMode.Single));
-#else
-            SceneManager.LoadScene(scene.name);
-#endif
+            ResetTime();
+            SceneTransitionScreen.BeginReload(ResetTime);
         }
 
         /// <summary>Vrai si une scène de ce nom est dans les Build Settings (donc chargeable par son nom).</summary>
@@ -38,9 +31,17 @@ namespace RackAndRun.Level
             return !string.IsNullOrWhiteSpace(sceneName) && Application.CanStreamedLevelBeLoaded(sceneName);
         }
 
-        /// <summary>Charge une scène déclarée dans les Build Settings. Faux si elle est introuvable.</summary>
-        public static bool Load(string sceneName)
+        /// <summary>
+        /// Charge une scène déclarée dans les Build Settings. Faux si elle est introuvable.
+        /// <paramref name="instant"/> saute l'écran de chargement (navigation entre menus, scènes légères).
+        /// </summary>
+        public static bool Load(string sceneName, bool instant = false)
         {
+            if (IsLoading)
+            {
+                return false;
+            }
+
             if (!CanLoad(sceneName))
             {
                 Debug.LogWarning($"[SceneLoader] Scène « {sceneName} » introuvable dans les Build Settings.");
@@ -48,10 +49,15 @@ namespace RackAndRun.Level
                 return false;
             }
 
-            GameSfx.PlayUiIfQuiet("ui_transition");
             ResetTime();
-            SceneManager.LoadScene(sceneName);
-            return true;
+            if (instant)
+            {
+                SceneManager.LoadScene(sceneName);
+                return true;
+            }
+
+            GameSfx.PlayUiIfQuiet("ui_transition");
+            return SceneTransitionScreen.BeginLoad(sceneName, ResetTime);
         }
 
         /// <summary>Quitte le jeu (dans l'éditeur : arrête le Play mode).</summary>

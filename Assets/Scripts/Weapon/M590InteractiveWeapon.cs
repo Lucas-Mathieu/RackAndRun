@@ -286,6 +286,18 @@ namespace RackAndRun.Weapon
             }
         }
 
+        // Entraînement : tube plein, nouvelle cartouche en chambre et chien armé, sans avoir à pomper.
+        protected override void RefillPracticeAmmo()
+        {
+            if (_a.Forend.X > 0.002 || _a.ShellUnder) return;
+            if (_a.Tube.Count < _a.Tube.Capacity) _a.Tube.Set(_a.Tube.Capacity, null, MagKind.Good);
+            if (_a.Chamber != Chamber.Live)
+            {
+                _a.DebugChamber(RoundKind.Good);
+                _a.Hammer.X = M590Action.Cocked;
+            }
+        }
+
         protected override void InitWeapon()
         {
             _a = new M590Action();
