@@ -47,8 +47,8 @@ namespace RackAndRun.Enemies
         [SerializeField, Min(0f)] private float _lingerTime = 1.2f;
 
         [Header("Sons de l'unité")]
-        [Tooltip("Annonce, pendant qu'il remonte le tunnel.")]
-        [SerializeField] private string _warningSound = "tunnel_emerge";
+        [Tooltip("Annonce, juste avant qu'il sorte. Vide = aucune (la trappe d'une cachette tremble déjà).")]
+        [SerializeField] private string _warningSound = "";
         [Tooltip("Il sort du trou.")]
         [SerializeField] private string _riseSound = "ambusher_rise";
         [Tooltip("Chaque tir.")]

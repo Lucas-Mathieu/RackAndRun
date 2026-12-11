@@ -1118,6 +1118,7 @@ MonoBehaviour:
   _deathSound: hornet_death
   _bodyFallSound: 
   _bodyFallDelay: 0.55
+  _bulletHitSound: bullet_hit_bug
   _moveLoopSound: hornet_buzz_loop
   _hoverHeight: 4
   _standoffDistance: 4

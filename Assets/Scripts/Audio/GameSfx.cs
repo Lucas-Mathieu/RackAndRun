@@ -35,7 +35,7 @@ namespace RackAndRun.Audio
             { "ui_move", 0.77f }, { "ui_confirm", 0.47f }, { "ui_back", 0.76f }, { "ui_denied", 0.28f },
             { "ui_option_cycle", 0.55f }, { "ui_slider_tick", 0.59f }, { "ui_toggle", 0.81f },
             { "ui_rebind_wait", 0.28f }, { "ui_rebind_done", 0.12f }, { "ui_dialog_open", 0.41f },
-            { "ui_pause_open", 0.28f }, { "ui_start_game", 1f }, { "ui_transition", 0.42f },
+            { "ui_pause_open", 0.28f }, { "ui_pause_close", 0.28f }, { "ui_start_game", 1f }, { "ui_transition", 0.42f },
             // joueur
             { "player_step", 0.37f }, { "player_step_wood", 0.31f }, { "player_jump", 0.38f }, { "player_land", 0.43f },
             { "player_crouch", 0.26f }, { "player_drop_through", 0.31f }, { "player_water_enter", 0.45f },
@@ -67,7 +67,7 @@ namespace RackAndRun.Audio
             { "thorns_hit", 0.31f }, { "crumble_log", 0.58f },
             // ambiances
             { "amb_jungle", 0.57f }, { "amb_surface", 0.89f }, { "amb_underwater", 0.6f }, { "amb_bubbles", 0.71f },
-            { "amb_cave", 0.73f }, { "amb_mine_shaft", 0.33f }, { "amb_waterfall", 0.78f }, { "amb_river", 0.48f },
+            { "amb_cave", 0.73f }, { "amb_mine_shaft", 0.5f }, { "amb_waterfall", 0.78f }, { "amb_river", 0.48f },
             { "amb_lava", 0.61f }, { "amb_torch", 0.3f }, { "amb_lantern", 0.47f }, { "amb_crystals", 0.14f },
             { "amb_embers", 0.73f }, { "drip", 0.26f }, { "wood_creak", 0.15f },
         };
@@ -90,6 +90,7 @@ namespace RackAndRun.Audio
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
+            Played = null;
             Takes.Clear();
             LastTake.Clear();
             LastPlayed.Clear();
@@ -103,6 +104,9 @@ namespace RackAndRun.Audio
             LastUiFrame = -1;
             LastUiTime = float.NegativeInfinity;
         }
+
+        /// <summary>Un son vient d'être lancé (nom du son). Pour les tests et le débogage.</summary>
+        public static event Action<string> Played;
 
         /// <summary>Image (Time.frameCount) du dernier son d'interface joué.</summary>
         public static int LastUiFrame { get; private set; } = -1;
@@ -162,6 +166,7 @@ namespace RackAndRun.Audio
             a.panStereo = pan;
             a.pitch = 1f + UnityEngine.Random.Range(-pitchJitter, pitchJitter);
             a.Play();
+            Played?.Invoke(sound);
         }
 
         /// <summary>Comme <see cref="Play"/>, après un délai (secondes de jeu).</summary>
@@ -209,6 +214,7 @@ namespace RackAndRun.Audio
             a.clip = clip;
             a.volume = Mathf.Clamp01(volume * MixVolume(sound) * GameSettings.SfxVolume);
             a.Play();
+            Played?.Invoke(sound);
         }
 
         /// <summary>Une prise au hasard du son (jamais la même deux fois de suite), ou null s'il n'existe pas.</summary>

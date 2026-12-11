@@ -1,4 +1,5 @@
 using System;
+using RackAndRun.Audio;
 using RackAndRun.Level;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -72,6 +73,7 @@ namespace RackAndRun.UI
 
         private void BackToMenu()
         {
+            GameSfx.PlayUiIfQuiet("ui_back");
             if (!SceneLoader.Load(_menuScene))
             {
                 Debug.LogWarning($"[Credits] Menu « {_menuScene} » absent des Build Settings.");

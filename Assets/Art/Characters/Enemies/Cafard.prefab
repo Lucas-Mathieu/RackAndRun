@@ -2359,6 +2359,7 @@ MonoBehaviour:
   _deathSound: cafard_death
   _bodyFallSound: 
   _bodyFallDelay: 0.55
+  _bulletHitSound: bullet_hit_bug
   _moveLoopSound: cafard_scuttle_loop
   _moveSpeed: 2.8
   _acceleration: 40

@@ -30,6 +30,7 @@ namespace RackAndRun.Combat
 
         private static Transform _player;
         private bool _whizzed;
+        private float _closest = float.PositiveInfinity;
 
         private float _damage;
         private string _ownerTag;
@@ -66,13 +67,17 @@ namespace RackAndRun.Combat
                 _player = player.transform;
             }
 
-            // Centre du corps : un peu au-dessus des pieds.
+            // Frôlé sans être touché : la balle est passée près du corps et s'en éloigne (un tir qui touche fait « chair »).
             Vector2 body = (Vector2)_player.position + Vector2.up * 0.9f;
-            if (((Vector2)transform.position - body).sqrMagnitude <= _whizDistance * _whizDistance)
+            float distance = Vector2.Distance(transform.position, body);
+            if (_closest <= _whizDistance && distance > _closest + 0.05f)
             {
                 _whizzed = true;
                 GameSfx.Play(_whizSound, transform.position);
+                return;
             }
+
+            _closest = Mathf.Min(_closest, distance);
         }
 
         private void OnTriggerEnter2D(Collider2D other)
@@ -94,34 +99,16 @@ namespace RackAndRun.Combat
                 // Origine du coup : un peu en arrière sur la trajectoire, côté tireur.
                 Vector2 source = (Vector2)transform.position - (Vector2)transform.right;
                 health.TakeDamage(_damage, _deathType, true, source);
-                GameSfx.Play(_hitBodySound, transform.position);
+                GameSfx.Play(_hitBodySound, transform.position);  // le joueur : toujours de la chair
             }
             else
             {
-                GameSfx.Play(SurfaceSound(other), transform.position);
+                string surface = ImpactSfx.Surface(other);
+                GameSfx.Play(surface == ImpactSfx.Metal ? _hitMetalSound : surface == ImpactSfx.Wood ? _hitWoodSound : _hitWallSound,
+                    transform.position);
             }
 
             Destroy(gameObject);
-        }
-
-        /// <summary>Son d'impact selon la matière du décor touché (d'après le nom de l'objet).</summary>
-        private string SurfaceSound(Collider2D other)
-        {
-            string name = other.name.ToLowerInvariant();
-            if (name.Contains("metal") || name.Contains("rail") || name.Contains("iron") || name.Contains("wagon")
-                || name.Contains("cart"))
-            {
-                return _hitMetalSound;
-            }
-
-            if (name.Contains("wood") || name.Contains("plank") || name.Contains("log") || name.Contains("bridge")
-                || name.Contains("crate") || name.Contains("bois") || name.Contains("planche") || name.Contains("pont")
-                || other.GetComponent<PlatformEffector2D>() != null)
-            {
-                return _hitWoodSound;
-            }
-
-            return _hitWallSound;
         }
     }
 }

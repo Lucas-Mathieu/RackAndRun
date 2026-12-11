@@ -225,7 +225,7 @@ namespace RackAndRun.UI
                 return;
             }
 
-            GameSfx.PlayUi("ui_back");
+            GameSfx.PlayUi("ui_pause_close");
             _confirmDialog.Close();
             CloseSubMenuSilently();
             _content.gameObject.SetActive(false);

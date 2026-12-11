@@ -4,6 +4,7 @@ using RackAndRun.Player;
 using RackAndRun.Settings;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Tilemaps;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -34,12 +35,14 @@ namespace RackAndRun.Audio
             public readonly string Keyword;
             public readonly string Sound;
             public readonly float Volume;
+            public readonly bool SkipTilemaps;
 
-            public Emitter(string keyword, string sound, float volume = 1f)
+            public Emitter(string keyword, string sound, float volume = 1f, bool skipTilemaps = false)
             {
                 Keyword = keyword;
                 Sound = sound;
                 Volume = volume;
+                SkipTilemaps = skipTilemaps;
             }
         }
 
@@ -48,6 +51,7 @@ namespace RackAndRun.Audio
             new Emitter("waterfall", "amb_waterfall"),
             new Emitter("cascade", "amb_waterfall"),
             new Emitter("river", "amb_river"),
+            new Emitter("water", "amb_river"),   // la rivière de la jungle : tilemap « Water »
         };
 
         private static readonly Emitter[] WaterEmitters =
@@ -60,7 +64,9 @@ namespace RackAndRun.Audio
         {
             new Emitter("lavasparks", "amb_embers"),
             new Emitter("embers", "amb_embers"),
-            new Emitter("lava", "amb_lava"),
+            // Bassins : les lumières posées sur chacun ; le tilemap de lave, lui, a son origine loin des bassins.
+            new Emitter("lava", "amb_lava", 1f, true),
+            new Emitter("shaft", "amb_mine_shaft"),
             new Emitter("torch", "amb_torch"),
             new Emitter("lantern", "amb_lantern"),
             new Emitter("crystal", "amb_crystals", 0.6f),
@@ -133,6 +139,7 @@ namespace RackAndRun.Audio
             _handledScene = scene.handle;
             _player = null;
             _lastSelected = null;
+            _sliderSteps.Clear();
             _nextPlayerScan = 0f;
             WireUi();
             SetAmbience(scene.name);
@@ -194,7 +201,6 @@ namespace RackAndRun.Audio
                     break;
                 case Ambience.Underground:
                     AddBed("amb_cave");
-                    AddBed("amb_mine_shaft");
                     break;
             }
 
@@ -291,6 +297,11 @@ namespace RackAndRun.Audio
             {
                 if (lower.Contains(emitter.Keyword) && !lower.Contains("killzone") && !lower.Contains("damagezone"))
                 {
+                    if (emitter.SkipTilemaps && node.GetComponent<Tilemap>() != null)
+                    {
+                        return;
+                    }
+
                     if (node.gameObject.activeInHierarchy)
                     {
                         GameSfxLoop.Attach(node.gameObject, emitter.Sound, emitter.Volume);
@@ -334,6 +345,27 @@ namespace RackAndRun.Audio
         {
         }
 
+        /// <summary>Clic sur un bouton grisé (« Carte (bientôt) ») : le bouton ne réagit pas, on joue « ui_denied ».</summary>
+        private sealed class UiDeniedClick : MonoBehaviour, IPointerClickHandler
+        {
+            private Selectable _selectable;
+
+            private void Awake()
+            {
+                _selectable = GetComponent<Selectable>();
+            }
+
+            public void OnPointerClick(PointerEventData eventData)
+            {
+                if (_selectable != null && !_selectable.IsInteractable() && eventData.button == PointerEventData.InputButton.Left)
+                {
+                    GameSfx.PlayUi("ui_denied");
+                }
+            }
+        }
+
+        private readonly Dictionary<Slider, int> _sliderSteps = new Dictionary<Slider, int>();
+
         private void WireUi()
         {
             foreach (Button button in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -342,6 +374,7 @@ namespace RackAndRun.Audio
                 {
                     string sound = IsBackButton(button.name) ? "ui_back" : "ui_confirm";
                     button.onClick.AddListener(() => GameSfx.PlayUiIfQuiet(sound));
+                    button.gameObject.AddComponent<UiDeniedClick>();
                 }
             }
 
@@ -395,10 +428,17 @@ namespace RackAndRun.Audio
             return EventSystem.current != null && EventSystem.current.currentSelectedGameObject == go;
         }
 
+        /// <summary>Un tic à chaque pas de 10 % franchi (les réglages chargés par le menu ne passent pas par ici).</summary>
         private void OnSliderChanged(Slider slider)
         {
-            // Seulement quand le joueur le manipule (pas quand le menu charge les réglages).
-            if (!IsSelected(slider.gameObject) || Time.unscaledTime - _lastSliderTick < 0.06f)
+            int step = Mathf.RoundToInt(slider.normalizedValue * 10f);
+            if (!_sliderSteps.TryGetValue(slider, out int previous))
+            {
+                previous = -1;
+            }
+
+            _sliderSteps[slider] = step;
+            if (step == previous || Time.unscaledTime - _lastSliderTick < 0.03f)
             {
                 return;
             }

@@ -28,6 +28,8 @@ namespace RackAndRun.Combat
         [SerializeField] private string _launchSound = "grenade_throw";
         [Tooltip("Alerte à l'endroit visé, quand le repère au sol apparaît.")]
         [SerializeField] private string _warningSound = "grenade_warning";
+        [Tooltip("Contact avec le sol, juste avant l'impact (grenade qui tinte). Vide = aucun.")]
+        [SerializeField] private string _groundHitSound = "grenade_bounce";
         [Tooltip("Impact : explosion, pot qui se brise…")]
         [SerializeField] private string _impactSound = "explosion_grenade";
         [Tooltip("Second son d'impact, juste après le premier (feu qui prend, glu qui s'étale). Vide = aucun.")]
@@ -144,6 +146,11 @@ namespace RackAndRun.Combat
             if (health != null && health.CompareTag(_ownerTag))
             {
                 return;
+            }
+
+            if (health == null)
+            {
+                GameSfx.Play(_groundHitSound, transform.position);
             }
 
             Impact();

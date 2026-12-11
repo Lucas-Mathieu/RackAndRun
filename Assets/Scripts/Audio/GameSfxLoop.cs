@@ -21,6 +21,7 @@ namespace RackAndRun.Audio
         [SerializeField] private bool _playOnStart = true;
 
         private AudioSource _source;
+        private Renderer _renderer;
         private float _level;
         private bool _on;
 
@@ -66,6 +67,8 @@ namespace RackAndRun.Audio
 
         private void Start()
         {
+            // Objet étendu (rivière de 150 m, cascade) : le son vient de sa partie la plus proche de la caméra.
+            _renderer = GetComponent<Renderer>();
             _on = _on || _playOnStart;
             Restart();
         }
@@ -105,9 +108,22 @@ namespace RackAndRun.Audio
             float step = _fade > 0f ? Time.unscaledDeltaTime / _fade : 1f;
             _level = Mathf.MoveTowards(_level, _on ? 1f : 0f, step);
 
-            GameSfx.Spatialize(transform.position, out float spatial, out float pan);
+            GameSfx.Spatialize(SourcePosition(), out float spatial, out float pan);
             _source.panStereo = pan;
             _source.volume = _level * spatial * _volume * GameSfx.MixVolume(_sound) * GameSettings.SfxVolume;
+        }
+
+        private Vector2 SourcePosition()
+        {
+            Camera cam = Camera.main;
+            if (_renderer == null || cam == null)
+            {
+                return transform.position;
+            }
+
+            Vector3 camera = cam.transform.position;
+            camera.z = _renderer.bounds.center.z;
+            return _renderer.bounds.ClosestPoint(camera);
         }
     }
 }

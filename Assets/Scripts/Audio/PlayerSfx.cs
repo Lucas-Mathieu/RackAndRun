@@ -27,6 +27,7 @@ namespace RackAndRun.Audio
         [SerializeField] private string _landSound = "player_land";
         [Tooltip("Vitesse de chute en dessous de laquelle l'atterrissage est silencieux (m/s).")]
         [SerializeField, Min(0f)] private float _landMinSpeed = 4f;
+        [Tooltip("S'accroupir et se relever.")]
         [SerializeField] private string _crouchSound = "player_crouch";
         [SerializeField] private string _dropThroughSound = "player_drop_through";
 
@@ -168,7 +169,7 @@ namespace RackAndRun.Audio
             }
 
             bool crouching = _controller.IsCrouching;
-            if (crouching && !_wasCrouching && settled)
+            if (crouching != _wasCrouching && settled)
             {
                 GameSfx.Play(_crouchSound, transform.position);
             }

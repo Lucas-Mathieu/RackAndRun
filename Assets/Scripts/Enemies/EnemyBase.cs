@@ -59,6 +59,8 @@ namespace RackAndRun.Enemies
         [SerializeField] private string _bodyFallSound = "enemy_body_fall";
         [Tooltip("Délai entre la mort et la chute du corps (s).")]
         [SerializeField, Min(0f)] private float _bodyFallDelay = 0.55f;
+        [Tooltip("Impact d'une balle du joueur sur lui (chair, carapace d'insecte…).")]
+        [SerializeField] private string _bulletHitSound = "bullet_hit_flesh";
         [Tooltip("Boucle qui suit l'ennemi (bourdonnement, cavalcade). Vide = aucune.")]
         [SerializeField] private string _moveLoopSound = "";
 
@@ -69,6 +71,9 @@ namespace RackAndRun.Enemies
         private Vector3 _modelBaseScale = Vector3.one;
         private float _lastSeenTime = float.NegativeInfinity;
         private Camera _gameCamera;
+
+        /// <summary>Son d'une balle du joueur qui le touche.</summary>
+        public string BulletHitSound => _bulletHitSound;
 
         /// <summary>Boucle de <see cref="_moveLoopSound"/>, null s'il n'y en a pas. Les classes filles l'allument.</summary>
         protected GameSfxLoop MoveLoop { get; private set; }
