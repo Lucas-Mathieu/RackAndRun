@@ -19,9 +19,11 @@ namespace RackAndRun.Level
         [Tooltip("Vies au début du niveau (et après une partie terminée).")]
         [SerializeField, Min(1)] private int _startingLives = 3;
         [Tooltip("Position du compteur de vies (pixels d'écran, pour une hauteur de 1080), sous les cœurs.")]
-        [SerializeField] private Vector2 _livesPosition = new Vector2(24f, 72f);
-        [Tooltip("Taille du texte du compteur de vies, pour une hauteur de 1080.")]
-        [SerializeField, Min(8)] private int _fontSize = 30;
+        [SerializeField] private Vector2 _livesPosition = new Vector2(24f, 68f);
+        [Tooltip("Taille d'un pixel d'art du compteur de vies, pour une hauteur de 1080.")]
+        [SerializeField, Range(1, 6)] private int _livesPixelScale = 3;
+        [Tooltip("Durée du clignotement rouge quand le joueur perd une vie (s).")]
+        [SerializeField, Min(0f)] private float _livesBlinkDuration = 0.6f;
         [Tooltip("Message affiché pendant la dernière mort, avant que le niveau reparte du début.")]
         [SerializeField] private string _gameOverText = "PARTIE TERMINÉE";
         [SerializeField, Min(8)] private int _gameOverFontSize = 64;
@@ -53,6 +55,7 @@ namespace RackAndRun.Level
         private float _popupStart;
         private Health _playerHealth;
         private GUIStyle _style;
+        private float _livesBlinkEnd = float.NegativeInfinity;
 
         public static LevelSession Current { get; private set; }
 
@@ -196,6 +199,7 @@ namespace RackAndRun.Level
         {
             // Pas de message au retour : le compteur de vies suffit.
             _lives--;
+            _livesBlinkEnd = Time.time + _livesBlinkDuration;
             // Partie terminée : on affiche 0 vie et le message pendant la mort, et c'est le rechargement qui
             // suit qui repart du début avec toutes les vies.
             _gameOver = _lives <= 0;
@@ -222,10 +226,9 @@ namespace RackAndRun.Level
                 _style = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
             }
 
-            _style.fontSize = Mathf.RoundToInt(_fontSize * scale);
-            _style.alignment = TextAnchor.UpperLeft;
-            DrawShadowed(new Rect(_livesPosition.x * scale, _livesPosition.y * scale, 400f * scale, 60f * scale),
-                $"VIES x{Mathf.Max(0, _lives)}");
+            bool blinkRed = Time.time < _livesBlinkEnd
+                && Mathf.FloorToInt(Time.time / 0.08f) % 2 == 0;
+            PixelLivesHud.Draw(_livesPosition, _lives, _livesPixelScale, blinkRed);
 
             DrawCheckpointMessage(scale);
 
