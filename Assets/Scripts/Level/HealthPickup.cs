@@ -39,8 +39,8 @@ namespace RackAndRun.Level
         [SerializeField, Range(0f, 1f)] private float _blinkFraction = 0.4f;
 
         [Header("Sons")]
-        [Tooltip("Son de GameSfx au ramassage. Vide : aucun (pas encore de son de soin dans Resources/GameSfx).")]
-        [SerializeField] private string _pickupSound = "";
+        [Tooltip("Son de GameSfx au ramassage. Le son de la vie qui remonte est joué par PlayerSfx.")]
+        [SerializeField] private string _pickupSound = "medkit_pickup";
 
         private Collider2D _collider;
         private ContactFilter2D _filter;

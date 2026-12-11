@@ -44,6 +44,7 @@ namespace RackAndRun.Audio
             { "player_life_lost", 0.38f }, { "game_over", 0.78f }, { "player_death_spikes", 1f },
             { "player_death_spikes_head", 1f }, { "player_death_explosion", 0.64f }, { "player_death_bullet", 1f },
             { "player_death_drown", 0.37f }, { "player_death_cafard", 1f }, { "player_death_lava", 0.7f },
+            { "medkit_pickup", 0.93f }, { "player_heal", 0.24f }, { "player_heal_full", 0.27f },
             // balles, grenades et zones
             { "bullet_hit_wall", 0.79f }, { "bullet_hit_wood", 0.44f }, { "bullet_hit_metal", 0.37f },
             { "bullet_hit_flesh", 0.79f }, { "bullet_hit_bug", 0.43f }, { "bullet_whiz", 0.65f },
