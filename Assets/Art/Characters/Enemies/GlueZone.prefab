@@ -98,6 +98,9 @@ MonoBehaviour:
   _speedMultiplier: 0.4
   _fadeTime: 0.6
   _ignoredTag: Untagged
+  _loopSound: glue_zone_loop
+  _fadeSound: hazard_fade
+  _slowSound: player_slowed
 --- !u!1 &7182264384482892156
 GameObject:
   m_ObjectHideFlags: 0
