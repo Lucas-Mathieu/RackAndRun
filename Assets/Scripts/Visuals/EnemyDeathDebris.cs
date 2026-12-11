@@ -160,18 +160,11 @@ namespace RackAndRun.Visuals
                 case Kind.Soldier:
                     // Bascule en arrière, de plus en plus vite comme une chute.
                     _angle = FallAngle * _facing * t * t;
-                    // Tué en l'air (petit bond, plateforme qui bouge) : il retombe au sol au lieu de rester suspendu.
-                    if (_position.y > _floor)
-                    {
-                        Step(ref _position, ref _velocity, _gravity, _floor, 0f, GroundFriction, dt);
-                    }
                     break;
                 case Kind.Cafard:
                     _angle = 180f * _facing * Mathf.SmoothStep(0f, 1f, t);
-                    _landed |= Step(ref _position, ref _velocity, _gravity, _floor, Bounce, GroundFriction, dt);
                     break;
                 default:
-                    _landed |= Step(ref _position, ref _velocity, _gravity, _floor, Bounce, GroundFriction, dt);
                     if (!_landed)
                     {
                         _angle += FlyingSpin * _facing * dt;
@@ -179,9 +172,13 @@ namespace RackAndRun.Visuals
                     break;
             }
 
-            transform.SetPositionAndRotation(new Vector3(_position.x, _position.y, transform.position.z),
-                Quaternion.Euler(0f, 0f, _angle));
-            RestOnFloor();
+            // Le sol se mesure sur la face la plus basse du corps dans sa pose actuelle, pas sur le pivot : sinon le
+            // corps, jamais vu comme posé, ne freine pas et garde l'élan de l'ennemi en glissant sur le sol.
+            transform.rotation = Quaternion.Euler(0f, 0f, _angle);
+            float floor = PivotFloor();
+            float bounce = _kind == Kind.Soldier ? 0f : Bounce;
+            _landed |= Step(ref _position, ref _velocity, _gravity, floor, bounce, GroundFriction, dt);
+            transform.position = new Vector3(_position.x, _position.y, transform.position.z);
             WiggleLegs();
 
             bool hidden = _blinkTime > 0f && _endTime - Time.time < _blinkTime && Mathf.Repeat(Time.time * 15f, 1f) < 0.5f;
@@ -191,26 +188,23 @@ namespace RackAndRun.Visuals
             }
         }
 
-        // Une fois couché, le corps repose sur sa face la plus basse : on le remonte s'il s'enfonce dans le sol.
-        private void RestOnFloor()
+        // Hauteur du pivot pour que le point le plus bas du corps soit au niveau du sol.
+        private float PivotFloor()
         {
             if (float.IsNegativeInfinity(_floor))
             {
-                return;
+                return _floor;
             }
 
+            // Les bounds d'un renderer désactivé (clignotement) ne sont pas fiables.
             float lowest = float.PositiveInfinity;
             foreach (MeshRenderer renderer in _renderers)
             {
+                renderer.enabled = true;
                 lowest = Mathf.Min(lowest, renderer.bounds.min.y);
             }
 
-            if (lowest < _floor)
-            {
-                float lift = _floor - lowest;
-                transform.position += Vector3.up * lift;
-                _position.y += lift;
-            }
+            return _floor + transform.position.y - lowest;
         }
 
         private void WiggleLegs()
