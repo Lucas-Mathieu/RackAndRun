@@ -19,6 +19,8 @@ namespace RackAndRun.Level
     {
         [Tooltip("Vies au début du niveau (et après une partie terminée).")]
         [SerializeField, Min(1)] private int _startingLives = 3;
+        [Tooltip("Vies infinies (tutoriel) : une mort ramène toujours au dernier checkpoint, sans compteur de vies.")]
+        [SerializeField] private bool _infiniteLives;
 
         [Header("Sons")]
         [Tooltip("Message « checkpoint » qui s'affiche.")]
@@ -208,6 +210,12 @@ namespace RackAndRun.Level
 
         private void OnPlayerDied()
         {
+            // Vies infinies : retour au checkpoint sans rien décompter.
+            if (_infiniteLives)
+            {
+                return;
+            }
+
             // Pas de message au retour : le compteur de vies suffit.
             _lives--;
             GameSfx.PlayDelayed(_lives <= 0 ? _gameOverSound : _lifeLostSound, null, _lifeSoundDelay);
@@ -241,7 +249,10 @@ namespace RackAndRun.Level
 
             bool blinkRed = Time.time < _livesBlinkEnd
                 && Mathf.FloorToInt(Time.time / 0.08f) % 2 == 0;
-            PixelLivesHud.Draw(_livesPosition, _lives, _livesPixelScale, blinkRed);
+            if (!_infiniteLives)
+            {
+                PixelLivesHud.Draw(_livesPosition, _lives, _livesPixelScale, blinkRed);
+            }
 
             DrawCheckpointMessage(scale);
 

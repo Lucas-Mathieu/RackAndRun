@@ -1,6 +1,7 @@
 using System;
 using RackAndRun.Audio;
 using RackAndRun.Level;
+using RackAndRun.Tutorial;
 using RackAndRun.Weapon;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -29,6 +30,8 @@ namespace RackAndRun.UI
 
         [Header("Scènes (Build Settings)")]
         [SerializeField] private string _firstLevelScene = "Demo_JungleMap";
+        [Tooltip("Tutoriel joué avant le premier niveau, seulement à la première partie. Vide = pas de tutoriel.")]
+        [SerializeField] private string _tutorialScene = "Tutoriel_Jungle";
         [SerializeField] private string _creditsScene = "Credits";
 
         [Header("Panneau principal")]
@@ -173,14 +176,18 @@ namespace RackAndRun.UI
             WeaponSelection.WeaponPrefab = weaponPrefab;
             // Nouvelle partie : vies, checkpoint et ennemis tués repartent de zéro.
             LevelSession.ResetProgress();
-            if (SceneLoader.CanLoad(_firstLevelScene))
+            // Première partie : le tutoriel passe avant le premier niveau (une fois terminé, il n'est plus proposé).
+            string scene = !TutorialProgress.IsCompleted && SceneLoader.CanLoad(_tutorialScene)
+                ? _tutorialScene
+                : _firstLevelScene;
+            if (SceneLoader.CanLoad(scene))
             {
                 GameSfx.PlayUi("ui_start_game");
             }
 
-            if (!SceneLoader.Load(_firstLevelScene))
+            if (!SceneLoader.Load(scene))
             {
-                Debug.LogWarning($"[MainMenu] Premier niveau « {_firstLevelScene} » absent des Build Settings " +
+                Debug.LogWarning($"[MainMenu] Scène « {scene} » absente des Build Settings " +
                                  "(File > Build Profiles > Scene List).");
             }
         }

@@ -52,6 +52,8 @@ namespace RackAndRun.Weapon
         [Header("Armes")]
         [SerializeField] private WeaponZoneSlot[] _weapons = Array.Empty<WeaponZoneSlot>();
         [SerializeField] private int _startWeaponIndex;
+        [Tooltip("Vrai : le joueur commence sans arme (tutoriel). La zone de l'arme reste vide jusqu'à l'appel de Equip().")]
+        [SerializeField] private bool _startUnarmed;
         [SerializeField] private CutawayMode _cutawayMode = CutawayMode.HalfCutaway;
 
         [Tooltip("Si vrai, cliquer la détente sur l'arme tire. Laisser faux en jeu : le tir se fait dans la zone de jeu, " +
@@ -146,6 +148,22 @@ namespace RackAndRun.Weapon
 
         void Start()
         {
+            if (!_startUnarmed)
+            {
+                SelectWeapon(StartIndex());
+            }
+        }
+
+        /// <summary>Vrai tant que le joueur n'a pas d'arme (début du tutoriel) : pas de tir, zone de l'arme vide.</summary>
+        public bool IsUnarmed => !_active;
+
+        /// <summary>
+        /// Donne l'arme au joueur : celle de la difficulté choisie au menu, sinon l'arme de départ de la scène.
+        /// Sans effet si une arme est déjà en main.
+        /// </summary>
+        public void Equip()
+        {
+            if (_active) return;
             SelectWeapon(StartIndex());
         }
 

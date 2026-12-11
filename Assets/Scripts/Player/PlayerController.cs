@@ -117,6 +117,15 @@ namespace RackAndRun.Player
         /// <summary>Le joueur vient de sauter (pas un rebond sur le décor).</summary>
         public event System.Action Jumped;
 
+        /// <summary>
+        /// Vrai : le personnage regarde le viseur. Faux : il regarde dans le sens de la marche (sans arme, au tutoriel).
+        /// </summary>
+        public bool FaceCrosshair
+        {
+            get => _faceCrosshair;
+            set => _faceCrosshair = value;
+        }
+
         private Rigidbody2D _rigidbody;
         private BoxCollider2D _collider;
         private InputAction _move;

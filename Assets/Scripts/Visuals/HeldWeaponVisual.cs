@@ -129,6 +129,19 @@ namespace RackAndRun.Visuals
         {
             if (_pivot == null || _weaponRoot == null) return;
 
+            // Sans arme (début du tutoriel) : rien en main, les bras gardent la pose de course du SoldierAnimator.
+            bool unarmed = _weaponZone != null && _weaponZone.IsUnarmed;
+            if (_weaponRoot.gameObject.activeSelf == unarmed)
+            {
+                _weaponRoot.gameObject.SetActive(!unarmed);
+            }
+
+            if (unarmed)
+            {
+                _hasMuzzleWorldPos = false;
+                return;
+            }
+
             RackRunWeapon active = _weaponZone != null ? _weaponZone.ActiveWeapon : null;
             if (active != _boundWeapon)
             {
