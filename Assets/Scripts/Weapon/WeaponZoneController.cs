@@ -66,11 +66,13 @@ namespace RackAndRun.Weapon
         [SerializeField, Min(0f)] private float _reframeSpeed = 12f;
 
         [Header("Fond de la zone d'arme")]
-        [SerializeField] private Color _backdropTop = new Color(0.70f, 0.70f, 0.72f, 1f);
-        [SerializeField] private Color _backdropCenter = new Color(0.82f, 0.82f, 0.83f, 1f);
-        [SerializeField] private Color _backdropBottom = new Color(0.60f, 0.60f, 0.62f, 1f);
-        [SerializeField] private Color _backdropGrid = new Color(0f, 0f, 0f, 0.06f);
-        [SerializeField, Min(1f)] private float _backdropGridScale = 18f;
+        [Tooltip("Par défaut, utilise le tapis d'entretien pixel art du thème. Cocher pour revenir à un dégradé propre à ce niveau.")]
+        [SerializeField] private bool _overrideBackdrop;
+        [SerializeField] private Color _backdropTop = new Color(0.415f, 0.470f, 0.335f, 1f);
+        [SerializeField] private Color _backdropCenter = new Color(0.490f, 0.545f, 0.395f, 1f);
+        [SerializeField] private Color _backdropBottom = new Color(0.240f, 0.280f, 0.195f, 1f);
+        [SerializeField] private Color _backdropGrid = new Color(0.14f, 0.17f, 0.11f, 0.35f);
+        [SerializeField, Min(1f)] private float _backdropGridScale = 16f;
 
         [Header("Rendu")]
         [Tooltip("Crée un volume global (tonemapping ACES + léger bloom) s'il n'y en a aucun dans la scène, comme la vitrine.")]
@@ -101,6 +103,8 @@ namespace RackAndRun.Weapon
 
         Transform _backdropQuad;
         Material _backdropMat;
+        Texture2D _backdropTex;
+        bool _backdropUsesMatTexture;
 
         public RackRunWeapon ActiveWeapon => _active;
         public int ActiveWeaponIndex => _activeIndex;
@@ -171,6 +175,7 @@ namespace RackAndRun.Weapon
         {
             UnhookShot();
             if (_backdropMat) Destroy(_backdropMat);
+            if (_backdropTex) Destroy(_backdropTex);
         }
 
         void InitHud()
@@ -375,13 +380,37 @@ namespace RackAndRun.Weapon
         void CreateBackdrop()
         {
             if (!_cam || _backdropQuad) return;
+            WeaponZoneTheme theme = !_overrideBackdrop && _hud ? _hud.ActiveTheme : null;
+
             var shader = Shader.Find("RackRun/StudioBackdrop");
             if (!shader)
             {
-                _cam.backgroundColor = _backdropCenter;
+                _cam.backgroundColor = theme ? theme.MatEdge : _backdropCenter;
                 return;
             }
 
+            _backdropMat = new Material(shader);
+            if (theme)
+            {
+                _backdropTex = WeaponZoneSprites.BuildWorkbenchMatTexture(theme);
+                _backdropMat.SetTexture("_MainTex", _backdropTex);
+                _backdropMat.SetFloat("_UseTex", 1f);
+                _backdropUsesMatTexture = true;
+                AttachBackdropQuad(theme.MatEdge);
+                return;
+            }
+
+            _backdropMat.SetColor("_TopColor", _backdropTop);
+            _backdropMat.SetColor("_CenterColor", _backdropCenter);
+            _backdropMat.SetColor("_BottomColor", _backdropBottom);
+            _backdropMat.SetColor("_GridColor", _backdropGrid);
+            _backdropMat.SetFloat("_GridScale", _backdropGridScale);
+            _backdropUsesMatTexture = false;
+            AttachBackdropQuad(_backdropCenter);
+        }
+
+        void AttachBackdropQuad(Color clearColor)
+        {
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
             go.name = "WeaponZone_Backdrop";
             var col = go.GetComponent<Collider>();
@@ -390,29 +419,23 @@ namespace RackAndRun.Weapon
             go.transform.localRotation = Quaternion.identity;
             _backdropQuad = go.transform;
 
-            _backdropMat = new Material(shader);
-            _backdropMat.SetColor("_TopColor", _backdropTop);
-            _backdropMat.SetColor("_CenterColor", _backdropCenter);
-            _backdropMat.SetColor("_BottomColor", _backdropBottom);
-            _backdropMat.SetColor("_GridColor", _backdropGrid);
-            _backdropMat.SetFloat("_GridScale", _backdropGridScale);
-
             var mr = go.GetComponent<MeshRenderer>();
             mr.sharedMaterial = _backdropMat;
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
 
             _cam.clearFlags = CameraClearFlags.SolidColor;
-            _cam.backgroundColor = _backdropCenter;
+            _cam.backgroundColor = clearColor;
         }
 
         void FitBackdrop(float weaponDistance)
         {
             if (!_backdropQuad) return;
             float depth = weaponDistance + 4f;
-            float h = 2f * depth * Mathf.Tan(_fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.06f;
-            // Le shader trace sa grille pour un quad 16:9 : on garde ce format, la zone étroite n'en voit que le centre.
-            float w = h * Mathf.Max(16f / 9f, _cam.aspect);
+            float h = 2f * depth * Mathf.Tan(_fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.04f;
+            float w = _backdropUsesMatTexture
+                ? h * Mathf.Max(0.25f, _cam.aspect)
+                : h * Mathf.Max(16f / 9f, _cam.aspect);
             _backdropQuad.localPosition = new Vector3(0f, 0f, depth);
             _backdropQuad.localScale = new Vector3(w, h, 1f);
         }

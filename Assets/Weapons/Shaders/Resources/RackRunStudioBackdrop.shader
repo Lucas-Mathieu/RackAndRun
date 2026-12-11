@@ -7,6 +7,8 @@ Shader "RackRun/StudioBackdrop"
         _BottomColor("Bottom Color", Color) = (0.76, 0.80, 0.85, 1)
         _GridColor("Grid Color", Color) = (0.42, 0.56, 0.72, 0.0)
         _GridScale("Grid Scale", Float) = 22.0
+        _MainTex("Backdrop Texture", 2D) = "white" {}
+        _UseTex("Use Texture", Float) = 0.0
     }
 
     SubShader
@@ -27,12 +29,16 @@ Shader "RackRun/StudioBackdrop"
             #pragma target 3.0
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _TopColor;
                 half4 _CenterColor;
                 half4 _BottomColor;
                 half4 _GridColor;
                 float _GridScale;
+                float _UseTex;
             CBUFFER_END
 
             struct Attributes
@@ -57,6 +63,12 @@ Shader "RackRun/StudioBackdrop"
 
             half4 frag(Varyings IN) : SV_Target
             {
+                if (_UseTex > 0.5)
+                {
+                    half3 texCol = (half3)SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, IN.uv).rgb;
+                    return half4(texCol, 1.0h);
+                }
+
                 float2 uv = IN.uv;
                 half3 grad = lerp(_BottomColor.rgb, _TopColor.rgb, (half)smoothstep(0.0, 1.0, uv.y));
                 float2 d = (uv - float2(0.5, 0.52)) * float2(1.25, 1.0);

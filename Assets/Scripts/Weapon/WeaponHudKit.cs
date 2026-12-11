@@ -95,23 +95,37 @@ namespace RackAndRun.Weapon
 #endif
         }
 
+        public static Font LoadFont(Font customFont, string[] familyNames, int size, out bool isNativeBold)
+        {
+            if (customFont != null)
+            {
+                isNativeBold = false;
+                return customFont;
+            }
+
+            Font loaded = null;
+            isNativeBold = false;
+            if (familyNames != null && familyNames.Length > 0)
+            {
+                try
+                {
+                    loaded = Font.CreateDynamicFontFromOSFont(familyNames, size);
+                    isNativeBold = loaded != null && (loaded.name.Contains("Semibold") || loaded.name.Contains("SemiBold") || loaded.name.Contains("Bold"));
+                }
+                catch
+                {
+                    loaded = null;
+                    isNativeBold = false;
+                }
+            }
+
+            return loaded ? loaded : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+
         void LoadCrispFonts()
         {
-            try
-            {
-                _fontBold = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI Semibold", "Segoe UI Bold", "Arial Bold", "Segoe UI", "Arial" }, 32);
-                _fontRegular = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial" }, 30);
-                _boldIsNativeFace = _fontBold != null && (_fontBold.name.Contains("Semibold") || _fontBold.name.Contains("Bold"));
-            }
-            catch
-            {
-                _fontBold = null;
-                _fontRegular = null;
-                _boldIsNativeFace = false;
-            }
-            var fallback = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (!_fontBold) { _fontBold = fallback; _boldIsNativeFace = false; }
-            if (!_fontRegular) _fontRegular = fallback;
+            _fontBold = LoadFont(null, new[] { "Segoe UI Semibold", "Segoe UI Bold", "Arial Bold", "Segoe UI", "Arial" }, 32, out _boldIsNativeFace);
+            _fontRegular = LoadFont(null, new[] { "Segoe UI", "Arial" }, 30, out _);
         }
 
         void BuildRoundedSprites()
@@ -187,6 +201,11 @@ namespace RackAndRun.Weapon
         /// </summary>
         public Text CreateText(string name, Transform parent, string content, int logicalPx, bool bold, Color color, TextAnchor align, Vector2 padMin, Vector2 padMax)
         {
+            return CreateText(name, parent, content, logicalPx, bold ? _fontBold : _fontRegular, bold && !_boldIsNativeFace, color, align, padMin, padMax);
+        }
+
+        public static Text CreateText(string name, Transform parent, string content, int logicalPx, Font font, bool boldStyle, Color color, TextAnchor align, Vector2 padMin, Vector2 padMax)
+        {
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
@@ -197,9 +216,9 @@ namespace RackAndRun.Weapon
             rt.offsetMax = -padMax;
 
             var txt = go.GetComponent<Text>();
-            txt.font = bold ? _fontBold : _fontRegular;
+            txt.font = font;
             txt.fontSize = logicalPx;
-            txt.fontStyle = (bold && !_boldIsNativeFace) ? FontStyle.Bold : FontStyle.Normal;
+            txt.fontStyle = boldStyle ? FontStyle.Bold : FontStyle.Normal;
             txt.color = color;
             txt.alignment = align;
             txt.horizontalOverflow = HorizontalWrapMode.Overflow;
