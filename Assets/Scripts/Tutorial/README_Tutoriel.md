@@ -57,7 +57,7 @@ Jetons disponibles : `{MoveLeft}`, `{MoveRight}`, `{Up}`, `{Down}`, `{Jump}`, `{
 - `HeldWeaponVisual` : rien en main tant que le joueur n'a pas d'arme.
 - `LevelSession` : option **Infinite Lives**. Une mort ramène au dernier checkpoint du tutoriel, sans compteur de vies.
 - `PlayerController` : propriété `FaceCrosshair`.
-- `MainMenu` : « Jouer » mène au tutoriel tant qu'il n'a pas été terminé (champ **Tutorial Scene**), puis directement au premier niveau.
+- `MainMenu` : « Jouer » lance la cinématique d'ouverture (champ **Intro Scene**), qui enchaîne sur le tutoriel (champ **Tutorial Scene**), puis le premier niveau.
 
 ## Morts et checkpoints
 
@@ -81,4 +81,4 @@ Pour enchaîner sur autre chose (dialogue, cinématique, autre niveau) :
 
 ## Rejouer le tutoriel
 
-« Jouer » au menu principal lance toujours le tutoriel ; son bouton « Passer le tutoriel » mène directement au niveau suivant.
+« Jouer » au menu principal lance toujours la cinématique d'ouverture (`Intro`, à passer en maintenant Échap ou Menu), puis le tutoriel ; son bouton « Passer le tutoriel » mène directement au niveau suivant.

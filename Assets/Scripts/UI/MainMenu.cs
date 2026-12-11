@@ -11,7 +11,8 @@ namespace RackAndRun.UI
 {
     /// <summary>
     /// Menu principal : Jouer, Options, Crédits, Quitter. Jouer ouvre le choix de la difficulté, c'est-à-dire de l'arme
-    /// (de gauche à droite : facile, moyen, difficile), puis lance le premier niveau avec cette arme.
+    /// (de gauche à droite : facile, moyen, difficile), puis lance la partie avec cette arme :
+    /// cinématique d'ouverture, tutoriel et premier niveau.
     /// Échap ferme le panneau ouvert. Navigation à la souris, au clavier ou à la manette.
     /// </summary>
     public class MainMenu : MonoBehaviour
@@ -29,6 +30,8 @@ namespace RackAndRun.UI
 
         [Header("Scènes (Build Settings)")]
         [SerializeField] private string _firstLevelScene = "Demo_JungleMap";
+        [Tooltip("Cinématique d'ouverture jouée avant le tutoriel ; elle enchaîne seule sur le tutoriel. Vide = pas de cinématique.")]
+        [SerializeField] private string _introScene = "Intro";
         [Tooltip("Tutoriel joué à chaque partie avant le premier niveau (il a un bouton pour le passer). Vide = pas de tutoriel.")]
         [SerializeField] private string _tutorialScene = "Tutoriel_Jungle";
         [SerializeField] private string _creditsScene = "Credits";
@@ -175,9 +178,10 @@ namespace RackAndRun.UI
             WeaponSelection.WeaponPrefab = weaponPrefab;
             // Nouvelle partie : vies, checkpoint et ennemis tués repartent de zéro.
             LevelSession.ResetProgress();
-            // Le tutoriel passe toujours avant le premier niveau ; il se passe depuis son bouton « Passer ».
-            string scene = SceneLoader.CanLoad(_tutorialScene)
-                ? _tutorialScene
+            // Ordre d'une partie : cinématique d'ouverture, tutoriel, puis premier niveau. La cinématique se passe en
+            // maintenant Échap, le tutoriel depuis son bouton « Passer ».
+            string scene = SceneLoader.CanLoad(_introScene) ? _introScene
+                : SceneLoader.CanLoad(_tutorialScene) ? _tutorialScene
                 : _firstLevelScene;
             if (SceneLoader.CanLoad(scene))
             {

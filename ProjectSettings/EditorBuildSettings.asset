@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/Scenes/MainMenu.unity
     guid: 84b2b03d47e37ac43851263a20dcd148
   - enabled: 1
+    path: Assets/Scenes/Intro.unity
+    guid: 07a0f82e83e40412bb20abd0f845e932
+  - enabled: 1
     path: Assets/Scenes/Tutoriel_Jungle.unity
     guid: fdecb281d62dd42ecb9abb879eb30618
   - enabled: 1

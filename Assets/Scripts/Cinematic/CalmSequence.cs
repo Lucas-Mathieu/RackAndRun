@@ -22,9 +22,11 @@ namespace RackAndRun.Cinematic
 
         [Header("Gros plan sur la photo")]
         [SerializeField] private Sprite _closeUp;
+        [Tooltip("Pensée du joueur affichée sous la photo, lettre par lettre. Vide = aucun texte.")]
+        [SerializeField] private string _closeUpCaption = "Ma bien-aimée…";
         [Tooltip("Attente avant le gros plan (s).")]
         [SerializeField, Min(0f)] private float _beforeCloseUp = 3f;
-        [SerializeField, Min(0f)] private float _closeUpDuration = 3.5f;
+        [SerializeField, Min(0f)] private float _closeUpDuration = 4f;
         [SerializeField, Min(0f)] private float _closeUpFade = 0.6f;
         [Tooltip("Attente après le gros plan, avant l'impact (s).")]
         [SerializeField, Min(0f)] private float _afterCloseUp = 0.8f;
@@ -61,7 +63,7 @@ namespace RackAndRun.Cinematic
             yield return Wait(_beforeCloseUp);
             if (overlay != null && _closeUp != null)
             {
-                yield return overlay.ShowCloseUp(_closeUp, _closeUpFade);
+                yield return overlay.ShowCloseUp(_closeUp, _closeUpFade, _closeUpCaption);
                 yield return Wait(_closeUpDuration);
                 yield return overlay.ShowCloseUp(null, _closeUpFade);
             }

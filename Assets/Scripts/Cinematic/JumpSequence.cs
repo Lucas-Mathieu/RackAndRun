@@ -5,8 +5,8 @@ using UnityEngine;
 namespace RackAndRun.Cinematic
 {
     /// <summary>
-    /// Phase A, fin : le joueur attrape son parachute, court jusqu'à la porte et saute. La caméra le suit, puis
-    /// l'image passe au noir (la suite, la chute, est la phase B).
+    /// Phase A, fin : le joueur décroche son parachute, le passe sur son dos, court jusqu'à la porte et saute par
+    /// l'ouverture. La caméra le suit, puis l'image passe au noir (la suite, la chute, est la phase B).
     /// </summary>
     public class JumpSequence : CinematicSequence
     {
@@ -14,19 +14,21 @@ namespace RackAndRun.Cinematic
         [SerializeField] private CinematicActor _hero;
 
         [Header("Parachute")]
-        [Tooltip("Sac de parachute affiché sur le dos du joueur quand il l'attrape. Vide : pas encore d'image (phase B).")]
-        [SerializeField] private GameObject _parachutePack;
-        [SerializeField, Min(0f)] private float _grabDuration = 0.9f;
+        [Tooltip("Sac de parachute accroché au-dessus de la place du joueur.")]
+        [SerializeField] private ParachutePack _parachutePack;
+        [Tooltip("Temps passé à décrocher le sac avant de le passer sur le dos.")]
+        [SerializeField, Min(0f)] private float _grabDuration = 0.45f;
+        [Tooltip("Attente une fois le sac sur le dos, avant de courir.")]
+        [SerializeField, Min(0f)] private float _afterGrab = 0.3f;
 
         [Header("Saut")]
-        [Tooltip("Abscisse du seuil de la porte, d'où l'on saute.")]
+        [Tooltip("Abscisse où le joueur arrive devant la porte avant de sauter.")]
         [SerializeField] private float _doorX = 17.8f;
+        [Tooltip("Saut par la porte (le joueur passe dans l'ouverture et tombe sous le seuil).")]
+        [SerializeField] private DoorExit _doorExit = DoorExit.Default;
         [SerializeField, Min(0.1f)] private float _runMultiplier = 1.6f;
         [Tooltip("Décalage de la caméra par rapport au joueur pendant la course.")]
         [SerializeField] private Vector2 _followOffset = new Vector2(1.5f, 1.2f);
-        [SerializeField] private Vector2 _jumpVelocity = new Vector2(4f, 3.5f);
-        [SerializeField, Min(0f)] private float _jumpGravity = 14f;
-        [SerializeField, Min(0.1f)] private float _jumpDuration = 0.9f;
         [Tooltip("Fondu au noir après le saut (s).")]
         [SerializeField, Min(0f)] private float _fadeOutDuration = 0.8f;
 
@@ -42,18 +44,19 @@ namespace RackAndRun.Cinematic
             }
 
             _hero.SetPose(ActorPose.ReachUp);
-            yield return Wait(_grabDuration * 0.5f);
-            if (_parachutePack != null)
-            {
-                _parachutePack.SetActive(true);
-            }
-
+            yield return Wait(_grabDuration);
             if (!string.IsNullOrEmpty(_grabSound))
             {
                 GameSfx.Play(_grabSound);
             }
 
-            yield return Wait(_grabDuration * 0.5f);
+            if (_parachutePack != null)
+            {
+                yield return _parachutePack.AttachTo(_hero);
+            }
+
+            _hero.SetPose(ActorPose.Stand);
+            yield return Wait(_afterGrab);
             if (_camera != null)
             {
                 _camera.Follow(_hero.transform, _followOffset);
@@ -70,7 +73,9 @@ namespace RackAndRun.Cinematic
                 StartCoroutine(controller.Overlay.Fade(1f, _fadeOutDuration, Color.black));
             }
 
-            yield return _hero.JumpOut(_jumpVelocity, _jumpGravity, _jumpDuration, false);
+            DoorExit exit = _doorExit;
+            exit.HideAtEnd = false;
+            yield return _hero.ExitThroughDoor(exit);
             if (_camera != null)
             {
                 _camera.SetRumble(0f);
