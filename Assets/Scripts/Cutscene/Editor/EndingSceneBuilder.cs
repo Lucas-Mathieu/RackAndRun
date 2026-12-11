@@ -29,6 +29,11 @@ namespace RackAndRun.Cutscene.EditorTools
         private static readonly Color Gold = new Color(1f, 0.76f, 0.36f);
         private static readonly Color Flame = new Color(1f, 0.62f, 0.3f);
 
+        // Toutes les lampes du décor sont poussées d'autant, et leurs teintes chaudes rapprochées du blanc : la
+        // lumière fait ressortir les couleurs au lieu de tout teinter d'orange, et les ombres restent sombres.
+        private const float LightBoost = 1.7f;
+        private const float WarmToWhite = 0.2f;
+
         private static Material _rock, _rockDark, _floor, _brick, _brickFloor, _brickDark, _wood, _metal, _gold, _goldTrim;
         private static Material _treasureGlow, _lava, _coin, _sparkle, _glow, _glowOneSided, _shaft, _shadow;
         private static Mesh _quad;
@@ -74,7 +79,7 @@ namespace RackAndRun.Cutscene.EditorTools
             var audio = new GameObject("Son").AddComponent<EndingAudio>();
             CoinShower coins = new GameObject("Pluie de pièces").AddComponent<CoinShower>();
             SetObject(coins, "_coinMaterial", _coin);
-            Light key = PointLight(null, "Lumière du visage", Vector3.zero, Gold, 2f, 3.2f);
+            Light key = PointLight(null, "Lumière du visage", Vector3.zero, Gold, 1f, 6f);
 
             var director = new GameObject("Cinématique").AddComponent<EndingCutscene>();
             var so = new SerializedObject(director);
@@ -281,14 +286,16 @@ namespace RackAndRun.Cutscene.EditorTools
             RenderSettings.skybox = null;
             RenderSettings.sun = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.15f, 0.12f, 0.11f);
+            // Ambiance sombre et un peu froide : les zones que les lampes n'atteignent pas restent dans l'ombre
+            // (contraste), et le froid des ombres fait ressortir le chaud des flammes et de l'or.
+            RenderSettings.ambientLight = new Color(0.05f, 0.055f, 0.08f);
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = null;
             RenderSettings.reflectionIntensity = 0f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogDensity = 0.03f;
-            RenderSettings.fogColor = new Color(0.08f, 0.06f, 0.05f);
+            RenderSettings.fogDensity = 0.02f;
+            RenderSettings.fogColor = new Color(0.025f, 0.03f, 0.05f);
         }
 
         // ------------------------------------------------------------------
@@ -376,8 +383,9 @@ namespace RackAndRun.Cutscene.EditorTools
             go.transform.localPosition = position;
             var light = go.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = color;
-            light.intensity = intensity;
+            bool warm = color.r > color.g && color.g > color.b;
+            light.color = warm ? Color.Lerp(color, Color.white, WarmToWhite) : color;
+            light.intensity = intensity * LightBoost;
             light.range = range;
             light.shadows = LightShadows.None;
             return light;
@@ -803,10 +811,11 @@ namespace RackAndRun.Cutscene.EditorTools
             dof.bladeCount.Override(6);
 
             var bloom = Add<Bloom>(profile);
-            bloom.threshold.Override(0.85f);
-            bloom.intensity.Override(0.9f);
-            bloom.scatter.Override(0.7f);
-            bloom.tint.Override(new Color(1f, 0.9f, 0.75f));
+            // Halo réservé aux vraies sources de lumière : un bloom trop large voile toute l'image.
+            bloom.threshold.Override(1f);
+            bloom.intensity.Override(0.55f);
+            bloom.scatter.Override(0.55f);
+            bloom.tint.Override(Color.white);
 
             var tonemapping = Add<Tonemapping>(profile);
             tonemapping.mode.Override(TonemappingMode.Neutral);
@@ -821,10 +830,16 @@ namespace RackAndRun.Cutscene.EditorTools
             grain.response.Override(0.8f);
 
             var color = Add<ColorAdjustments>(profile);
-            color.postExposure.Override(0.25f);
-            color.contrast.Override(8f);
-            color.saturation.Override(6f);
-            color.colorFilter.Override(new Color(1f, 0.96f, 0.9f));
+            color.postExposure.Override(0.45f);
+            color.contrast.Override(22f);
+            color.saturation.Override(18f);
+            color.colorFilter.Override(Color.white);
+
+            // Ombres légèrement bleutées, hautes lumières chaudes.
+            var split = Add<SplitToning>(profile);
+            split.shadows.Override(new Color(0.42f, 0.52f, 0.68f));
+            split.highlights.Override(new Color(1f, 0.86f, 0.7f));
+            split.balance.Override(0f);
 
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();

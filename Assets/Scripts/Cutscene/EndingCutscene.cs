@@ -147,6 +147,8 @@ namespace RackAndRun.Cutscene
             _hero.Slump = 0.7f;
             _hero.Snap();
             SetFace(surprise: 0f, joy: 0f, sorrow: 0.3f, closed: 0f, tremble: 0f, snap: true);
+            // Il a la lanterne dans le dos : une lumière douce du côté de la caméra garde son visage lisible.
+            KeyLight(shot.CameraStart.position + Vector3.up * 0.6f, 2.2f);
             _audio.SetLoop("amb_cave", 0.55f, 0f);
             _audio.SetLoop("amb_lava", 0.3f, 0f);
 
@@ -166,6 +168,7 @@ namespace RackAndRun.Cutscene
         private IEnumerator Plan2()
         {
             Shot shot = BeginShot(1);
+            KeyLight(Vector3.zero, 0f);
             Place(shot.Marks[0].position, shot.Marks[2].position - shot.Marks[0].position);
             _hero.Slump = 0.5f;
             _hero.Snap();
@@ -191,6 +194,10 @@ namespace RackAndRun.Cutscene
         private IEnumerator Plan3()
         {
             Shot shot = BeginShot(2);
+            // Contre-jour de la porte : une lumière d'appoint côté caméra garde un peu de détail dans la silhouette.
+            Vector3 towardCamera = shot.CameraStart.position - shot.Marks[1].position;
+            towardCamera.y = 0f;
+            KeyLight(shot.Marks[1].position + towardCamera.normalized * 1.8f + Vector3.up * 1.6f, 1.2f, range: 3.5f, important: true);
             Place(shot.Marks[0].position, shot.Marks[1].position - shot.Marks[0].position);
             _hero.Slump = 0.2f;
             _hero.Snap();
@@ -226,7 +233,7 @@ namespace RackAndRun.Cutscene
             SetFace(surprise: 0.9f, joy: 0f, sorrow: 0f, closed: 0f, tremble: 0f, snap: true);
             // Lumière douce venue du trésor, un peu du côté de la caméra pour modeler le visage.
             Vector3 heroRight = Vector3.Cross(Vector3.up, _hero.Forward);
-            KeyLight(_hero.HeadPosition + _hero.Forward * 0.8f - heroRight * 0.35f + Vector3.up * 0.3f, 0.7f);
+            KeyLight(_hero.HeadPosition + _hero.Forward * 0.8f - heroRight * 0.35f + Vector3.up * 0.3f, 1.2f);
             _audio.SetLoop("amb_cave", 0.12f, 1f);
 
             yield return Wait(0.9f);
@@ -285,7 +292,7 @@ namespace RackAndRun.Cutscene
             Vector3 hips = new Vector3(spot.x, surface + 0.14f, spot.z);
             _hero.transform.SetPositionAndRotation(hips - rotation * new Vector3(0f, EndingHero.HipsHeight, 0f), rotation);
             SetFace(surprise: 0f, joy: 1f, sorrow: 0f, closed: 0.85f, tremble: 0f, snap: true);
-            KeyLight(_hero.HipsPosition + Vector3.up * 1.6f, 1.6f);
+            KeyLight(_hero.HipsPosition + Vector3.up * 1.6f, 1.4f);
             _coins.Rain(_hero.HipsPosition, 1.8f, 3f, 16f, 3f);
             _audio.Play("ending_coins_trickle", 0.7f);
             _audio.SetLoop("ending_gold_shimmer", 0.35f, 1f, "amb_crystals");
@@ -368,7 +375,10 @@ namespace RackAndRun.Cutscene
             }
         }
 
-        private void KeyLight(Vector3 position, float intensity)
+        // URP en Forward ne garde que 4 lumières par objet : devant la porte, celles de la salle passent avant
+        // l'appoint. « important » le fait passer en premier ; une portée courte évite qu'il prenne la place d'une
+        // lampe sur le décor alentour.
+        private void KeyLight(Vector3 position, float intensity, float range = 6f, bool important = false)
         {
             if (_keyLight == null)
             {
@@ -378,6 +388,8 @@ namespace RackAndRun.Cutscene
             _keyLight.enabled = intensity > 0f;
             _keyLight.transform.position = position;
             _keyLight.intensity = intensity;
+            _keyLight.range = range;
+            _keyLight.renderMode = important ? LightRenderMode.ForcePixel : LightRenderMode.Auto;
         }
 
         private static IEnumerator Wait(float seconds)
