@@ -82,6 +82,28 @@ namespace RackAndRun.Audio
         static Runner _runner;
         static Camera _camera;
 
+        /// <summary>
+        /// Remet tout à zéro au lancement. Le projet entre en Play sans recharger les scripts (Disable Domain Reload) :
+        /// sans ça, l'état d'une partie précédente survit, alors que l'horloge du jeu repart de zéro — un son joué
+        /// à 120 s restait bloqué par l'anti-doublon jusqu'à 120 s dans la partie suivante.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Takes.Clear();
+            LastTake.Clear();
+            LastPlayed.Clear();
+            Missing.Clear();
+            _world = null;
+            _ui = null;
+            _nextWorld = 0;
+            _nextUi = 0;
+            _runner = null;
+            _camera = null;
+            LastUiFrame = -1;
+            LastUiTime = float.NegativeInfinity;
+        }
+
         /// <summary>Image (Time.frameCount) du dernier son d'interface joué.</summary>
         public static int LastUiFrame { get; private set; } = -1;
 
@@ -109,6 +131,11 @@ namespace RackAndRun.Audio
         /// <summary>Son du niveau, entendu depuis <paramref name="position"/> (ou au centre si null).</summary>
         public static void Play(string sound, Vector2? position = null, float volume = 1f, float pitchJitter = 0.04f)
         {
+            if (!Application.isPlaying)
+            {
+                return;
+            }
+
             if (string.IsNullOrEmpty(sound) || TooSoon(sound))
             {
                 return;
@@ -140,6 +167,11 @@ namespace RackAndRun.Audio
         /// <summary>Comme <see cref="Play"/>, après un délai (secondes de jeu).</summary>
         public static void PlayDelayed(string sound, Vector2? position, float delay, float volume = 1f)
         {
+            if (!Application.isPlaying)
+            {
+                return;
+            }
+
             if (string.IsNullOrEmpty(sound))
             {
                 return;
@@ -152,6 +184,11 @@ namespace RackAndRun.Audio
         /// <summary>Son de l'interface : centré, sans variation de hauteur, entendu même pendant la pause.</summary>
         public static void PlayUi(string sound, float volume = 1f)
         {
+            if (!Application.isPlaying)
+            {
+                return;
+            }
+
             if (string.IsNullOrEmpty(sound) || TooSoon(sound))
             {
                 return;
@@ -236,7 +273,8 @@ namespace RackAndRun.Audio
         static bool TooSoon(string sound)
         {
             float now = Time.unscaledTime;
-            if (LastPlayed.TryGetValue(sound, out float t) && now - t < 0.04f)
+            // Écart négatif : l'horloge est repartie de zéro depuis (nouvelle partie), ce n'est pas un doublon.
+            if (LastPlayed.TryGetValue(sound, out float t) && now - t >= 0f && now - t < 0.04f)
             {
                 return true;
             }
@@ -290,9 +328,14 @@ namespace RackAndRun.Audio
 
         static void EnsureSources()
         {
-            if (_runner != null)
+            if (_runner != null && _world != null && _ui != null)
             {
                 return;
+            }
+
+            if (!Application.isPlaying)
+            {
+                throw new InvalidOperationException("GameSfx ne joue qu'en jeu.");
             }
 
             var root = new GameObject("GameSfx");

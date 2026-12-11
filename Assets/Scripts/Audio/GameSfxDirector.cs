@@ -81,6 +81,14 @@ namespace RackAndRun.Audio
         private float _lastSliderTick;
         private int _handledScene = -1;
 
+        // Play sans rechargement des scripts : l'instance de la partie précédente est détruite, on l'oublie.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _instance = null;
+            PlayerSfx.DeathSoundOverride = null;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Boot()
         {
