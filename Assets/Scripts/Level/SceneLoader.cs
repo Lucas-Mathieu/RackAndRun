@@ -1,3 +1,4 @@
+using RackAndRun.Audio;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 #if UNITY_EDITOR
@@ -43,9 +44,11 @@ namespace RackAndRun.Level
             if (!CanLoad(sceneName))
             {
                 Debug.LogWarning($"[SceneLoader] Scène « {sceneName} » introuvable dans les Build Settings.");
+                GameSfx.PlayUi("ui_denied");
                 return false;
             }
 
+            GameSfx.PlayUiIfQuiet("ui_transition");
             ResetTime();
             SceneManager.LoadScene(sceneName);
             return true;

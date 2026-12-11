@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RackAndRun.Audio;
 using UnityEngine;
 
 namespace RackAndRun.Combat
@@ -26,11 +27,32 @@ namespace RackAndRun.Combat
         [Tooltip("Décocher pour une mort sans animation (vide sous la map, hors de l'écran) : le niveau recommence aussitôt.")]
         [SerializeField] private bool _playDeathAnimation = true;
 
+        [Header("Sons")]
+        [Tooltip("Joué à chaque dégât qui ne tue pas (épines…). Vide = aucun (le joueur crie déjà).")]
+        [SerializeField] private string _hitSound = "";
+        [Tooltip("Remplace le son de mort du joueur si cette zone le tue (lave…). Vide = son de l'animation de mort.")]
+        [SerializeField] private string _deathSound = "";
+
         private readonly Dictionary<Health, float> _nextHitTime = new Dictionary<Health, float>();
 
         private void Reset()
         {
             GetComponent<Collider2D>().isTrigger = true;
+        }
+
+        private void Awake()
+        {
+            // Zones déjà posées dans les niveaux : leur son se déduit de leur nom tant qu'aucun n'est réglé.
+            string lower = name.ToLowerInvariant();
+            if (string.IsNullOrEmpty(_hitSound) && (lower.Contains("thorn") || lower.Contains("spike")))
+            {
+                _hitSound = "thorns_hit";
+            }
+
+            if (string.IsNullOrEmpty(_deathSound) && lower.Contains("lava"))
+            {
+                _deathSound = "player_death_lava";
+            }
         }
 
         private void OnTriggerEnter2D(Collider2D other)
@@ -60,7 +82,9 @@ namespace RackAndRun.Combat
             if (_instantKill)
             {
                 // Tue même pendant l'invulnérabilité qui suit un dégât.
+                PlayerSfx.DeathSoundOverride = _deathSound;
                 health.Kill(_deathType, _playDeathAnimation);
+                PlayerSfx.DeathSoundOverride = null;
                 return;
             }
 
@@ -71,7 +95,13 @@ namespace RackAndRun.Combat
             }
 
             _nextHitTime[health] = Time.time + _interval;
+            PlayerSfx.DeathSoundOverride = _deathSound;
             health.TakeDamage(_maxHealthFraction > 0f ? health.Max * _maxHealthFraction : _damage, _deathType, _playDeathAnimation);
+            PlayerSfx.DeathSoundOverride = null;
+            if (!health.IsDead)
+            {
+                GameSfx.Play(_hitSound, other.bounds.center);
+            }
         }
     }
 }

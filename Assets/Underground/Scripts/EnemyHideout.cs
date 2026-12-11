@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using RackAndRun.Audio;
 using RackAndRun.Combat;
 using RackAndRun.Enemies;
 using RackAndRun.Level;
@@ -43,6 +44,13 @@ public class EnemyHideout : MonoBehaviour
     [Tooltip("Délai entre deux ennemis qui sortent du tunnel (s).")]
     public float ambushInterval = 1.2f;
 
+    [Header("Sons")]
+    public string rattleSound = "trapdoor_rattle";
+    public string openSound = "trapdoor_open";
+    public string closeSound = "trapdoor_close";
+    [Tooltip("Un ennemi sort du tunnel.")]
+    public string tunnelSound = "tunnel_emerge";
+
     const int CharacterOrder = 7;     // même ordre que les personnages des démos
     const int HiddenOrder = 3;        // derrière le terrain (5) : le sol cache le bas du corps
     const int TunnelOrder = -4;       // juste devant l'ouverture du tunnel (-5), derrière le décor
@@ -51,6 +59,7 @@ public class EnemyHideout : MonoBehaviour
     Transform _player;
     readonly List<GameObject> _hidden = new List<GameObject>();
     Vector3 _lidBase;
+    bool _lidOpen, _lidReady;
 
     Vector3 SpawnPos => spawnPoint != null ? spawnPoint.position : transform.position;
 
@@ -60,6 +69,7 @@ public class EnemyHideout : MonoBehaviour
         if (p != null) _player = p.transform;
         if (lid != null) _lidBase = lid.transform.localPosition;
         SetLid(false);
+        _lidReady = true;   // l'état de départ est posé sans bruit
 
         int layer = LayerMask.NameToLayer("Enemy");
         bool anyCleared = false;
@@ -139,6 +149,7 @@ public class EnemyHideout : MonoBehaviour
     IEnumerator Rattle(float duration)
     {
         if (lid == null) { yield return new WaitForSeconds(duration); yield break; }
+        GameSfx.Play(rattleSound, transform.position);
         for (float t = 0f; t < duration; t += Time.deltaTime)
         {
             lid.transform.localPosition = _lidBase + new Vector3(Mathf.Round(Mathf.Sin(t * 60f)) / 16f, 0f, 0f);
@@ -203,6 +214,7 @@ public class EnemyHideout : MonoBehaviour
         e.transform.position = SpawnPos;
         e.transform.localScale = scale * 0.6f;
         e.SetActive(true);
+        GameSfx.Play(tunnelSound, SpawnPos);
         if (ai != null) ai.enabled = false;
         if (rb != null) rb.simulated = false;
         SetOrder(e, TunnelOrder);
@@ -223,6 +235,8 @@ public class EnemyHideout : MonoBehaviour
     void SetLid(bool open)
     {
         if (lid == null) return;
+        if (_lidReady && open != _lidOpen) GameSfx.Play(open ? openSound : closeSound, transform.position);
+        _lidOpen = open;
         var s = open ? openSprite : closedSprite;
         if (s != null) lid.sprite = s;
     }

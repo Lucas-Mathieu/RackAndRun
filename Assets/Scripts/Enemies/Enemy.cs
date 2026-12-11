@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RackAndRun.Audio;
 using RackAndRun.Combat;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -160,12 +161,27 @@ namespace RackAndRun.Enemies
         [Tooltip("Tolérance sur la hauteur du joueur pour le considérer en contrebas (m).")]
         [SerializeField, Min(0f)] private float _dropTargetTolerance = 0.3f;
 
+        [Header("Sons de l'unité")]
+        [Tooltip("Préparation de l'attaque principale (visée, ramassé avant le bond). Vide = aucun.")]
+        [SerializeField] private string _windupSound = "";
+        [Tooltip("Chaque tir de la rafale.")]
+        [SerializeField] private string _shotSound = "enemy_rifle_shot";
+        [Tooltip("Départ du bond (corps à corps).")]
+        [SerializeField] private string _lungeSound = "";
+        [Tooltip("Préparation du lancer en cloche (le lancer lui-même est joué par le projectile).")]
+        [SerializeField] private string _lobWindupSound = "";
+        [Tooltip("Pas, joués en marchant à l'écran. Vide = aucun (la boucle de déplacement les remplace).")]
+        [SerializeField] private string _stepSound = "enemy_step";
+        [Tooltip("Distance parcourue entre deux pas (m).")]
+        [SerializeField, Min(0.1f)] private float _stepStride = 1.1f;
+
         private const float Skin = 0.05f;
 
         private static readonly List<RaycastHit2D> RayHits = new List<RaycastHit2D>(8);
 
         private Rigidbody2D _body;
         private Collider2D _collider;
+        private float _stepDistance;
         private float _stuckTime;
         private ContactFilter2D _groundFilter;
 
@@ -422,6 +438,7 @@ namespace RackAndRun.Enemies
 
         private void StartAttack(float direction)
         {
+            PlaySound(_windupSound);
             _phase = AttackPhase.Windup;
             _phaseStart = Time.time;
             _phaseEnd = Time.time + _windupTime;
@@ -460,6 +477,7 @@ namespace RackAndRun.Enemies
             }
 
             _lobPoint = aim;
+            PlaySound(_lobWindupSound);
             _phase = AttackPhase.LobWindup;
             _phaseStart = Time.time;
             _phaseEnd = Time.time + _lobWindupTime;
@@ -507,6 +525,7 @@ namespace RackAndRun.Enemies
                     else if (_lungeSpeed > 0f)
                     {
                         _phase = AttackPhase.Lunge;
+                        PlaySound(_lungeSound);
                         _phaseEnd = Time.time + _lungeDuration;
                         _lungeHit = false;
                     }
@@ -619,6 +638,7 @@ namespace RackAndRun.Enemies
             Vector2 direction = Quaternion.Euler(0f, 0f, Random.Range(-spread, spread)) * (aimPoint - muzzle);
             Projectile projectile = Instantiate(_projectilePrefab, muzzle, Quaternion.identity);
             projectile.Launch(direction, _damage, gameObject);
+            GameSfx.Play(_shotSound, muzzle);
         }
 
         private Vector2 MuzzlePosition(float facing)
@@ -666,6 +686,38 @@ namespace RackAndRun.Enemies
         {
             State = EnemyState.Dead;
             base.OnDied();
+        }
+
+        /// <summary>Pas et boucle de déplacement, d'après la vitesse réelle (quelle que soit la raison du mouvement).</summary>
+        private void Update()
+        {
+            if (_body == null || IsDead)
+            {
+                return;
+            }
+
+            float speed = Mathf.Abs(_body.linearVelocity.x);
+            bool walking = speed > 0.5f && Mathf.Abs(_body.linearVelocity.y) < 2f;
+            if (MoveLoop != null)
+            {
+                MoveLoop.On = walking && IsOnScreen;
+            }
+
+            if (!walking || string.IsNullOrEmpty(_stepSound))
+            {
+                _stepDistance = 0f;
+                return;
+            }
+
+            _stepDistance += speed * Time.deltaTime;
+            if (_stepDistance >= _stepStride)
+            {
+                _stepDistance = 0f;
+                if (IsOnScreen)
+                {
+                    PlaySound(_stepSound);
+                }
+            }
         }
 
         // Déplacement

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RackAndRun.Audio;
 using RackAndRun.Combat;
 using RackAndRun.Enemies;
 using RackAndRun.UI;
@@ -18,6 +19,16 @@ namespace RackAndRun.Level
     {
         [Tooltip("Vies au début du niveau (et après une partie terminée).")]
         [SerializeField, Min(1)] private int _startingLives = 3;
+
+        [Header("Sons")]
+        [Tooltip("Message « checkpoint » qui s'affiche.")]
+        [SerializeField] private string _checkpointSound = "checkpoint_popup";
+        [Tooltip("Une vie perdue, joué peu après la mort.")]
+        [SerializeField] private string _lifeLostSound = "player_life_lost";
+        [Tooltip("Plus de vies : la partie repart du début.")]
+        [SerializeField] private string _gameOverSound = "game_over";
+        [Tooltip("Délai entre la mort et ces deux sons, le temps d'entendre la mort elle-même (s).")]
+        [SerializeField, Min(0f)] private float _lifeSoundDelay = 0.9f;
         [Tooltip("Position du compteur de vies (pixels d'écran, pour une hauteur de 1080), sous les cœurs.")]
         [SerializeField] private Vector2 _livesPosition = new Vector2(24f, 68f);
         [Tooltip("Taille d'un pixel d'art du compteur de vies, pour une hauteur de 1080.")]
@@ -199,6 +210,7 @@ namespace RackAndRun.Level
         {
             // Pas de message au retour : le compteur de vies suffit.
             _lives--;
+            GameSfx.PlayDelayed(_lives <= 0 ? _gameOverSound : _lifeLostSound, null, _lifeSoundDelay);
             _livesBlinkEnd = Time.time + _livesBlinkDuration;
             // Partie terminée : on affiche 0 vie et le message pendant la mort, et c'est le rechargement qui
             // suit qui repart du début avec toutes les vies.
@@ -208,6 +220,7 @@ namespace RackAndRun.Level
         private void ShowCheckpointMessage(Vector3 origin)
         {
             _popupActive = true;
+            GameSfx.Play(_checkpointSound, origin, 1f, 0f);
             _popupOrigin = origin;
             _popupStart = Time.time;
         }

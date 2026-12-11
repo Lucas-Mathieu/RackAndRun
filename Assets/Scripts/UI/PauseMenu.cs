@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using RackAndRun.Audio;
 using RackAndRun.Level;
 using RackAndRun.Player;
 using RackAndRun.Weapon;
@@ -204,6 +205,7 @@ namespace RackAndRun.UI
                 RestoreControls();
             }
 
+            GameSfx.PlayUi("ui_pause_open");
             DisableControls();
 
             _content.gameObject.SetActive(true);
@@ -223,6 +225,7 @@ namespace RackAndRun.UI
                 return;
             }
 
+            GameSfx.PlayUi("ui_pause_close");
             _confirmDialog.Close();
             CloseSubMenuSilently();
             _content.gameObject.SetActive(false);

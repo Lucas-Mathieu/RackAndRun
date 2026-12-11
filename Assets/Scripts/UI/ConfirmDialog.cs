@@ -1,4 +1,5 @@
 using System;
+using RackAndRun.Audio;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -40,12 +41,14 @@ namespace RackAndRun.UI
             _returnSelection = returnSelection;
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
+            GameSfx.PlayUi("ui_dialog_open");
             Select(_noButton.gameObject);
         }
 
         /// <summary>Ferme sans rien faire (bouton Non, ou Échap).</summary>
         public void Cancel()
         {
+            GameSfx.PlayUi("ui_back");
             Close();
             Select(_returnSelection);
         }

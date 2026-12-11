@@ -1113,6 +1113,13 @@ MonoBehaviour:
   _screenMargin: 2
   _model: {fileID: 6624149983742847779}
   _telegraphScale: 0.15
+  _alertSound: 
+  _hurtSound: 
+  _deathSound: hornet_death
+  _bodyFallSound: 
+  _bodyFallDelay: 0.55
+  _bulletHitSound: bullet_hit_bug
+  _moveLoopSound: hornet_buzz_loop
   _hoverHeight: 4
   _standoffDistance: 4
   _repositionDistance: 7
@@ -1138,6 +1145,7 @@ MonoBehaviour:
   _busyPayloadIndex: 0
   _leadFactor: 1
   _dropOffset: {x: 0, y: -0.4}
+  _windupSound: hornet_windup
 --- !u!114 &8644605811304161633
 MonoBehaviour:
   m_ObjectHideFlags: 0

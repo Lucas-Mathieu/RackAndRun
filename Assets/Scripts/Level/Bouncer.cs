@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RackAndRun.Audio;
 using RackAndRun.Combat;
 using RackAndRun.Player;
 using UnityEngine;
@@ -23,6 +24,10 @@ namespace RackAndRun.Level
         [SerializeField] private SpriteRenderer _renderer;
         [SerializeField] private Sprite _idleSprite;
         [SerializeField] private Sprite _squashedSprite;
+
+        [Header("Sons")]
+        [Tooltip("Rebond (champignon, méduse…).")]
+        [SerializeField] private string _bounceSound = "bounce_mushroom";
         [SerializeField, Min(0f)] private float _squashTime = 0.15f;
 
         private float _squashTimer;
@@ -113,6 +118,7 @@ namespace RackAndRun.Level
 
             player.Bounce(_bounceHeight);
             _nextBounceTime = Time.time + _cooldown;
+            GameSfx.Play(_bounceSound, transform.position);
 
             if (_renderer != null && _squashedSprite != null)
             {

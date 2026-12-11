@@ -1,3 +1,4 @@
+using RackAndRun.Audio;
 using UnityEngine;
 
 namespace RackAndRun.Combat
@@ -10,6 +11,26 @@ namespace RackAndRun.Combat
         [SerializeField] private float _lifetime = 3f;
         [Tooltip("Animation de mort du joueur si ce projectile le tue (projeté dans le sens du tir).")]
         [SerializeField] private DeathType _deathType = DeathType.Bullet;
+
+        [Header("Sons")]
+        [Tooltip("Tir de l'arme, joué au départ (vide : c'est le tireur qui le joue).")]
+        [SerializeField] private string _fireSound = "";
+        [Tooltip("Impact sur un corps.")]
+        [SerializeField] private string _hitBodySound = "bullet_hit_flesh";
+        [Tooltip("Impact sur le décor (roche, terre).")]
+        [SerializeField] private string _hitWallSound = "bullet_hit_wall";
+        [Tooltip("Impact sur du bois (plateformes, planches, rondins).")]
+        [SerializeField] private string _hitWoodSound = "bullet_hit_wood";
+        [Tooltip("Impact sur du métal.")]
+        [SerializeField] private string _hitMetalSound = "bullet_hit_metal";
+        [Tooltip("Sifflement quand la balle frôle le joueur sans le toucher.")]
+        [SerializeField] private string _whizSound = "bullet_whiz";
+        [Tooltip("Distance au joueur en dessous de laquelle la balle siffle (m).")]
+        [SerializeField, Min(0f)] private float _whizDistance = 1.3f;
+
+        private static Transform _player;
+        private bool _whizzed;
+        private float _closest = float.PositiveInfinity;
 
         private float _damage;
         private string _ownerTag;
@@ -24,6 +45,39 @@ namespace RackAndRun.Combat
             transform.right = direction;
             GetComponent<Rigidbody2D>().linearVelocity = direction.normalized * _speed;
             Destroy(gameObject, _lifetime);
+            GameSfx.Play(_fireSound, transform.position);
+        }
+
+        private void Update()
+        {
+            if (_whizzed || string.IsNullOrEmpty(_whizSound) || CompareTag("Player") || _ownerTag == "Player")
+            {
+                return;
+            }
+
+            if (_player == null)
+            {
+                GameObject player = GameObject.FindWithTag("Player");
+                if (player == null)
+                {
+                    _whizzed = true;
+                    return;
+                }
+
+                _player = player.transform;
+            }
+
+            // Frôlé sans être touché : la balle est passée près du corps et s'en éloigne (un tir qui touche fait « chair »).
+            Vector2 body = (Vector2)_player.position + Vector2.up * 0.9f;
+            float distance = Vector2.Distance(transform.position, body);
+            if (_closest <= _whizDistance && distance > _closest + 0.05f)
+            {
+                _whizzed = true;
+                GameSfx.Play(_whizSound, transform.position);
+                return;
+            }
+
+            _closest = Mathf.Min(_closest, distance);
         }
 
         private void OnTriggerEnter2D(Collider2D other)
@@ -45,6 +99,13 @@ namespace RackAndRun.Combat
                 // Origine du coup : un peu en arrière sur la trajectoire, côté tireur.
                 Vector2 source = (Vector2)transform.position - (Vector2)transform.right;
                 health.TakeDamage(_damage, _deathType, true, source);
+                GameSfx.Play(_hitBodySound, transform.position);  // le joueur : toujours de la chair
+            }
+            else
+            {
+                string surface = ImpactSfx.Surface(other);
+                GameSfx.Play(surface == ImpactSfx.Metal ? _hitMetalSound : surface == ImpactSfx.Wood ? _hitWoodSound : _hitWallSound,
+                    transform.position);
             }
 
             Destroy(gameObject);

@@ -225,6 +225,11 @@ MonoBehaviour:
   _impactEffectPrefab: {fileID: 0}
   _groundSpawnPrefab: {fileID: 3349416362854969962, guid: ae17a1a8ae1c08f4cb105e9e52c0b616, type: 3}
   _landingMarkerPrefab: {fileID: 4543554773110587572, guid: f18ab3667a5f9b544ba1fca1a67e6367, type: 3}
+  _launchSound: hornet_drop
+  _warningSound: grenade_warning
+  _groundHitSound: 
+  _impactSound: pot_shatter
+  _impactFollowSound: fire_ignite
   _armDelay: 0.1
   _maxLifetime: 6
   _groundLayer:

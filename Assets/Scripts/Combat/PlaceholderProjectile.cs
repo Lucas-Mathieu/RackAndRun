@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RackAndRun.Audio;
 using UnityEngine;
 
 namespace RackAndRun.Combat
@@ -84,6 +85,11 @@ namespace RackAndRun.Combat
                 if (health != null)
                 {
                     health.TakeDamage(_damageOverride >= 0f ? _damageOverride : _damage);
+                    GameSfx.Play(ImpactSfx.Body(health), hit.point);
+                }
+                else
+                {
+                    GameSfx.Play(ImpactSfx.Surface(hit.collider), hit.point);
                 }
 
                 Destroy(gameObject);

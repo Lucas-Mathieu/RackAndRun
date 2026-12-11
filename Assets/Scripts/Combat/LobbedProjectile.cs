@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RackAndRun.Audio;
 using UnityEngine;
 
 namespace RackAndRun.Combat
@@ -21,6 +22,18 @@ namespace RackAndRun.Combat
         [SerializeField] private GameObject _groundSpawnPrefab;
         [Tooltip("Repère affiché au point de chute pendant le vol, pour que le joueur puisse esquiver (facultatif).")]
         [SerializeField] private GameObject _landingMarkerPrefab;
+
+        [Header("Sons")]
+        [Tooltip("Lancer en cloche (le largage d'un frelon a son propre son, joué par le frelon).")]
+        [SerializeField] private string _launchSound = "grenade_throw";
+        [Tooltip("Alerte à l'endroit visé, quand le repère au sol apparaît.")]
+        [SerializeField] private string _warningSound = "grenade_warning";
+        [Tooltip("Contact avec le sol, juste avant l'impact (grenade qui tinte). Vide = aucun.")]
+        [SerializeField] private string _groundHitSound = "grenade_bounce";
+        [Tooltip("Impact : explosion, pot qui se brise…")]
+        [SerializeField] private string _impactSound = "explosion_grenade";
+        [Tooltip("Second son d'impact, juste après le premier (feu qui prend, glu qui s'étale). Vide = aucun.")]
+        [SerializeField] private string _impactFollowSound = "";
         [Tooltip("Délai avant que le projectile puisse percuter (s), pour ne pas éclater sur son lanceur.")]
         [SerializeField, Min(0f)] private float _armDelay = 0.1f;
         [Tooltip("Durée de vie maximale (s) : il éclate en l'air s'il n'a rien touché.")]
@@ -64,6 +77,7 @@ namespace RackAndRun.Combat
 
             Begin(velocity, damage, owner);
             ShowMarker(target);
+            GameSfx.Play(_launchSound, transform.position);
         }
 
         public void Drop(Vector2 initialVelocity, float damage, GameObject owner)
@@ -92,6 +106,7 @@ namespace RackAndRun.Combat
             if (_landingMarkerPrefab != null)
             {
                 _marker = Instantiate(_landingMarkerPrefab, position, Quaternion.identity);
+                GameSfx.Play(_warningSound, position);
             }
         }
 
@@ -133,6 +148,11 @@ namespace RackAndRun.Combat
                 return;
             }
 
+            if (health == null)
+            {
+                GameSfx.Play(_groundHitSound, transform.position);
+            }
+
             Impact();
         }
 
@@ -168,6 +188,9 @@ namespace RackAndRun.Combat
             {
                 Instantiate(_impactEffectPrefab, position, Quaternion.identity);
             }
+
+            GameSfx.Play(_impactSound, position);
+            GameSfx.PlayDelayed(_impactFollowSound, position, 0.08f);
 
             if (_groundSpawnPrefab != null)
             {

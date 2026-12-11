@@ -55,6 +55,10 @@ namespace RackAndRun.Enemies
         [Tooltip("Point de départ de la charge par rapport au pivot.")]
         [SerializeField] private Vector2 _dropOffset = new Vector2(0f, -0.4f);
 
+        [Header("Sons de l'unité")]
+        [Tooltip("Préparation du largage (le largage lui-même est joué par la charge).")]
+        [SerializeField] private string _windupSound = "hornet_windup";
+
         private Rigidbody2D _body;
         private Vector2 _station;
         private bool _hasCombatStation;
@@ -84,6 +88,10 @@ namespace RackAndRun.Enemies
             _station = (Vector2)transform.position + Vector2.up * _hoverHeight;
             _bobPhase = Random.Range(0f, Mathf.PI * 2f);
             _cooldownLeft = _firstDropDelay;
+            if (MoveLoop != null)
+            {
+                MoveLoop.On = true;
+            }
         }
 
         private void FixedUpdate()
@@ -165,6 +173,7 @@ namespace RackAndRun.Enemies
             {
                 _windingUp = true;
                 _windupStart = Time.time;
+                PlaySound(_windupSound);
             }
         }
 
