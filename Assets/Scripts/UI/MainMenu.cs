@@ -80,6 +80,28 @@ namespace RackAndRun.UI
             }
 
             LinkWeaponNavigation();
+            AttachWeaponPreviews();
+        }
+
+        private void AttachWeaponPreviews()
+        {
+            if (_weaponPanel == null || _weaponChoices == null || _weaponChoices.Length == 0)
+            {
+                return;
+            }
+
+            WeaponSelectShowcase showcase = _weaponPanel.GetComponent<WeaponSelectShowcase>();
+            if (showcase == null)
+            {
+                showcase = _weaponPanel.AddComponent<WeaponSelectShowcase>();
+            }
+
+            var pairs = new (Button button, string weaponKey)[_weaponChoices.Length];
+            for (int i = 0; i < _weaponChoices.Length; i++)
+            {
+                pairs[i] = (_weaponChoices[i].Button, _weaponChoices[i].WeaponPrefab);
+            }
+            showcase.BindChoices(pairs);
         }
 
         private void OnEnable()
