@@ -21,6 +21,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Demo_UndergroundMap.unity
     guid: 4c8164c6cbdb6ac449327312da81e6ef
   - enabled: 1
+    path: Assets/Scenes/EndCutscene.unity
+    guid: 6e77614ec2318410fb8eb02b6b40cfec
+  - enabled: 1
     path: Assets/Scenes/Credits.unity
     guid: 5417ba7ad5904fc408c95649229c0eb7
   - enabled: 1

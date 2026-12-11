@@ -23414,7 +23414,7 @@ Tilemap:
       - {fileID: 21300000, guid: 4ac5b5c3ab66b4cdfbe7cfba304d23bd, type: 3}
       - {fileID: 21300000, guid: fbcd17a75d31846f4af0dab52724cad7, type: 3}
       - {fileID: 21300000, guid: f076f5f77c6204c699ff247b188e3056, type: 3}
-      m_AnimationSpeed: 7.749793
+      m_AnimationSpeed: 8.118135
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 63, y: 8, z: 0}
@@ -23425,7 +23425,7 @@ Tilemap:
       - {fileID: 21300000, guid: 4ac5b5c3ab66b4cdfbe7cfba304d23bd, type: 3}
       - {fileID: 21300000, guid: fbcd17a75d31846f4af0dab52724cad7, type: 3}
       - {fileID: 21300000, guid: f076f5f77c6204c699ff247b188e3056, type: 3}
-      m_AnimationSpeed: 7.9580917
+      m_AnimationSpeed: 8.476289
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 70, y: 8, z: 0}
@@ -23436,7 +23436,7 @@ Tilemap:
       - {fileID: 21300000, guid: 4ac5b5c3ab66b4cdfbe7cfba304d23bd, type: 3}
       - {fileID: 21300000, guid: fbcd17a75d31846f4af0dab52724cad7, type: 3}
       - {fileID: 21300000, guid: f076f5f77c6204c699ff247b188e3056, type: 3}
-      m_AnimationSpeed: 7.5212564
+      m_AnimationSpeed: 7.690567
       m_AnimationTimeOffset: 0
       m_Flags: 0
   m_TileAssetArray:
@@ -49632,9 +49632,9 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.64131993
+    x: 0.6826347
     y: 0
-    width: 0.35868007
+    width: 0.3173653
     height: 1
   near clip plane: 0.05
   far clip plane: 40
@@ -55777,6 +55777,10 @@ MonoBehaviour:
   _optionsButton: {fileID: 145734975}
   _quitButton: {fileID: 708840052}
   _optionsPanel: {fileID: 1262366117}
+  _infoPanel: {fileID: 292726860}
+  _mapSceneName: WorldMap
+  _mapUnavailableSuffix: " (bient\xF4t)"
+  _disabledLabelAlpha: 0.45
   _quitLabel: Quitter
   _mainMenuSceneName: MainMenu
   _restartConfirmMessage: "Recommencer le niveau depuis le d\xE9but ?\nLa progression
@@ -55785,6 +55789,8 @@ MonoBehaviour:
 
     La progression du niveau en cours sera
     perdue.'
+  _mapConfirmMessage: "Retourner \xE0 la carte ?\nLa progression du niveau en cours
+    sera perdue."
   _dimColor: {r: 0.02, g: 0.04, b: 0.02, a: 0.75}
   _title: PAUSE
   _fadeDuration: 0.15
@@ -60280,7 +60286,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5d716b3961c4a04ea059ff65be84077, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RackAndRun.Level.LevelExit
-  _nextScene: Credits
+  _nextScene: EndCutscene
   _zone: {fileID: 1639005743}
   _moveAction: {fileID: 0}
   _upThreshold: 0.5
@@ -65840,7 +65846,7 @@ Camera:
     serializedVersion: 2
     x: 0
     y: 0
-    width: 0.64131993
+    width: 0.6826347
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
