@@ -1,6 +1,7 @@
 using System.Collections;
 using RackAndRun.Combat;
 using RackAndRun.Level;
+using RackAndRun.UI;
 using RackAndRun.Visuals;
 using RackAndRun.Weapon;
 using UnityEngine;
@@ -351,6 +352,8 @@ namespace RackAndRun.Player
         {
             // L'arme repart chargée, mais la sûreté reste où le joueur l'avait mise.
             RackRunWeapon.KeepSelectorOnReload();
+            // Au retour au checkpoint, le jeu attend que le joueur appuie sur une touche.
+            PauseMenu.RequestRespawnWait();
             SceneLoader.Reload();
         }
 

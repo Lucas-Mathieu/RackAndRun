@@ -7,6 +7,7 @@ using RackAndRun.Weapon;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UI;
 
 namespace RackAndRun.UI
@@ -68,8 +69,38 @@ namespace RackAndRun.UI
         [SerializeField, Min(0f)] private float _fadeDuration = 0.15f;
         [SerializeField, Range(0.5f, 1f)] private float _openScale = 0.94f;
 
+        [Header("Reprise après une mort")]
+        [Tooltip("Au retour au checkpoint, le jeu reste figé derrière le fond assombri jusqu'à ce que le joueur appuie sur une touche.")]
+        [SerializeField] private bool _waitAfterRespawn = true;
+        [SerializeField] private string _respawnText = "Appuie sur une touche pour continuer";
+        [Tooltip("Taille du texte, pour une hauteur d'écran de 1080.")]
+        [SerializeField, Min(8)] private int _respawnFontSize = 36;
+        [Tooltip("Délai avant d'accepter une touche, compté après l'écran de chargement : un bouton encore enfoncé " +
+                 "au moment de la mort ne relance pas le jeu tout de suite (s, temps réel).")]
+        [SerializeField, Min(0f)] private float _respawnMinDelay = 0.35f;
+        [Tooltip("Période du clignotement du texte (s, temps réel). 0 = texte fixe.")]
+        [SerializeField, Min(0f)] private float _respawnBlinkPeriod = 1.2f;
+
         /// <summary>Vrai tant que le jeu est en pause (lisible par d'autres systèmes, l'IA par exemple).</summary>
         public static bool IsPaused { get; private set; }
+
+        // Posé juste avant le rechargement qui suit une mort, lu par le menu de la scène rechargée.
+        private static bool _respawnRequested;
+        private bool _waitingForKey;
+        private float _waitStart;
+        private GUIStyle _respawnStyle;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _respawnRequested = false;
+        }
+
+        /// <summary>Le prochain chargement est un retour au checkpoint : le jeu y attendra une touche pour reprendre.</summary>
+        public static void RequestRespawnWait()
+        {
+            _respawnRequested = true;
+        }
 
         private readonly List<Behaviour> _disabledByPause = new List<Behaviour>();
         private Coroutine _restoreRoutine;
@@ -114,6 +145,16 @@ namespace RackAndRun.UI
             _content.gameObject.SetActive(false);
         }
 
+        private void Start()
+        {
+            bool respawn = _respawnRequested;
+            _respawnRequested = false;
+            if (respawn && _waitAfterRespawn)
+            {
+                BeginRespawnWait();
+            }
+        }
+
         private void OnEnable()
         {
             _pauseAction.Enable();
@@ -132,12 +173,19 @@ namespace RackAndRun.UI
             if (IsPaused)
             {
                 IsPaused = false;
+                _waitingForKey = false;
                 SceneLoader.ResetTime();
             }
         }
 
         private void Update()
         {
+            if (_waitingForKey)
+            {
+                UpdateRespawnWait();
+                return;
+            }
+
             if (_pauseAction.WasPressedThisFrame())
             {
                 OnPausePressed();
@@ -381,6 +429,113 @@ namespace RackAndRun.UI
             {
                 _panel.localScale = Vector3.one * Mathf.Lerp(_openScale, 1f, eased);
             }
+        }
+
+        // Retour au checkpoint : même gel que la pause (temps, son, commandes), sans le menu.
+        private void BeginRespawnWait()
+        {
+            _waitingForKey = true;
+            _waitStart = Time.unscaledTime;
+            IsPaused = true;
+            Time.timeScale = 0f;
+            AudioListener.pause = true;
+            DisableControls();
+        }
+
+        private void UpdateRespawnWait()
+        {
+            // Le délai ne court qu'une fois l'écran de chargement parti.
+            if (SceneLoader.IsLoading)
+            {
+                _waitStart = Time.unscaledTime;
+                return;
+            }
+
+            if (Time.unscaledTime - _waitStart < _respawnMinDelay || !AnyKeyPressed())
+            {
+                return;
+            }
+
+            _waitingForKey = false;
+            IsPaused = false;
+            SceneLoader.ResetTime();
+            // Une image plus tard, comme à la reprise : la touche pressée ne doit pas aussi tirer ou sauter.
+            _restoreRoutine = StartCoroutine(RestoreControlsNextFrame());
+        }
+
+        private static bool AnyKeyPressed()
+        {
+            if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame)
+            {
+                return true;
+            }
+
+            Mouse mouse = Mouse.current;
+            if (mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame
+                                  || mouse.middleButton.wasPressedThisFrame))
+            {
+                return true;
+            }
+
+            Gamepad pad = Gamepad.current;
+            if (pad == null)
+            {
+                return false;
+            }
+
+            // Les directions des sticks sont des boutons « synthétiques » : un stick qui bouge ne compte pas.
+            foreach (InputControl control in pad.allControls)
+            {
+                if (control is ButtonControl button && !button.synthetic && button.wasPressedThisFrame)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void OnGUI()
+        {
+            if (!_waitingForKey)
+            {
+                return;
+            }
+
+            // Fond assombri sur tout l'écran, comme derrière le menu de pause.
+            Color previous = GUI.color;
+            GUI.color = _dimColor;
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = previous;
+            if (SceneLoader.IsLoading || string.IsNullOrEmpty(_respawnText))
+            {
+                return;
+            }
+
+            float scale = Screen.height / 1080f;
+            if (_respawnStyle == null)
+            {
+                _respawnStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true,
+                };
+            }
+
+            _respawnStyle.fontSize = Mathf.RoundToInt(_respawnFontSize * scale);
+            float alpha = _respawnBlinkPeriod > 0f
+                ? Mathf.Lerp(0.45f, 1f, 0.5f + 0.5f * Mathf.Cos(Time.unscaledTime * 2f * Mathf.PI / _respawnBlinkPeriod))
+                : 1f;
+            // Centré sur la zone de jeu (la caméra principale), pas sur la zone de l'arme.
+            Rect view = Camera.main != null ? Camera.main.pixelRect : new Rect(0f, 0f, Screen.width, Screen.height);
+            var rect = new Rect(view.x, Screen.height - view.yMax, view.width, view.height);
+            float shadow = Mathf.Max(1f, Mathf.Round(3f * scale));
+            Color ink = PixelUiSkin.Ink;
+            GUI.color = new Color(ink.r, ink.g, ink.b, alpha);
+            GUI.Label(new Rect(rect.x + shadow, rect.y + shadow, rect.width, rect.height), _respawnText, _respawnStyle);
+            Color light = PixelUiSkin.TextLight;
+            GUI.color = new Color(light.r, light.g, light.b, alpha);
+            GUI.Label(rect, _respawnText, _respawnStyle);
+            GUI.color = previous;
         }
 
         // On ne coupe que ce qui est actif, et on ne réactive que ce qu'on a coupé.
