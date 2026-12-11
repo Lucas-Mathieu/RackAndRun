@@ -52,16 +52,20 @@ namespace RackAndRun.Tutorial
         [SerializeField] private string _switchZoneHint = "{SwitchZone} : passer dans le cadre de l'arme";
         [Tooltip("Ajouté à l'incident du Glock et du M16, dont la résolution demande de bloquer la culasse ouverte.")]
         [SerializeField] private string _lockSlideHint = "Culasse tirée + {LockSlide} : la bloquer ouverte";
-        [SerializeField] private string _finalText = "Bien joué ! Détruis les dernières cibles pour finir";
+        [SerializeField] private string _finalText = "Bien joué ! Détruis les dernières cibles pour ouvrir le passage";
+        [Tooltip("Affiché quand la dernière porte est ouverte, jusqu'à la sortie.")]
+        [SerializeField] private string _exitText = "Passage ouvert : {Up} devant la porte pour commencer le niveau 1";
 
         [Header("Fin")]
         [Tooltip("Porte ouverte quand les leçons sont finies (et ses cibles détruites).")]
         [SerializeField] private TutorialGate _finalGate;
 
+        // Texte et pièces en surbrillance sont relus à chaque image : une leçon peut suivre l'état de l'arme quand
+        // le joueur fait les gestes dans le désordre ou en avance.
         private struct Lesson
         {
-            public string Text;
-            public string[] Controls;
+            public Func<string> Text;
+            public Func<string[]> Controls;
             public Action Begin;
             public Func<bool> Done;
         }
@@ -135,16 +139,29 @@ namespace RackAndRun.Tutorial
             foreach (Lesson lesson in LessonsFor(_weapon))
             {
                 lesson.Begin?.Invoke();
-                _weapon.SetGuideHighlights(lesson.Controls);
-                yield return WaitFor(lesson.Done, lesson.Text);
+                // Déjà fait en avance : on passe à la suite sans rien afficher.
+                if (lesson.Done())
+                {
+                    continue;
+                }
+
+                yield return WaitFor(lesson);
                 _weapon.SetGuideHighlights();
                 yield return StepDone();
             }
 
-            if (_finalGate != null) _finalGate.Unlock();
-            Show(_finalText);
-            while (_finalGate != null && !_finalGate.IsOpen) yield return null;
-            if (_display != null) _display.Hide(_finalText);
+            // Cibles déjà détruites en avance : la porte s'ouvre tout de suite, pas de texte sur les cibles.
+            if (_finalGate != null)
+            {
+                _finalGate.Unlock();
+                if (!_finalGate.AllTargetsDestroyed)
+                {
+                    Show(_finalText);
+                    while (!_finalGate.IsOpen) yield return null;
+                }
+            }
+
+            Show(_exitText);
         }
 
         // Tir à volonté : pas d'incident dynamique, munitions infinies, sélecteur sur tir.
@@ -179,6 +196,17 @@ namespace RackAndRun.Tutorial
         }
 
         // Attend la réussite d'une leçon. Un incident causé entre-temps passe avant : son texte le remplace.
+        private IEnumerator WaitFor(Lesson lesson)
+        {
+            while (!lesson.Done())
+            {
+                bool incident = _weapon.ActiveMalfunction != MalfunctionType.None;
+                Show(incident ? IncidentPrompt() : lesson.Text());
+                _weapon.SetGuideHighlights(incident ? null : lesson.Controls?.Invoke());
+                yield return null;
+            }
+        }
+
         private IEnumerator WaitFor(Func<bool> done, string text)
         {
             while (!done())
@@ -224,57 +252,20 @@ namespace RackAndRun.Tutorial
             if (weapon is M590InteractiveWeapon)
             {
                 int shotsAtStart = 0;
-                lessons.Add(new Lesson
-                {
-                    Text = "Pompe : après chaque tir, tire la pompe à fond vers toi puis repousse-la. Tire deux fois",
-                    Controls = new[] { "forend" },
-                    Begin = () => { shotsAtStart = a.ShotsFired; a.SetMagazine(1, null, MagKind.Good); },
-                    Done = () => a.ShotsFired >= shotsAtStart + 2,
-                });
-                lessons.Add(new Lesson
-                {
-                    Text = "Recharge : glisse des cartouches dans le tube par la fenêtre de chargement (3)",
-                    Controls = new[] { "load_port" },
-                    Done = () => a.MagRounds >= 3,
-                });
-                lessons.Add(new Lesson
-                {
-                    Text = "Pompe pour monter une cartouche dans la chambre",
-                    Controls = new[] { "forend" },
-                    Done = () => a.Chamber == Chamber.Live && a.S < 0.001,
-                });
+                lessons.Add(Fixed("Pompe : après chaque tir, tire la pompe à fond vers toi puis repousse-la. Tire deux fois",
+                    new[] { "forend" },
+                    () => a.ShotsFired >= shotsAtStart + 2,
+                    () => { shotsAtStart = a.ShotsFired; if (a.MagRounds > 1) a.SetMagazine(1, null, MagKind.Good); }));
+                lessons.Add(Fixed("Recharge : glisse des cartouches dans le tube par la fenêtre de chargement (3)",
+                    new[] { "load_port" },
+                    () => a.MagRounds >= 3));
+                lessons.Add(Fixed("Pompe pour monter une cartouche dans la chambre", new[] { "forend" },
+                    () => a.Chamber == Chamber.Live && a.S < 0.001));
                 AddSafetyLessons(lessons, a, "safety", "Mets la sûreté (sur le dessus du boîtier)", "Retire la sûreté pour pouvoir tirer");
                 return lessons;
             }
 
-            bool pistol = weapon is G17InteractiveWeapon;
-            lessons.Add(new Lesson
-            {
-                Text = "Vide l'arme : {Attack} sur les cibles jusqu'à ce qu'elle ne tire plus",
-                Controls = null,
-                Begin = () => { if (a.MagSeated) a.SetMagazine(Mathf.Min(3, a.MagRounds), null, MagKind.Good); },
-                Done = () => a.MagRounds == 0 && a.Chamber != Chamber.Live,
-            });
-            lessons.Add(new Lesson
-            {
-                Text = "Arme vide, culasse ouverte. Éjecte le chargeur vide : bouton du chargeur, ou fais-le glisser hors de l'arme",
-                Controls = new[] { "mag_release", "mag_body" },
-                Done = () => weapon.IsMagazineOut,
-            });
-            lessons.Add(new Lesson
-            {
-                Text = pistol ? "Prends le chargeur plein et glisse-le dans la poignée" : "Prends le chargeur plein et enfonce-le dans le puits",
-                Controls = new[] { "spare_mag", "mag_body" },
-                Done = () => !weapon.IsMagazineOut && a.MagRounds > 0,
-            });
-            lessons.Add(new Lesson
-            {
-                Text = pistol
-                    ? "Relâche la glissière (arrêtoir, ou tire-la et lâche-la) pour chambrer une cartouche"
-                    : "Appuie sur l'arrêtoir de culasse (ou manœuvre le levier) pour chambrer une cartouche",
-                Controls = pistol ? new[] { "slide_stop", "slide" } : new[] { "bolt_catch", "handle" },
-                Done = () => a.Chamber == Chamber.Live && a.S < 0.001,
-            });
+            lessons.Add(ReloadLesson(weapon, a));
             if (weapon is M16InteractiveWeapon)
             {
                 AddSafetyLessons(lessons, a, "selector", "Mets le sélecteur sur SÛRETÉ", "Remets le sélecteur sur TIR");
@@ -283,10 +274,64 @@ namespace RackAndRun.Tutorial
             return lessons;
         }
 
+        // Rechargement complet (Glock, M16), guidé d'après l'état de l'arme et non dans un ordre imposé : vider,
+        // éjecter, remettre un chargeur plein, chambrer. Un geste fait en avance fait sauter l'étape.
+        private static Lesson ReloadLesson(RackRunWeapon weapon, IMechanism a)
+        {
+            bool pistol = weapon is G17InteractiveWeapon;
+            bool magWasOut = false;
+
+            bool Refresh()
+            {
+                if (weapon.IsMagazineOut) magWasOut = true;
+                return magWasOut && !weapon.IsMagazineOut && a.MagRounds > 0 && a.Chamber == Chamber.Live && a.S < 0.001;
+            }
+
+            string Text()
+            {
+                if (weapon.IsMagazineOut)
+                {
+                    return pistol ? "Prends le chargeur plein et glisse-le dans la poignée" : "Prends le chargeur plein et enfonce-le dans le puits";
+                }
+
+                if (magWasOut)
+                {
+                    return pistol
+                        ? "Relâche la glissière (arrêtoir, ou tire-la et lâche-la) pour chambrer une cartouche"
+                        : "Appuie sur l'arrêtoir de culasse (ou manœuvre le levier) pour chambrer une cartouche";
+                }
+
+                return a.MagRounds == 0 && a.Chamber != Chamber.Live
+                    ? "Arme vide, culasse ouverte. Éjecte le chargeur vide : bouton du chargeur, ou fais-le glisser hors de l'arme"
+                    : "Vide l'arme : {Attack} jusqu'à ce qu'elle ne tire plus";
+            }
+
+            string[] Controls()
+            {
+                if (weapon.IsMagazineOut) return new[] { "spare_mag", "mag_body" };
+                if (magWasOut) return pistol ? new[] { "slide_stop", "slide" } : new[] { "bolt_catch", "handle" };
+                return a.MagRounds == 0 && a.Chamber != Chamber.Live ? new[] { "mag_release", "mag_body" } : null;
+            }
+
+            return new Lesson
+            {
+                Text = Text,
+                Controls = Controls,
+                Done = Refresh,
+                // Pas besoin de tirer tout un chargeur : il en reste trois au plus.
+                Begin = () => { if (!weapon.IsMagazineOut && a.MagRounds > 3) a.SetMagazine(3, null, MagKind.Good); },
+            };
+        }
+
+        private static Lesson Fixed(string text, string[] controls, Func<bool> done, Action begin = null)
+        {
+            return new Lesson { Text = () => text, Controls = () => controls, Done = done, Begin = begin };
+        }
+
         private static void AddSafetyLessons(List<Lesson> lessons, IMechanism a, string control, string onText, string offText)
         {
-            lessons.Add(new Lesson { Text = onText, Controls = new[] { control }, Done = () => a.Safe });
-            lessons.Add(new Lesson { Text = offText, Controls = new[] { control }, Done = () => !a.Safe });
+            lessons.Add(Fixed(onText, new[] { control }, () => a.Safe));
+            lessons.Add(Fixed(offText, new[] { control }, () => !a.Safe));
         }
     }
 }

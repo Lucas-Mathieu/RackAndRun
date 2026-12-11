@@ -26,7 +26,7 @@ Après la première porte, le premier tir provoque un incident scénarisé, une 
 | M16 | idem (arrêtoir de culasse ou levier d'armement), puis sélecteur sur sûreté et retour en tir |
 | M590 | débloquer l'incident, tirer et pomper, garnir le tube, pomper pour chambrer, sûreté mise puis retirée |
 
-Rien n'est automatisé pendant les leçons : les munitions d'entraînement (`RackRunWeapon.PracticeAmmo`) sont coupées à l'incident. Si le joueur cause un autre incident, son texte passe avant la leçon. Les leçons finies, la dernière porte s'ouvre quand ses trois cibles sont détruites. Derrière, la porte de fin de niveau (`LevelExit`, copie du Goal_Shrine du niveau 1) mène au 2e niveau (`Demo_WaterMap`) et termine le tutoriel.
+Rien n'est automatisé pendant les leçons : les munitions d'entraînement (`RackRunWeapon.PracticeAmmo`) sont coupées à l'incident. Si le joueur cause un autre incident, son texte passe avant la leçon. Les leçons finies, la dernière porte s'ouvre quand ses trois cibles sont détruites. Derrière, la porte de fin de niveau (`LevelExit`, copie du Goal_Shrine du niveau 1) mène au 1er niveau (`Demo_JungleMap`) et termine le tutoriel.
 
 ## Scène
 
@@ -70,7 +70,7 @@ Le système de mort habituel est utilisé, en vies infinies. Le tutoriel a trois
 1. donne l'arme si le joueur n'en avait pas (`WeaponZoneController.Equip()`) ;
 2. marque le tutoriel comme fait (`TutorialProgress`) ;
 3. déclenche l'événement C# `TutorialManager.TutorialCompleted` et l'UnityEvent **On Tutorial Completed** (Inspector, objet `Tutoriel`) ;
-4. la porte charge le 2e niveau (son champ **Next Scene**). Si le tutoriel est terminé par code (`CompleteTutorial()`), **Next Scene** du `TutorialManager` est chargée après **Next Scene Delay** (3 s).
+4. la porte charge le 1er niveau (son champ **Next Scene**). Si le tutoriel est terminé par code (`CompleteTutorial()`), **Next Scene** du `TutorialManager` est chargée après **Next Scene Delay** (3 s).
 
 Pour enchaîner sur autre chose (dialogue, cinématique, autre niveau) :
 

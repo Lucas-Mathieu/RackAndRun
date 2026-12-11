@@ -27,8 +27,8 @@ namespace RackAndRun.EditorTools
     {
         private const string ScenePath = "Assets/Scenes/Tutoriel_Jungle.unity";
         private const string SourceScene = "Assets/Scenes/Demo_JungleMap.unity";
-        // Scène chargée après le tutoriel (porte de fin) : le 2e niveau, celui de l'eau.
-        private const string NextScene = "Demo_WaterMap";
+        // Scène chargée après le tutoriel (porte de fin et bouton « Passer ») : le premier niveau.
+        private const string NextScene = "Demo_JungleMap";
 
         // Tracé, en cases de la grille (1 case = 1 m). Le sol est à y = Ground (cases pleines jusqu'à Ground - 1).
         private const int Ground = -4;
