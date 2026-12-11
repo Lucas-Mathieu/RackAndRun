@@ -107,7 +107,7 @@ MonoBehaviour:
   _sparkRiseSpeed: 1.5
   _effectDuration: 0.6
   _blinkFraction: 0.4
-  _pickupSound: 
+  _pickupSound: medkit_pickup
 --- !u!1 &9067321363214372057
 GameObject:
   m_ObjectHideFlags: 0

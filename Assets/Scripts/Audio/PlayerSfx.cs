@@ -43,6 +43,12 @@ namespace RackAndRun.Audio
         [SerializeField] private string _heartLostSound = "player_heart_lost";
         [Tooltip("Fin du clignotement d'invincibilité.")]
         [SerializeField] private string _invincibleEndSound = "player_invincible_end";
+        [Tooltip("Vie qui remonte (kit de soin).")]
+        [SerializeField] private string _healSound = "player_heal";
+        [Tooltip("Vie qui remonte jusqu'au maximum.")]
+        [SerializeField] private string _healFullSound = "player_heal_full";
+        [Tooltip("Retard du son de soin, pour qu'il suive le son du ramassage au lieu de le couvrir (s).")]
+        [SerializeField, Min(0f)] private float _healDelay = 0.12f;
 
         [Header("Mort (selon l'animation)")]
         [SerializeField] private string _deathSpikesSound = "player_death_spikes";
@@ -93,6 +99,7 @@ namespace RackAndRun.Audio
             if (_health != null)
             {
                 _health.Damaged += OnDamaged;
+                _health.Healed += OnHealed;
                 _health.Died += OnDied;
             }
         }
@@ -107,6 +114,7 @@ namespace RackAndRun.Audio
             if (_health != null)
             {
                 _health.Damaged -= OnDamaged;
+                _health.Healed -= OnHealed;
                 _health.Died -= OnDied;
             }
 
@@ -210,6 +218,12 @@ namespace RackAndRun.Audio
         private void OnJumped()
         {
             GameSfx.Play(_jumpSound, transform.position, _controller.Medium != null ? 0.6f : 1f);
+        }
+
+        private void OnHealed(float amount)
+        {
+            bool full = _health.Current >= _health.Max;
+            GameSfx.PlayDelayed(full ? _healFullSound : _healSound, transform.position, _healDelay);
         }
 
         private void OnDamaged(float amount)
