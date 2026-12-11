@@ -50,6 +50,8 @@ namespace RackAndRun.Cutscene
         [SerializeField] private CoinShower _coins;
         [Tooltip("Lumière dorée posée près du visage selon le plan (gros plan, image finale).")]
         [SerializeField] private Light _keyLight;
+        private bool _keyFollows;
+        private Vector3 _keyOffset;
 
         [Header("Plans")]
         [SerializeField] private Shot[] _shots = new Shot[6];
@@ -147,8 +149,8 @@ namespace RackAndRun.Cutscene
             _hero.Slump = 0.7f;
             _hero.Snap();
             SetFace(surprise: 0f, joy: 0f, sorrow: 0.3f, closed: 0f, tremble: 0f, snap: true);
-            // Il a la lanterne dans le dos : une lumière douce du côté de la caméra garde son visage lisible.
-            KeyLight(shot.CameraStart.position + Vector3.up * 0.6f, 2.2f);
+            // Il a la lanterne dans le dos : une lumière de trois quarts le suit et garde son visage lisible.
+            KeyFollow(new Vector3(0.9f, 0.8f, 0.9f), 1.2f);
             _audio.SetLoop("amb_cave", 0.55f, 0f);
             _audio.SetLoop("amb_lava", 0.3f, 0f);
 
@@ -194,10 +196,8 @@ namespace RackAndRun.Cutscene
         private IEnumerator Plan3()
         {
             Shot shot = BeginShot(2);
-            // Contre-jour de la porte : une lumière d'appoint côté caméra garde un peu de détail dans la silhouette.
-            Vector3 towardCamera = shot.CameraStart.position - shot.Marks[1].position;
-            towardCamera.y = 0f;
-            KeyLight(shot.Marks[1].position + towardCamera.normalized * 1.8f + Vector3.up * 1.6f, 1.2f, range: 3.5f, important: true);
+            // Contre-jour de la porte : une lumière de trois quarts garde du détail et du volume dans la silhouette.
+            KeyFollow(new Vector3(0.9f, 0.7f, 1.0f), 0.9f, range: 3f, important: true);
             Place(shot.Marks[0].position, shot.Marks[1].position - shot.Marks[0].position);
             _hero.Slump = 0.2f;
             _hero.Snap();
@@ -292,7 +292,7 @@ namespace RackAndRun.Cutscene
             Vector3 hips = new Vector3(spot.x, surface + 0.14f, spot.z);
             _hero.transform.SetPositionAndRotation(hips - rotation * new Vector3(0f, EndingHero.HipsHeight, 0f), rotation);
             SetFace(surprise: 0f, joy: 1f, sorrow: 0f, closed: 0.85f, tremble: 0f, snap: true);
-            KeyLight(_hero.HipsPosition + Vector3.up * 1.6f, 1.4f);
+            KeyFollow(new Vector3(1.0f, 1.2f, 0.6f), 1.4f);
             _coins.Rain(_hero.HipsPosition, 1.8f, 3f, 16f, 3f);
             _audio.Play("ending_coins_trickle", 0.7f);
             _audio.SetLoop("ending_gold_shimmer", 0.35f, 1f, "amb_crystals");
@@ -380,6 +380,7 @@ namespace RackAndRun.Cutscene
         // lampe sur le décor alentour.
         private void KeyLight(Vector3 position, float intensity, float range = 6f, bool important = false)
         {
+            _keyFollows = false;
             if (_keyLight == null)
             {
                 return;
@@ -390,6 +391,34 @@ namespace RackAndRun.Cutscene
             _keyLight.intensity = intensity;
             _keyLight.range = range;
             _keyLight.renderMode = important ? LightRenderMode.ForcePixel : LightRenderMode.Auto;
+        }
+
+        // Lumière principale de trois quarts qui suit le héros. Le décalage est donné par rapport à la caméra :
+        // x vers la droite de l'image, y vers le haut, z vers la caméra. De face, elle l'aplatissait ; de profil,
+        // elle laissait la moitié de la tête dans le noir.
+        private void KeyFollow(Vector3 offset, float intensity, float range = 6f, bool important = false)
+        {
+            KeyLight(Vector3.zero, intensity, range, important);
+            _keyFollows = intensity > 0f;
+            _keyOffset = offset;
+            PlaceKeyLight();
+        }
+
+        private void PlaceKeyLight()
+        {
+            if (!_keyFollows || _keyLight == null || _camera == null)
+            {
+                return;
+            }
+
+            Transform cam = _camera.transform;
+            Vector3 target = (_hero.HeadPosition + _hero.HipsPosition) * 0.5f;
+            Vector3 toCamera = cam.position - target;
+            toCamera.y = 0f;
+            Vector3 right = cam.right;
+            right.y = 0f;
+            _keyLight.transform.position = target + right.normalized * _keyOffset.x + Vector3.up * _keyOffset.y
+                + toCamera.normalized * _keyOffset.z;
         }
 
         private static IEnumerator Wait(float seconds)
@@ -534,6 +563,7 @@ namespace RackAndRun.Cutscene
 
             _shotTime += Time.deltaTime;
             UpdateCamera();
+            PlaceKeyLight();
 
             // Gouttes d'eau dans les galeries des trois premiers plans.
             if (_shotIndex <= 2 && Time.time >= _nextDrip)

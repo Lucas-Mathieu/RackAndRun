@@ -29,10 +29,10 @@ namespace RackAndRun.Cutscene.EditorTools
         private static readonly Color Gold = new Color(1f, 0.76f, 0.36f);
         private static readonly Color Flame = new Color(1f, 0.62f, 0.3f);
 
-        // Toutes les lampes du décor sont poussées d'autant, et leurs teintes chaudes rapprochées du blanc : la
-        // lumière fait ressortir les couleurs au lieu de tout teinter d'orange, et les ombres restent sombres.
-        private const float LightBoost = 1.7f;
-        private const float WarmToWhite = 0.2f;
+        // Toutes les lampes du décor sont un peu poussées, et leurs teintes chaudes à peine rapprochées du blanc.
+        // Plus fort, les murs sont trop éclairés et l'image tire vers le blanc.
+        private const float LightBoost = 1.25f;
+        private const float WarmToWhite = 0.1f;
 
         private static Material _rock, _rockDark, _floor, _brick, _brickFloor, _brickDark, _wood, _metal, _gold, _goldTrim;
         private static Material _treasureGlow, _lava, _coin, _sparkle, _glow, _glowOneSided, _shaft, _shadow;
@@ -813,8 +813,8 @@ namespace RackAndRun.Cutscene.EditorTools
             var bloom = Add<Bloom>(profile);
             // Halo réservé aux vraies sources de lumière : un bloom trop large voile toute l'image.
             bloom.threshold.Override(1f);
-            bloom.intensity.Override(0.55f);
-            bloom.scatter.Override(0.55f);
+            bloom.intensity.Override(0.4f);
+            bloom.scatter.Override(0.45f);
             bloom.tint.Override(Color.white);
 
             var tonemapping = Add<Tonemapping>(profile);
@@ -824,22 +824,18 @@ namespace RackAndRun.Cutscene.EditorTools
             vignette.intensity.Override(0.3f);
             vignette.smoothness.Override(0.45f);
 
+            // Pas de grain pendant la cinématique : il voile les murs et le héros. Il ne monte qu'à l'image figée.
             var grain = Add<FilmGrain>(profile);
             grain.type.Override(FilmGrainLookup.Thin1);
-            grain.intensity.Override(0.12f);
+            grain.intensity.Override(0f);
             grain.response.Override(0.8f);
 
             var color = Add<ColorAdjustments>(profile);
-            color.postExposure.Override(0.45f);
+            // Pas de split toning : ses ombres bleutées posaient un voile gris-blanc sur toute l'image.
+            color.postExposure.Override(0.3f);
             color.contrast.Override(22f);
-            color.saturation.Override(18f);
+            color.saturation.Override(10f);
             color.colorFilter.Override(Color.white);
-
-            // Ombres légèrement bleutées, hautes lumières chaudes.
-            var split = Add<SplitToning>(profile);
-            split.shadows.Override(new Color(0.42f, 0.52f, 0.68f));
-            split.highlights.Override(new Color(1f, 0.86f, 0.7f));
-            split.balance.Override(0f);
 
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
