@@ -237,6 +237,7 @@ namespace RackAndRun.Cutscene
             _mesh.uv = uvs;
             _mesh.SetTriangles(triangles, 0);
             _mesh.RecalculateNormals();
+            _mesh.RecalculateTangents();
             _mesh.RecalculateBounds();
             GetComponent<MeshFilter>().sharedMesh = _mesh;
             _builtPosition = transform.position;

@@ -77,6 +77,8 @@ namespace RackAndRun.Cutscene
             var vertices = new Vector3[24];
             var normals = new Vector3[24];
             var uvs = new Vector2[24];
+            // Tangentes : sans elles, le relief des normal maps partirait dans tous les sens.
+            var tangents = new Vector4[24];
             var triangles = new int[36];
             float k = _pixelsPerUnit / _texturePixels;
             Vector2 offset = _offsetPixels / _texturePixels;
@@ -99,6 +101,8 @@ namespace RackAndRun.Cutscene
                     vertices[b + c] = local;
                     normals[b + c] = n;
                     uvs[b + c] = new Vector2(Vector3.Dot(world, uWorld), Vector3.Dot(world, vWorld)) * k + offset;
+                    // L'axe u de la texture ; le signe -1 fait pointer la bitangente (normale × tangente) vers v.
+                    tangents[b + c] = new Vector4(u.x, u.y, u.z, -1f);
                 }
 
                 int t = f * 6;
@@ -114,6 +118,7 @@ namespace RackAndRun.Cutscene
             _mesh.vertices = vertices;
             _mesh.normals = normals;
             _mesh.uv = uvs;
+            _mesh.tangents = tangents;
             _mesh.triangles = triangles;
             _mesh.RecalculateBounds();
             GetComponent<MeshFilter>().sharedMesh = _mesh;

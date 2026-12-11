@@ -27,12 +27,14 @@ namespace RackAndRun.Cutscene.EditorTools
         private const string SoldierPrefab = "Assets/Art/Characters/Player/Soldier.prefab";
         
         private static readonly Color Gold = new Color(1f, 0.76f, 0.36f);
-        private static readonly Color Flame = new Color(1f, 0.62f, 0.3f);
+        // Lanternes et torches : le même jaune chaud que leur halo, pour que le mur qu'elles éclairent soit de la
+        // couleur de la flamme qu'on voit.
+        private static readonly Color Flame = new Color(1f, 0.74f, 0.38f);
 
-        // Toutes les lampes du décor sont un peu poussées, et leurs teintes chaudes à peine rapprochées du blanc.
-        // Plus fort, les murs sont trop éclairés et l'image tire vers le blanc.
+        // Toutes les lampes du décor sont un peu poussées. Plus fort, les murs sont trop éclairés ; et leurs teintes
+        // chaudes restent franches : blanchies, elles éclairaient les murs en beige sous une flamme jaune.
         private const float LightBoost = 1.25f;
-        private const float WarmToWhite = 0.1f;
+        private const float WarmToWhite = 0f;
 
         private static Material _rock, _rockDark, _floor, _brick, _brickFloor, _brickDark, _wood, _metal, _gold, _goldTrim;
         private static Material _treasureGlow, _lava, _coin, _sparkle, _glow, _glowOneSided, _shaft, _shadow;
@@ -124,6 +126,79 @@ namespace RackAndRun.Cutscene.EditorTools
             {
                 Import(n, FilterMode.Bilinear, TextureWrapMode.Clamp, false);
             }
+
+            // Relief des murs, du sol, du bois et de l'or, tiré du pixel art lui-même.
+            GenerateNormalMap("Ending_Rock", 2.5f);
+            GenerateNormalMap("Ending_RockDark", 2.5f);
+            GenerateNormalMap("Ending_Brick", 2.5f);
+            GenerateNormalMap("Ending_BrickDark", 2.5f);
+            GenerateNormalMap("Ending_Wood", 2f);
+            GenerateNormalMap("Ending_Gold", 2.5f);
+        }
+
+        // Normal map tirée de la luminosité du pixel art : les pierres et les briques claires ressortent, les joints
+        // sombres se creusent. Avec un filtrage au pixel près, chaque pixel accroche la lumière à sa façon : c'est ce
+        // qui donne leur texture aux murs quand une lampe les éclaire. Le fichier n'est réécrit que s'il change.
+        private static void GenerateNormalMap(string name, float strength)
+        {
+            string source = TexDir + name + ".png";
+            string target = TexDir + name + "_Normal.png";
+            var albedo = new Texture2D(2, 2);
+            albedo.LoadImage(File.ReadAllBytes(source));
+            int w = albedo.width;
+            int h = albedo.height;
+            Color32[] pixels = albedo.GetPixels32();
+            Object.DestroyImmediate(albedo);
+
+            // Hauteur = luminosité, ramenée entre 0 et 1 pour que les textures sombres aient autant de relief.
+            var height = new float[pixels.Length];
+            float min = 1f;
+            float max = 0f;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float l = (0.2126f * pixels[i].r + 0.7152f * pixels[i].g + 0.0722f * pixels[i].b) / 255f;
+                height[i] = l;
+                min = Mathf.Min(min, l);
+                max = Mathf.Max(max, l);
+            }
+
+            float range = Mathf.Max(max - min, 0.0001f);
+            // La texture se répète : les voisins se prennent de l'autre côté du bord.
+            float H(int x, int y) => (height[(y + h) % h * w + (x + w) % w] - min) / range;
+
+            var normals = new Color32[pixels.Length];
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    // Filtre de Sobel ; les lignes de la texture vont du bas vers le haut, comme l'axe v.
+                    float dx = H(x + 1, y - 1) + 2f * H(x + 1, y) + H(x + 1, y + 1)
+                        - H(x - 1, y - 1) - 2f * H(x - 1, y) - H(x - 1, y + 1);
+                    float dy = H(x - 1, y + 1) + 2f * H(x, y + 1) + H(x + 1, y + 1)
+                        - H(x - 1, y - 1) - 2f * H(x, y - 1) - H(x + 1, y - 1);
+                    Vector3 n = new Vector3(-dx * strength / 8f, -dy * strength / 8f, 1f).normalized;
+                    normals[y * w + x] = new Color32((byte)Mathf.RoundToInt((n.x * 0.5f + 0.5f) * 255f),
+                        (byte)Mathf.RoundToInt((n.y * 0.5f + 0.5f) * 255f), (byte)Mathf.RoundToInt((n.z * 0.5f + 0.5f) * 255f), 255);
+                }
+            }
+
+            var map = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            map.SetPixels32(normals);
+            byte[] png = map.EncodeToPNG();
+            Object.DestroyImmediate(map);
+            if (!File.Exists(target) || !File.ReadAllBytes(target).SequenceEqual(png))
+            {
+                File.WriteAllBytes(target, png);
+                AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceSynchronousImport);
+            }
+
+            var importer = (TextureImporter)AssetImporter.GetAtPath(target);
+            importer.textureType = TextureImporterType.NormalMap;
+            importer.filterMode = FilterMode.Point;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.mipmapEnabled = true;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
         }
 
         private static void Import(string name, FilterMode filter, TextureWrapMode wrap, bool mips)
@@ -153,16 +228,16 @@ namespace RackAndRun.Cutscene.EditorTools
         {
             Directory.CreateDirectory(MatDir);
             Directory.CreateDirectory(HeroMatDir);
-            _rock = Lit("Ending_Rock", Tex("Ending_Rock"), new Color(0.9f, 0.84f, 0.78f));
-            _rockDark = Lit("Ending_RockDark", Tex("Ending_RockDark"), Color.white);
-            _floor = Lit("Ending_Floor", Tex("Ending_Rock"), new Color(0.62f, 0.56f, 0.5f));
-            _brick = Lit("Ending_Brick", Tex("Ending_Brick"), Color.white);
-            _brickFloor = Lit("Ending_BrickFloor", Tex("Ending_Brick"), new Color(0.66f, 0.58f, 0.5f));
-            _brickDark = Lit("Ending_BrickDark", Tex("Ending_BrickDark"), Color.white);
-            _wood = Lit("Ending_Wood", Tex("Ending_Wood"), Color.white);
+            _rock = Lit("Ending_Rock", Tex("Ending_Rock"), new Color(0.9f, 0.84f, 0.78f), normalMap: Tex("Ending_Rock_Normal"));
+            _rockDark = Lit("Ending_RockDark", Tex("Ending_RockDark"), Color.white, normalMap: Tex("Ending_RockDark_Normal"));
+            _floor = Lit("Ending_Floor", Tex("Ending_Rock"), new Color(0.62f, 0.56f, 0.5f), normalMap: Tex("Ending_Rock_Normal"));
+            _brick = Lit("Ending_Brick", Tex("Ending_Brick"), Color.white, normalMap: Tex("Ending_Brick_Normal"));
+            _brickFloor = Lit("Ending_BrickFloor", Tex("Ending_Brick"), new Color(0.66f, 0.58f, 0.5f), normalMap: Tex("Ending_Brick_Normal"));
+            _brickDark = Lit("Ending_BrickDark", Tex("Ending_BrickDark"), Color.white, normalMap: Tex("Ending_BrickDark_Normal"));
+            _wood = Lit("Ending_Wood", Tex("Ending_Wood"), Color.white, normalMap: Tex("Ending_Wood_Normal"));
             _metal = Lit("Ending_Metal", null, new Color(0.2f, 0.2f, 0.24f));
             _gold = Lit("Ending_Gold", Tex("Ending_Gold"), new Color(1f, 0.95f, 0.85f), emission: new Color(0.42f, 0.27f, 0.06f),
-                emissionMap: Tex("Ending_Gold"), specular: new Color(1f, 0.85f, 0.45f));
+                emissionMap: Tex("Ending_Gold"), specular: new Color(1f, 0.85f, 0.45f), normalMap: Tex("Ending_Gold_Normal"));
             _goldTrim = Lit("Ending_GoldTrim", null, new Color(0.95f, 0.7f, 0.25f), emission: new Color(0.12f, 0.07f, 0.01f),
                 specular: new Color(1f, 0.85f, 0.5f));
             _treasureGlow = Lit("Ending_TreasureGlow", Tex("Ending_Gold"), Color.white, emission: new Color(3.2f, 2.3f, 0.9f),
@@ -171,9 +246,11 @@ namespace RackAndRun.Cutscene.EditorTools
             _coin = Lit("Ending_CoinCard", Tex("Ending_Coin"), Color.white, cutout: true, doubleSided: true,
                 emission: new Color(0.35f, 0.24f, 0.06f), emissionMap: Tex("Ending_Coin"));
             _sparkle = Particle("Ending_Sparkle", Tex("Ending_Sparkle"), new Color(3f, 2.6f, 1.6f, 1f), additive: true);
-            _glow = Particle("Ending_Glow", Tex("Ending_Glow"), new Color(1.6f, 1.1f, 0.45f, 0.55f), additive: true);
-            _glowOneSided = Particle("Ending_GlowOneSided", Tex("Ending_Glow"), new Color(1.6f, 1.1f, 0.45f, 0.55f), additive: true, oneSided: true);
-            _shaft = Particle("Ending_Shaft", Tex("Ending_Shaft"), new Color(1f, 0.75f, 0.35f, 0.16f), additive: true);
+            // Halos et rayons orangés : en s'additionnant, le rouge sature et le vert le rattrape. Plus jaunes, ils
+            // finissaient vert-jaune par-dessus les murs chauds.
+            _glow = Particle("Ending_Glow", Tex("Ending_Glow"), new Color(1.4f, 0.68f, 0.2f, 0.5f), additive: true);
+            _glowOneSided = Particle("Ending_GlowOneSided", Tex("Ending_Glow"), new Color(1.4f, 0.68f, 0.2f, 0.5f), additive: true, oneSided: true);
+            _shaft = Particle("Ending_Shaft", Tex("Ending_Shaft"), new Color(1f, 0.58f, 0.2f, 0.14f), additive: true);
             _shadow = Particle("Ending_BlobShadow", Tex("Ending_Glow"), new Color(0f, 0f, 0f, 0.55f), additive: false);
         }
 
@@ -199,7 +276,8 @@ namespace RackAndRun.Cutscene.EditorTools
         }
 
         private static Material Lit(string name, Texture texture, Color color, bool cutout = false, bool doubleSided = false,
-            Color? emission = null, Texture emissionMap = null, Color? specular = null, string dir = MatDir)
+            Color? emission = null, Texture emissionMap = null, Color? specular = null, string dir = MatDir,
+            Texture normalMap = null)
         {
             Material m = LoadOrCreate(dir + name + ".mat", "Universal Render Pipeline/Simple Lit");
             m.SetTexture("_BaseMap", texture);
@@ -230,6 +308,16 @@ namespace RackAndRun.Cutscene.EditorTools
             {
                 m.SetColor("_EmissionColor", Color.black);
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            }
+
+            m.SetTexture("_BumpMap", normalMap);
+            if (normalMap != null)
+            {
+                m.EnableKeyword("_NORMALMAP");
+            }
+            else
+            {
+                m.DisableKeyword("_NORMALMAP");
             }
 
             if (specular.HasValue)

@@ -197,7 +197,7 @@ namespace RackAndRun.Cutscene
         {
             Shot shot = BeginShot(2);
             // Contre-jour de la porte : une lumière de trois quarts garde du détail et du volume dans la silhouette.
-            KeyFollow(new Vector3(0.9f, 0.7f, 1.0f), 0.9f, range: 3f, important: true);
+            KeyFollow(new Vector3(0.9f, 0.7f, 1.0f), 0.9f);
             Place(shot.Marks[0].position, shot.Marks[1].position - shot.Marks[0].position);
             _hero.Slump = 0.2f;
             _hero.Snap();
@@ -233,7 +233,7 @@ namespace RackAndRun.Cutscene
             SetFace(surprise: 0.9f, joy: 0f, sorrow: 0f, closed: 0f, tremble: 0f, snap: true);
             // Lumière douce venue du trésor, un peu du côté de la caméra pour modeler le visage.
             Vector3 heroRight = Vector3.Cross(Vector3.up, _hero.Forward);
-            KeyLight(_hero.HeadPosition + _hero.Forward * 0.8f - heroRight * 0.35f + Vector3.up * 0.3f, 1.2f);
+            KeyLight(_hero.HeadPosition + _hero.Forward * 0.8f - heroRight * 0.35f + Vector3.up * 0.3f, 0.6f, range: 2f);
             _audio.SetLoop("amb_cave", 0.12f, 1f);
 
             yield return Wait(0.9f);
@@ -375,10 +375,11 @@ namespace RackAndRun.Cutscene
             }
         }
 
-        // URP en Forward ne garde que 4 lumières par objet : devant la porte, celles de la salle passent avant
-        // l'appoint. « important » le fait passer en premier ; une portée courte évite qu'il prenne la place d'une
-        // lampe sur le décor alentour.
-        private void KeyLight(Vector3 position, float intensity, float range = 6f, bool important = false)
+        // URP en Forward ne garde que 4 lumières par objet, et le héros est souvent à portée de 6 ou 7 lampes : sans
+        // priorité, la lumière du héros comptait ou non selon les images (visage tantôt orangé, tantôt jaune brûlé).
+        // Elle est donc toujours « importante », avec une portée courte pour ne pas prendre la place d'une lampe sur
+        // le décor alentour.
+        private void KeyLight(Vector3 position, float intensity, float range = 2.6f, bool important = true)
         {
             _keyFollows = false;
             if (_keyLight == null)
@@ -396,9 +397,9 @@ namespace RackAndRun.Cutscene
         // Lumière principale de trois quarts qui suit le héros. Le décalage est donné par rapport à la caméra :
         // x vers la droite de l'image, y vers le haut, z vers la caméra. De face, elle l'aplatissait ; de profil,
         // elle laissait la moitié de la tête dans le noir.
-        private void KeyFollow(Vector3 offset, float intensity, float range = 6f, bool important = false)
+        private void KeyFollow(Vector3 offset, float intensity)
         {
-            KeyLight(Vector3.zero, intensity, range, important);
+            KeyLight(Vector3.zero, intensity);
             _keyFollows = intensity > 0f;
             _keyOffset = offset;
             PlaceKeyLight();
