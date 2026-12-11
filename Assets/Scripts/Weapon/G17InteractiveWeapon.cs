@@ -142,6 +142,36 @@ namespace RackAndRun.Weapon
         public override bool IsHeldOpen => _a != null && _a.SlideStop != null && _a.SlideStop.Holding;
         public override string ModeLabel => "SEMI-AUTO";
         public override Vector3 MagInsertAxisLocal => MagAxis;
+        public override WeaponVisualState GetVisualState()
+        {
+            float slide = _a != null && G17Action.Stroke > 1e-6
+                ? Mathf.Clamp01((float)(_a.S / G17Action.Stroke))
+                : 0f;
+            var magPhase = _looseMag.Current;
+            bool inWeapon = !MagOut || magPhase == LooseMagazine.Phase.OnRail;
+            bool spareCarried = _spareMag != null && _spareMag.Current == SpareMagazine.Phase.Carried;
+            bool heldInHand = spareCarried || (MagOut && (magPhase == LooseMagazine.Phase.UnderWell
+                || magPhase == LooseMagazine.Phase.Carried || magPhase == LooseMagazine.Phase.Returning));
+
+            WeaponHandActivity activity = WeaponHandActivity.None;
+            if (_draggingJammed) activity = WeaponHandActivity.JamClear;
+            else if (_draggingSlide) activity = WeaponHandActivity.Slide;
+            else if (_draggingMag || spareCarried || heldInHand) activity = WeaponHandActivity.Magazine;
+            else if (_stopDownTimer > 0f || (_a != null && _a.StopUp)) activity = WeaponHandActivity.BoltCatch;
+            else if (MagButtonHold > 0f) activity = WeaponHandActivity.MagButton;
+
+            return new WeaponVisualState
+            {
+                SlideProgress = slide,
+                MagazineInWeapon = inWeapon,
+                MagazineHeldInHand = heldInHand,
+                MagazineInsertProgress = 1f - MagSlideT,
+                MagazineUnseated = _magUnseated,
+                HandActivity = activity,
+                Malfunction = ActiveMalfunction
+            };
+        }
+
         public override MalfunctionType[] SupportedMalfunctions => G17Malfunctions;
 
         public override string AmmoLabel
@@ -822,7 +852,10 @@ namespace RackAndRun.Weapon
                     MagOut = true;
                     _magUnseated = false;
                     if (_droppedMagRounds <= 0)
+                    {
                         _looseMag.Eject(keepOffset: _looseMag.IsFree);
+                        NotifyMagazineDropped();
+                    }
                     else if (_looseMag.IsFree)
                         _looseMag.Release(backToWell: _spareMag != null && _spareMag.IsOffered);
                 }
@@ -954,7 +987,10 @@ namespace RackAndRun.Weapon
         {
             float lift = _spareMag.Offset.x;
             if (_looseMag.IsVisibleOut)
+            {
                 _spareMag.DiscardAs(MagAxis * (MagDropMeters - _magDropNow) + _looseMag.Offset);
+                NotifyMagazineDropped();
+            }
             else
                 _spareMag.Hide();
 
@@ -1066,7 +1102,7 @@ namespace RackAndRun.Weapon
                 PlaySfx(WeaponSfxId.RoundClick, 0.5f);
                 var go = CloneRoundVisual(true, "Cleared_9mm_DoubleFeed");
                 Vector3 vel = pullDirLocal.normalized * 1.2f + new Vector3(0.8f, 0.5f, 0f);
-                SpawnFlyingCase(go, HeadRest + Back * 0.020f + pullDirLocal, Quaternion.identity, vel, new Vector3(5f, 7f, 3f), new Vector3(0f, 0f, 0.012f));
+                SpawnFlyingCase(go, HeadRest + Back * 0.020f + pullDirLocal, Quaternion.identity, vel, new Vector3(5f, 7f, 3f), new Vector3(0f, 0f, 0.012f), live: true);
             }
             ClearReportedMalfunction("Double alimentation dégagée à la main !");
         }
@@ -1112,7 +1148,11 @@ namespace RackAndRun.Weapon
                 // Chargeur vide : il tombe hors de l'écran. S'il reste des cartouches, il reste en main sous le puits
                 // et peut être remis tel quel. Dans les deux cas un chargeur plein arrive en bas de la vue (PoseMagazine).
                 if (_droppedMagRounds > 0) _looseMag.HoldAtWell();
-                else _looseMag.Eject();
+                else
+                {
+                    _looseMag.Eject();
+                    NotifyMagazineDropped();
+                }
                 _magUnseated = false;
                 _stackHold = 0f;
                 if (_doubleFeedActive && _a.Breech != null)
@@ -1659,7 +1699,7 @@ namespace RackAndRun.Weapon
             Vector3 localVel = new Vector3((float)-vy, (float)vz, (float)vx);
             if (localVel.magnitude < 0.7f) localVel = new Vector3(1.8f, 1.5f, -0.7f);
             Vector3 comLocal = new Vector3(0f, 0f, (float)(G.CaseCentreMm * 0.001));
-            SpawnFlyingCase(rootGo, head, rot, localVel, CaseAxisU * (float)spin, comLocal);
+            SpawnFlyingCase(rootGo, head, rot, localVel, CaseAxisU * (float)spin, comLocal, live);
             for (int i = 0; i < _roundR.Length; i++) _roundR[i].enabled = false;
         }
     }

@@ -234,6 +234,34 @@ namespace RackAndRun.Weapon
         protected override IReadOnlyDictionary<WeaponSfxId, string> WeaponSoundStems => SoundStems;
         protected override float DefaultRearLoudSpeed => 2f;
         protected override float DefaultHomeLoudSpeed => 2f;
+        public override WeaponVisualState GetVisualState()
+        {
+            float pump = _a != null && M590Action.Stroke > 1e-6
+                ? Mathf.Clamp01((float)(_a.Forend.X / M590Action.Stroke))
+                : 0f;
+            bool loading = _carriedRound != null || TubeInserting || _insert == InsertKind.ToElevator;
+            float loadProgress = TubeInserting ? Mathf.Clamp01(_tubePushU)
+                : _insert == InsertKind.ToElevator ? Mathf.Clamp01(_insertT)
+                : (_carriedRound != null ? 0.25f : 0f);
+
+            WeaponHandActivity activity = WeaponHandActivity.None;
+            if (_draggingJammed) activity = WeaponHandActivity.JamClear;
+            else if (_pumpStrokeActive) activity = WeaponHandActivity.Slide;
+            else if (loading) activity = WeaponHandActivity.ShellLoad;
+            else if (_leverHoldTimer > 0f) activity = WeaponHandActivity.BoltCatch;
+
+            return new WeaponVisualState
+            {
+                SlideProgress = pump,
+                MagazineInWeapon = true,
+                MagazineInsertProgress = 1f,
+                LoadingShell = loading,
+                ShellLoadProgress = loadProgress,
+                HandActivity = activity,
+                Malfunction = ActiveMalfunction
+            };
+        }
+
         public override MalfunctionType[] SupportedMalfunctions => M590Malfunctions;
 
         public override string AmmoLabel
@@ -1088,7 +1116,7 @@ namespace RackAndRun.Weapon
             StopJamDrag();
             if (_a.TakeHanging() == null) return;
             PlaySfx(WeaponSfxId.RoundClick, 0.5f);
-            SpawnFlyingCase(CloneShellVisual(true), at, rot, new Vector3(0.9f, 0.5f, -0.4f), new Vector3(2f, 5f, 3f), Vector3.forward * LiveCentre);
+            SpawnFlyingCase(CloneShellVisual(true), at, rot, new Vector3(0.9f, 0.5f, -0.4f), new Vector3(2f, 5f, 3f), Vector3.forward * LiveCentre, live: true);
         }
 
         // Double alimentation : la cartouche de l'élévateur. Élévateur baissé, elle est dans l'axe du tube : on l'y
@@ -1132,7 +1160,7 @@ namespace RackAndRun.Weapon
                 StopJamDrag();
                 if (!_a.ClearUnder(outOfThePort: true)) return;
                 PlaySfx(WeaponSfxId.RoundClick, 0.5f);
-                SpawnFlyingCase(CloneShellVisual(true), at + clamped, rot, new Vector3(0.4f, -0.8f, -0.2f), new Vector3(3f, 2f, 5f), Vector3.forward * LiveCentre);
+                SpawnFlyingCase(CloneShellVisual(true), at + clamped, rot, new Vector3(0.4f, -0.8f, -0.2f), new Vector3(3f, 2f, 5f), Vector3.forward * LiveCentre, live: true);
                 ClearReportedMalfunction("Cartouche dégagée par le bas — pompe libérée !");
             }
         }
@@ -1158,7 +1186,7 @@ namespace RackAndRun.Weapon
             Vector3 vel = pullDirLocal.sqrMagnitude > 1e-4f
                 ? pullDirLocal.normalized * 1.4f + new Vector3(0.9f, 0.5f, 0f)
                 : new Vector3(1.6f, 0.8f, -0.6f);
-            SpawnFlyingCase(go, Head + Back * (float)_a.Bolt.X + pullDirLocal, Quaternion.AngleAxis(-65f, Vector3.right), vel, new Vector3(4f, 6f, 3f), Vector3.forward * HullCentre);
+            SpawnFlyingCase(go, Head + Back * (float)_a.Bolt.X + pullDirLocal, Quaternion.AngleAxis(-65f, Vector3.right), vel, new Vector3(4f, 6f, 3f), Vector3.forward * HullCentre, live: false);
             ClearReportedMalfunction("Cheminée résolue !");
         }
 
@@ -1911,7 +1939,7 @@ namespace RackAndRun.Weapon
             Quaternion localRot = Quaternion.Inverse(transform.rotation) * go.transform.rotation;
             Vector3 localVel = _flyWay * _flyV;
             Vector3 localSpin = Vector3.up * (_flyYaw * _flyV);
-            SpawnFlyingCase(go, localPos, localRot, localVel, localSpin, Vector3.forward * HullCom);
+            SpawnFlyingCase(go, localPos, localRot, localVel, localSpin, Vector3.forward * HullCom, _ejLive);
         }
 
         static float LerpTbl(float[] xs, float[] ys, float x)

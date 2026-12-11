@@ -5,6 +5,34 @@ using UnityEngine;
 
 namespace RackAndRun.Weapon
 {
+    public enum WeaponHandActivity
+    {
+        None,
+        Slide,
+        ChargingHandle,
+        Magazine,
+        MagButton,
+        BoltCatch,
+        ForwardAssist,
+        PortCover,
+        ShellLoad,
+        JamClear
+    }
+
+    public struct WeaponVisualState
+    {
+        public float SlideProgress;
+        public float ChargingHandleProgress;
+        public bool MagazineInWeapon;
+        public bool MagazineHeldInHand;
+        public float MagazineInsertProgress;
+        public bool MagazineUnseated;
+        public bool LoadingShell;
+        public float ShellLoadProgress;
+        public WeaponHandActivity HandActivity;
+        public MalfunctionType Malfunction;
+    }
+
     public enum ControlKind
     {
         Trigger,
@@ -108,6 +136,8 @@ namespace RackAndRun.Weapon
         public event Action<WeaponState> OnWeaponStateChanged;
         public event Action<MalfunctionType, string> OnMalfunctionTriggered;
         public event Action<MalfunctionType> OnMalfunctionCleared;
+        public event Action<bool> OnCaseEjected;
+        public event Action OnMagazineDropped;
 
         readonly List<Transform> _fixHighlightBuf = new List<Transform>();
         float _recentShotTimer;
@@ -491,6 +521,25 @@ namespace RackAndRun.Weapon
 
         public virtual bool IsHeldOpen => false;
 
+        public virtual WeaponVisualState GetVisualState()
+        {
+            float slide = Action != null && Action.Stroke > 1e-6
+                ? Mathf.Clamp01((float)(Action.S / Action.Stroke))
+                : 0f;
+            return new WeaponVisualState
+            {
+                SlideProgress = slide,
+                MagazineInWeapon = !MagOut,
+                MagazineInsertProgress = 1f - MagSlideT,
+                Malfunction = ActiveMalfunction
+            };
+        }
+
+        protected void NotifyMagazineDropped()
+        {
+            OnMagazineDropped?.Invoke();
+        }
+
         protected virtual void HookActionEvents()
         {
             if (Action == null) return;
@@ -580,7 +629,7 @@ namespace RackAndRun.Weapon
             t.SetPositionAndRotation(_baseWorldPos + undo * (t.position - transform.position), undo * t.rotation);
         }
 
-        protected void SpawnFlyingCase(GameObject visualClone, Vector3 localPos, Quaternion localRot, Vector3 localVel, Vector3 localAngVelRad, Vector3 comLocal = default)
+        protected void SpawnFlyingCase(GameObject visualClone, Vector3 localPos, Quaternion localRot, Vector3 localVel, Vector3 localAngVelRad, Vector3 comLocal = default, bool live = false)
         {
             if (!visualClone) return;
             visualClone.transform.SetPositionAndRotation(transform.TransformPoint(localPos), transform.rotation * localRot);
@@ -593,6 +642,7 @@ namespace RackAndRun.Weapon
                 AngVelDeg = transform.TransformDirection(localAngVelRad) * Mathf.Rad2Deg,
                 Age = 0f
             });
+            OnCaseEjected?.Invoke(live);
         }
 
         protected virtual void Update()

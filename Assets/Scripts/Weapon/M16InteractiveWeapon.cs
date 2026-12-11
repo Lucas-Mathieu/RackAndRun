@@ -201,6 +201,42 @@ namespace RackAndRun.Weapon
         protected override float DefaultRearLoudSpeed => 3f;
         protected override float DefaultHomeLoudSpeed => 3.5f;
         public override bool IsHeldOpen => _a != null && _a.BoltCatch != null && _a.BoltCatch.Holding;
+        public override WeaponVisualState GetVisualState()
+        {
+            float slide = _a != null && M16Action.Stroke > 1e-6
+                ? Mathf.Clamp01((float)(_a.S / M16Action.Stroke))
+                : 0f;
+            float handle = _a != null && M16Action.Stroke > 1e-6
+                ? Mathf.Clamp01((float)(_a.ChargingHandle.X / M16Action.Stroke))
+                : 0f;
+            var magPhase = _looseMag.Current;
+            bool inWeapon = !MagOut || magPhase == LooseMagazine.Phase.OnRail;
+            bool spareCarried = _spareMag != null && _spareMag.Current == SpareMagazine.Phase.Carried;
+            bool heldInHand = spareCarried || (MagOut && (magPhase == LooseMagazine.Phase.UnderWell
+                || magPhase == LooseMagazine.Phase.Carried || magPhase == LooseMagazine.Phase.Returning));
+
+            WeaponHandActivity activity = WeaponHandActivity.None;
+            if (_draggingJammed) activity = WeaponHandActivity.JamClear;
+            else if (_draggingHandle) activity = WeaponHandActivity.ChargingHandle;
+            else if (_draggingMag || spareCarried || heldInHand) activity = WeaponHandActivity.Magazine;
+            else if (_assistHoldTimer > 0f) activity = WeaponHandActivity.ForwardAssist;
+            else if (_releaseTimer > 0f || (_a != null && _a.CatchPressed)) activity = WeaponHandActivity.BoltCatch;
+            else if (_closingCover || _openingCover) activity = WeaponHandActivity.PortCover;
+            else if (MagButtonHold > 0f) activity = WeaponHandActivity.MagButton;
+
+            return new WeaponVisualState
+            {
+                SlideProgress = slide,
+                ChargingHandleProgress = handle,
+                MagazineInWeapon = inWeapon,
+                MagazineHeldInHand = heldInHand,
+                MagazineInsertProgress = 1f - MagSlideT,
+                MagazineUnseated = _magUnseated,
+                HandActivity = activity,
+                Malfunction = ActiveMalfunction
+            };
+        }
+
         public override MalfunctionType[] SupportedMalfunctions => M16Malfunctions;
         public override bool IsPassiveRiskActive => _a != null && _a.CoverDeg > 15.0;
         public override string PassiveRiskReason => "Cache-poussière OUVERT (+risque passif)";
@@ -965,7 +1001,10 @@ namespace RackAndRun.Weapon
                     MagOut = true;
                     _magUnseated = false;
                     if (_droppedMagRounds <= 0)
+                    {
                         _looseMag.Eject(keepOffset: _looseMag.IsFree);
+                        NotifyMagazineDropped();
+                    }
                     else if (_looseMag.IsFree)
                         _looseMag.Release(backToWell: _spareMag != null && _spareMag.IsOffered);
                 }
@@ -1101,7 +1140,10 @@ namespace RackAndRun.Weapon
             Vector3 axis = MagInsertAxisLocal.normalized;
             float lift = _spareMag.Offset.x;
             if (_looseMag.IsVisibleOut)
+            {
                 _spareMag.DiscardAs(axis * (MagDropMeters - _magDropNow) + _looseMag.Offset);
+                NotifyMagazineDropped();
+            }
             else
                 _spareMag.Hide();
 
@@ -1219,7 +1261,7 @@ namespace RackAndRun.Weapon
                 var mr = go.AddComponent<MeshRenderer>();
                 if (_roundRenderer) mr.sharedMaterials = _roundRenderer.sharedMaterials;
                 Vector3 vel = pullDirLocal.normalized * 1.4f + new Vector3(0.9f, 0.5f, 0f);
-                SpawnFlyingCase(go, _round.Pos + Back * 0.035f + pullDirLocal, _round.Rot, vel, new Vector3(4f, 6f, 3f), new Vector3(0f, 0f, 0.024f));
+                SpawnFlyingCase(go, _round.Pos + Back * 0.035f + pullDirLocal, _round.Rot, vel, new Vector3(4f, 6f, 3f), new Vector3(0f, 0f, 0.024f), live: true);
             }
             ClearReportedMalfunction("Double alimentation dégagée à la main !");
         }
@@ -1302,7 +1344,11 @@ namespace RackAndRun.Weapon
                 // Chargeur vide : il tombe hors de l'écran. S'il reste des cartouches, il reste en main sous le puits
                 // et peut être remis tel quel. Dans les deux cas un chargeur plein arrive en bas à gauche (PoseMagazine).
                 if (_droppedMagRounds > 0) _looseMag.HoldAtWell();
-                else _looseMag.Eject();
+                else
+                {
+                    _looseMag.Eject();
+                    NotifyMagazineDropped();
+                }
                 _magUnseated = false;
                 _stackHold = 0f;
                 // La double alimentation bloque toujours la chambre une fois le chargeur sorti : le joueur doit retirer
@@ -2036,7 +2082,7 @@ namespace RackAndRun.Weapon
             Vector3 localVel = new Vector3((float)vx, (float)vy, (float)vz);
             if (localVel.magnitude < 0.8f) localVel = new Vector3(2.4f, 1.0f, -1.6f);
             Vector3 comLocal = new Vector3(0f, 0f, (float)M16Action.CaseCentre);
-            SpawnFlyingCase(go, pos, rot, localVel, CaseAxis * (float)spin, comLocal);
+            SpawnFlyingCase(go, pos, rot, localVel, CaseAxis * (float)spin, comLocal, live);
             if (_roundRenderer) _roundRenderer.enabled = false;
         }
 

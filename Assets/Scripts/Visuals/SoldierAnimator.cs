@@ -38,6 +38,11 @@ namespace RackAndRun.Visuals
         [SerializeField, Range(0f, 0.4f)] private float _crouchHipDrop = 0.28f;
         [SerializeField, Range(0f, 45f)] private float _crouchLean = 25f;
 
+        [Header("Saut et chute")]
+        [SerializeField] private float _jumpKneeLift = 42f;
+        [SerializeField] private float _jumpShinBend = 65f;
+        [SerializeField] private float _fallLegTrail = 20f;
+
         [Tooltip("Vitesse de passage d'une pose à l'autre.")]
         [SerializeField, Min(1f)] private float _blendSpeed = 14f;
 
@@ -50,6 +55,7 @@ namespace RackAndRun.Visuals
         private float _phase;
         private float _run;
         private float _crouch;
+        private float _air;
 
         // Articulation et sa pose de repos, pour poser les angles par-dessus sans dériver.
         private class Joint
@@ -108,6 +114,7 @@ namespace RackAndRun.Visuals
             float blend = 1f - Mathf.Exp(-_blendSpeed * dt);
             _run = Mathf.Lerp(_run, running ? Mathf.Clamp01(speed / _fullStrideSpeed) : 0f, blend);
             _crouch = Mathf.Lerp(_crouch, _controller.IsCrouching ? 1f : 0f, blend);
+            _air = Mathf.Lerp(_air, _controller.IsGrounded ? 0f : 1f, blend);
 
             if (running)
             {
@@ -117,12 +124,18 @@ namespace RackAndRun.Visuals
             float s = Mathf.Sin(_phase);
             float run = _run;
             float crouch = _crouch;
+            float air = _air;
+            bool rising = _controller.Velocity.y > 0.5f;
 
-            // Jambe côté caméra (R) : genou levé en avant. Jambe opposée (L) : genou au sol.
-            float thighR = run * _legSwing * s + crouch * 75f;
-            float thighL = -run * _legSwing * s - crouch * 5f;
-            float shinR = -run * _kneeBend * Mathf.Max(0f, -Mathf.Cos(_phase)) - crouch * 138f;
-            float shinL = -run * _kneeBend * Mathf.Max(0f, Mathf.Cos(_phase)) - crouch * 95f;
+            // Jambe côté caméra (R) : genou levé en avant. Jambe opposée (L) : genou au sol ou en retrait en saut.
+            float airThighR = rising ? _jumpKneeLift : -_fallLegTrail * 0.5f;
+            float airThighL = rising ? -_fallLegTrail : _jumpKneeLift * 0.45f;
+            float airShin = -_jumpShinBend * (rising ? 1f : 0.6f);
+
+            float thighR = run * _legSwing * s + crouch * 75f + air * airThighR;
+            float thighL = -run * _legSwing * s - crouch * 5f + air * airThighL;
+            float shinR = -run * _kneeBend * Mathf.Max(0f, -Mathf.Cos(_phase)) - crouch * 138f + air * airShin;
+            float shinL = -run * _kneeBend * Mathf.Max(0f, Mathf.Cos(_phase)) - crouch * 95f + air * airShin * 0.7f;
 
             _thighR.Pose(thighR);
             _thighL.Pose(thighL);

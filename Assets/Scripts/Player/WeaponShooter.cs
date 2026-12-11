@@ -1,6 +1,7 @@
 using RackAndRun.Combat;
 using RackAndRun.Enemies;
 using RackAndRun.UI;
+using RackAndRun.Visuals;
 using RackAndRun.Weapon;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -49,9 +50,11 @@ namespace RackAndRun.Player
 
         private InputAction _attack;
         private bool _triggerHeld;
+        private HeldWeaponVisual _heldWeapon;
 
         private void Awake()
         {
+            _heldWeapon = GetComponent<HeldWeaponVisual>();
             if (_playerController == null)
             {
                 _playerController = GetComponent<PlayerController>();
@@ -192,6 +195,10 @@ namespace RackAndRun.Player
             float speedVariation = profile != null ? profile.SpeedVariation : 0f;
 
             Vector2 muzzle = GetMuzzlePosition();
+            Vector2 spriteMuzzle = default;
+            bool hasSpriteMuzzle = _heldWeapon != null && _heldWeapon.TryGetMuzzleWorldPosition(out spriteMuzzle);
+            Vector2 spawnPos = hasSpriteMuzzle ? spriteMuzzle : muzzle + AimDirection * _muzzleDistance;
+
             float slice = spread / count;
             for (int i = 0; i < count; i++)
             {
@@ -200,7 +207,8 @@ namespace RackAndRun.Player
                 Vector2 direction = Quaternion.Euler(0f, 0f, angle) * AimDirection;
                 float speedMultiplier = 1f + Random.Range(-speedVariation, speedVariation);
 
-                PlaceholderProjectile projectile = Instantiate(_projectilePrefab, muzzle + direction * _muzzleDistance, Quaternion.identity);
+                Vector2 pos = hasSpriteMuzzle ? spawnPos : muzzle + direction * _muzzleDistance;
+                PlaceholderProjectile projectile = Instantiate(_projectilePrefab, pos, Quaternion.identity);
                 projectile.Launch(direction, damage, speedMultiplier);
                 projectile.SweepFrom(muzzle);
                 projectile.SetMaxRange(_maxRange);
