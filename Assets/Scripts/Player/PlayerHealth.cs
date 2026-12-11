@@ -7,7 +7,7 @@ using UnityEngine;
 namespace RackAndRun.Player
 {
     /// <summary>
-    /// Mort du joueur, appelée quand Health tombe à zéro ou directement par un script : contrôles coupés, corps figé,
+    /// Mort du joueur, appelée quand Health tombe à zéro ou directement par un script : contrôles coupés, corps figé (après être retombé au sol s'il meurt en l'air),
     /// animation de mort (un trigger par DeathType), puis rechargement de la scène, une seule fois.
     /// </summary>
     /// <remarks>
@@ -54,6 +54,12 @@ namespace RackAndRun.Player
         [Tooltip("Composants coupés à la mort (contrôles, tir, animations de vie). Vide = recherche automatique.")]
         [SerializeField] private Behaviour[] _disableOnDeath;
 
+        [Header("Mort en l'air")]
+        [Tooltip("Sol sur lequel le corps retombe avant l'animation de mort. Vide = layer Ground.")]
+        [SerializeField] private LayerMask _groundLayer;
+        [Tooltip("Durée de chute maximale (s) : au-delà (fosse sans fond), l'animation se joue là où est le corps.")]
+        [SerializeField, Min(0f)] private float _maxDeathFallTime = 2f;
+
         private Health _health;
         private Rigidbody2D _body;
         private bool _isDead;
@@ -87,6 +93,11 @@ namespace RackAndRun.Player
             if (_disableOnDeath == null || _disableOnDeath.Length == 0)
             {
                 _disableOnDeath = FindBehavioursToDisable();
+            }
+
+            if (_groundLayer.value == 0)
+            {
+                _groundLayer = LayerMask.GetMask("Ground");
             }
 
             _health.Died += OnHealthDied;
@@ -139,7 +150,17 @@ namespace RackAndRun.Player
                 _health.Kill(type, playAnimation, sourcePosition);
             }
 
-            FreezeBody();
+            // Mort en l'air : le corps retombe d'abord au sol (chute verticale), l'animation se joue à l'atterrissage.
+            bool fallFirst = playAnimation && type != DeathType.Drowning && IsAirborne();
+            if (fallFirst)
+            {
+                _body.linearVelocity = new Vector2(0f, _body.linearVelocity.y);
+            }
+            else
+            {
+                FreezeBody();
+            }
+
             if (sourcePosition.HasValue)
             {
                 FaceTowards(sourcePosition.Value);
@@ -171,11 +192,40 @@ namespace RackAndRun.Player
                 return;
             }
 
+            if (fallFirst)
+            {
+                StartCoroutine(PlayDeathAfterLanding(type, clip));
+            }
+            else
+            {
+                PlayDeathClip(type, clip);
+            }
+        }
+
+        private void PlayDeathClip(DeathType type, AnimationClip clip)
+        {
             _animator.enabled = true;
             _animator.SetTrigger(type.ToString());
 
             // Filet de sécurité : si l'Animation Event de fin manque, on recharge après la durée du clip.
             StartCoroutine(ReloadIfEventMissing(clip.length + _animationEventTimeout));
+        }
+
+        private bool IsAirborne()
+        {
+            return _body != null && _body.bodyType == RigidbodyType2D.Dynamic && !_body.IsTouchingLayers(_groundLayer);
+        }
+
+        private IEnumerator PlayDeathAfterLanding(DeathType type, AnimationClip clip)
+        {
+            float giveUpTime = Time.time + _maxDeathFallTime;
+            while (Time.time < giveUpTime && !(_body.linearVelocity.y <= 0.01f && _body.IsTouchingLayers(_groundLayer)))
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            FreezeBody();
+            PlayDeathClip(type, clip);
         }
 
         /// <summary>Animation Event de fin des clips de mort. Ne pas renommer : appelé par son nom.</summary>
