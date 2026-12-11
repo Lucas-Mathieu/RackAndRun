@@ -4,7 +4,6 @@ using RackAndRun.Level;
 using RackAndRun.Player;
 using RackAndRun.Weapon;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -55,9 +54,9 @@ namespace RackAndRun.UI
         [Tooltip("Opacité du libellé d'un bouton grisé.")]
         [SerializeField, Range(0f, 1f)] private float _disabledLabelAlpha = 0.45f;
 
-        [Header("Quitter et sauvegarder (provisoire)")]
-        [Tooltip("Appelé avant de quitter : le futur système de sauvegarde se branchera ici. Vide pour l'instant.")]
-        [SerializeField] private UnityEvent _onSaveRequested = new UnityEvent();
+        [Header("Quitter")]
+        [Tooltip("Libellé du bouton Quitter, imposé au démarrage (le jeu n'a pas de sauvegarde).")]
+        [SerializeField] private string _quitLabel = "Quitter";
         [Tooltip("Scène du menu principal (Build Settings). Vide ou absente : on quitte l'application " +
                  "(dans l'éditeur, le Play mode s'arrête).")]
         [SerializeField] private string _mainMenuSceneName = "";
@@ -65,10 +64,17 @@ namespace RackAndRun.UI
         [Header("Textes")]
         [SerializeField, TextArea] private string _restartConfirmMessage =
             "Recommencer le niveau depuis le début ?\nLa progression du niveau en cours sera perdue.";
-        [SerializeField, TextArea] private string _quitConfirmMessage =
-            "Quitter la partie ?\nLa sauvegarde n'est pas encore disponible : la progression du niveau sera perdue.";
+        // Nom de champ changé exprès : l'ancien texte enregistré dans les scènes parlait de sauvegarde.
+        [SerializeField, TextArea] private string _quitMessage =
+            "Quitter la partie ?\nLa progression du niveau en cours sera perdue.";
         [SerializeField, TextArea] private string _mapConfirmMessage =
             "Retourner à la carte ?\nLa progression du niveau en cours sera perdue.";
+
+        [Header("Style pixel art")]
+        [Tooltip("Teinte du fond qui assombrit le jeu derrière le menu.")]
+        [SerializeField] private Color _dimColor = new Color(0.02f, 0.04f, 0.02f, 0.75f);
+        [Tooltip("Texte du titre du panneau principal.")]
+        [SerializeField] private string _title = "PAUSE";
 
         [Header("Animation (temps non scalé)")]
         [SerializeField, Min(0f)] private float _fadeDuration = 0.15f;
@@ -86,6 +92,7 @@ namespace RackAndRun.UI
         private void Awake()
         {
             CanvasFit.Apply(this);
+            ApplyPixelStyle();
             if (_pauseAction.bindings.Count == 0)
             {
                 _pauseAction.AddBinding("<Keyboard>/escape");
@@ -101,7 +108,12 @@ namespace RackAndRun.UI
             _restartButton.onClick.AddListener(AskRestart);
             _optionsButton.onClick.AddListener(() => OpenSubMenu(_optionsPanel, _optionsButton));
             _optionsPanel.Closed += OnSubMenuClosed;
-            _quitButton.onClick.AddListener(AskSaveAndQuit);
+            _quitButton.onClick.AddListener(AskQuit);
+            Text quitLabel = _quitButton.GetComponentInChildren<Text>(true);
+            if (quitLabel != null)
+            {
+                quitLabel.text = _quitLabel;
+            }
             _infoButton.onClick.AddListener(() => OpenSubMenu(_infoPanel, _infoButton));
             _infoPanel.Closed += OnSubMenuClosed;
             _mapButton.onClick.AddListener(AskReturnToMap);
@@ -291,21 +303,14 @@ namespace RackAndRun.UI
             _confirmDialog.Show(_restartConfirmMessage, Restart, _restartButton.gameObject);
         }
 
-        private void AskSaveAndQuit()
+        private void AskQuit()
         {
-            _confirmDialog.Show(_quitConfirmMessage, SaveAndQuit, _quitButton.gameObject);
+            _confirmDialog.Show(_quitMessage, Quit, _quitButton.gameObject);
         }
 
-        // Provisoire : la sauvegarde n'existe pas encore. Les abonnés de _onSaveRequested (aucun pour l'instant)
-        // sauvegardent, puis on part vers le menu principal s'il existe, sinon on quitte le jeu.
-        private void SaveAndQuit()
+        // Retour au menu principal s'il existe, sinon on quitte le jeu.
+        private void Quit()
         {
-            _onSaveRequested.Invoke();
-            if (_onSaveRequested.GetPersistentEventCount() == 0)
-            {
-                Debug.LogWarning("[PauseMenu] Quitter et sauvegarder : aucun système de sauvegarde branché, rien n'a été sauvegardé.");
-            }
-
             if (SceneLoader.CanLoad(_mainMenuSceneName))
             {
                 IsPaused = false;
@@ -355,6 +360,33 @@ namespace RackAndRun.UI
             // Vies, checkpoint et ennemis tués sont oubliés.
             LevelSession.ResetProgress();
             SceneLoader.Reload();
+        }
+
+        // Habillage pixel art posé par code : les quatre scènes de niveau en profitent sans être modifiées.
+        // Les panneaux (principal, options, infos, confirmation) reçoivent le cadre du skin ; les objets propres à la
+        // pause sont retrouvés par leur nom dans la hiérarchie du menu (Dim, Title).
+        private void ApplyPixelStyle()
+        {
+            PixelUiSkin.ApplyTo(_content.transform);
+
+            if (_content.transform.Find("Dim") is Transform dim && dim.TryGetComponent(out Image dimImage))
+            {
+                dimImage.color = _dimColor;
+            }
+
+            // Titres en lettres pixel art : « PAUSE » et ceux des sous-panneaux (textes fixes, posés une fois).
+            foreach (Transform panel in new[] { _panel, _optionsPanel.transform, _infoPanel.transform })
+            {
+                if (panel.Find("Title") is Transform title && title.TryGetComponent(out Text titleText))
+                {
+                    if (panel == _panel)
+                    {
+                        titleText.text = _title;
+                    }
+
+                    PixelUiSkin.StyleTitle(titleText);
+                }
+            }
         }
 
         // Fondu et léger zoom du panneau, en temps non scalé (le temps du jeu est arrêté).
